@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 실행 테마: WebView가 첫 화면(코스모스 스플래시)을 그리기 전까지 창 배경을 같은 색으로 칠해 흰 화면이 번쩍이지 않게 한다.
+     나머지는 기존 테마(Material Light, 액션바 없음) 그대로. -->
+<resources>
+    <style name="LaunchTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/cosmos</item>
+    </style>
+</resources>
