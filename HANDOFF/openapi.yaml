@@ -1,0 +1,160 @@
+openapi: 3.0.3
+info:
+  title: 알지톡 API (초안)
+  version: 0.1.0
+  description: 화면과 상태 구조에 맞춘 계약 초안. 금액·횟수 상한은 서버가 결정·검증한다.
+servers:
+  - url: https://api.example.com
+security:
+  - bearer: []
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }
+  schemas:
+    Wish:
+      type: object
+      required: [id, text, category, status]
+      properties:
+        id: { type: integer }
+        text: { type: string, maxLength: 40 }
+        title: { type: string, maxLength: 13 }
+        category: { type: string, enum: [exam, interview, diet, money, health, love, career, home, newyear, cheer, etc] }
+        status: { type: string, enum: [playing, paused, done] }
+        silent: { type: boolean }
+        bgm: { type: string, enum: [none, rain, waves, cosmos] }
+        durationSec: { type: number, maximum: 8 }
+        audioUrl: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        doneAt: { type: string, format: date-time, nullable: true }
+    PlayBatchItem:
+      type: object
+      required: [wishId, date, count]
+      properties:
+        wishId: { type: integer }
+        date: { type: string, format: date, description: 사용자 시간대 기준 날짜 }
+        count: { type: integer, minimum: 0, maximum: 10800 }
+    Order:
+      type: object
+      properties:
+        orderId: { type: string }
+        kind: { type: string, enum: [book, single, sub] }
+        itemId: { type: string }
+        orderName: { type: string }
+        amount: { type: integer, description: 원 단위. 서버 상품표에서 결정 }
+        status: { type: string, enum: [ready, done, canceled, failed] }
+        approvedAt: { type: string, format: date-time, nullable: true }
+    ClubPost:
+      type: object
+      properties:
+        id: { type: integer }
+        nickname: { type: string }
+        category: { type: string }
+        days: { type: integer }
+        plays: { type: integer }
+        text: { type: string, maxLength: 300, description: 렌더 시 HTML 이스케이프 필수 }
+        cheers: { type: integer }
+    Error:
+      type: object
+      properties:
+        code: { type: string }
+        message: { type: string }
+paths:
+  /v1/auth/kakao:
+    post:
+      security: []
+      summary: 카카오 인가 코드로 로그인
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string } } } } } }
+      responses: { '200': { description: 세션, content: { application/json: { schema: { type: object, properties: { token: { type: string }, isNew: { type: boolean } } } } } } }
+  /v1/auth/identity:
+    post:
+      summary: 본인확인 결과 제출 (18세 미만 판정)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [txId], properties: { txId: { type: string } } } } } }
+      responses: { '200': { description: 판정 결과, content: { application/json: { schema: { type: object, properties: { isMinor: { type: boolean } } } } } } }
+  /v1/me:
+    get: { summary: 내 정보, responses: { '200': { description: OK } } }
+    delete: { summary: 계정 삭제 (소원·녹음·횟수 포함), responses: { '204': { description: 삭제됨 } } }
+  /v1/wishes:
+    get:
+      summary: 내 소원 목록
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Wish' } } } } } }
+    post:
+      summary: 소원 만들기 (슬롯 검증)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [text, category], properties: { text: { type: string, maxLength: 40 }, category: { type: string }, silent: { type: boolean }, bgm: { type: string } } } } } }
+      responses:
+        '201': { description: 생성, content: { application/json: { schema: { $ref: '#/components/schemas/Wish' } } } }
+        '402': { description: 슬롯 부족 (광고·단품·프리미엄 안내), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /v1/wishes/{id}:
+    parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+    patch:
+      summary: 상태·설정 변경 (일시정지, 달성 등)
+      requestBody: { content: { application/json: { schema: { type: object, properties: { status: { type: string }, silent: { type: boolean }, bgm: { type: string } } } } } }
+      responses: { '200': { description: OK } }
+    delete: { summary: 소원 삭제 (녹음 포함), responses: { '204': { description: 삭제됨 } } }
+  /v1/wishes/{id}/audio:
+    parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+    put:
+      summary: 녹음 업로드 (최대 8초)
+      requestBody: { required: true, content: { audio/wav: { schema: { type: string, format: binary } } } }
+      responses: { '200': { description: 저장, content: { application/json: { schema: { type: object, properties: { audioUrl: { type: string }, durationSec: { type: number } } } } } } }
+  /v1/plays:batch:
+    post:
+      summary: 전달 횟수 동기화 (하루 합계 10,800 상한은 서버가 적용)
+      requestBody: { required: true, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PlayBatchItem' } } } } }
+      responses: { '200': { description: 반영 결과, content: { application/json: { schema: { type: object, properties: { accepted: { type: integer }, today: { type: integer }, streak: { type: integer } } } } } } }
+  /v1/stats:
+    get:
+      summary: 기간 통계
+      parameters: [ { name: range, in: query, schema: { type: string, enum: [week, month] } } ]
+      responses: { '200': { description: OK } }
+  /v1/slots:
+    get: { summary: 슬롯 현황, responses: { '200': { description: OK, content: { application/json: { schema: { type: object, properties: { owned: { type: integer }, used: { type: integer } } } } } } } }
+  /v1/ads/reward:
+    post:
+      security: []
+      summary: AdMob 보상형 광고 서버 측 검증(SSV) 콜백 — 3회 누적 시 슬롯 +1
+      responses: { '200': { description: OK } }
+  /v1/orders:
+    get: { summary: 결제 이력, responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Order' } } } } } } }
+    post:
+      summary: 주문 생성 (서버가 금액 결정)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [kind], properties: { kind: { type: string, enum: [book, single, sub] }, itemId: { type: string } } } } } }
+      responses: { '201': { description: 결제위젯에 넘길 값, content: { application/json: { schema: { $ref: '#/components/schemas/Order' } } } } }
+  /v1/payments/confirm:
+    post:
+      summary: 결제 승인 — 서버가 금액 대조 후 토스 /v1/payments/confirm 호출
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [paymentKey, orderId, amount], properties: { paymentKey: { type: string }, orderId: { type: string }, amount: { type: integer } } } } } }
+      responses:
+        '200': { description: 승인 완료, content: { application/json: { schema: { $ref: '#/components/schemas/Order' } } } }
+        '409': { description: 금액 불일치·중복 승인 }
+  /v1/billing/issue:
+    post:
+      summary: 구독 빌링키 발급 — 서버가 토스 /v1/billing/authorizations/issue 호출
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [authKey, customerKey, plan], properties: { authKey: { type: string }, customerKey: { type: string }, plan: { type: string, enum: [month, year] } } } } } }
+      responses: { '200': { description: 구독 시작 (7일 체험 후 첫 청구) } }
+  /v1/webhooks/toss:
+    post:
+      security: []
+      summary: 토스 웹훅 수신 (결제 상태 변경)
+      responses: { '200': { description: OK } }
+  /v1/books:
+    get: { security: [], summary: 도서 카탈로그, responses: { '200': { description: OK } } }
+  /v1/library:
+    get: { summary: 구매한 도서, responses: { '200': { description: OK } } }
+  /v1/books/{id}/file:
+    parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
+    get: { summary: 구매 확인 후 짧은 서명 URL, responses: { '200': { description: OK }, '403': { description: 미구매 } } }
+  /v1/club:
+    get:
+      summary: 소원클럽 글 목록
+      parameters: [ { name: cursor, in: query, schema: { type: string } } ]
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ClubPost' } } } } } }
+    post:
+      summary: 달성 후기 올리기
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [wishId, text], properties: { wishId: { type: integer }, text: { type: string, maxLength: 300 } } } } } }
+      responses: { '201': { description: 생성 } }
+  /v1/club/{id}/cheer:
+    parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+    post: { summary: 응원, responses: { '200': { description: OK } } }
+  /v1/club/{id}/report:
+    parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+    post: { summary: 신고, responses: { '200': { description: OK } } }
