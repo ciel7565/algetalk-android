@@ -1,0 +1,14 @@
+node_modules/
+android-lite/build/
+build/
+dist/
+mobile/android/app/build/
+mobile/android/.gradle/
+mobile/android/app/src/main/assets/public/
+mobile/ios/App/build/
+*.apk
+*.aab
+.DS_Store
+# 서명 키: 공개 저장소에 올리지 않는다
+*.keystore
+*.jks
