@@ -14,13 +14,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - name: Android SDK 경로 준비
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
-          ls -d $ANDROID_HOME/cmdline-tools/*/bin 2>/dev/null || true
-          ls -d $ANDROID_HOME/tools/bin 2>/dev/null || true
-          ls $ANDROID_HOME 2>/dev/null || true
       - name: SDK 36 + bundletool 준비
         run: |
           set -e
@@ -28,11 +21,12 @@ jobs:
           for c in "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager "$ANDROID_HOME/tools/bin/sdkmanager"; do
             if [ -x "$c" ]; then SDKM="$c"; break; fi
           done
-          if [ -z "$SDKM" ]; then echo "sdkmanager not found"; find "$ANDROID_HOME" -name sdkmanager -type f 2>/dev/null | head -5; exit 1; fi
+          if [ -z "$SDKM" ]; then echo "sdkmanager not found"; exit 1; fi
           echo "using $SDKM"
           echo "y" | "$SDKM" --sdk_root="$ANDROID_HOME" "platforms;android-36" "build-tools;36.0.0"
-          curl -sL -o bundletool.jar https://github.com/google/bundletool/releases/download/1.18.0/bundletool-1.18.0.jar
+          curl -fL -o bundletool.jar https://github.com/google/bundletool/releases/download/1.18.0/bundletool-all-1.18.0.jar
           ls -la bundletool.jar
+          test "$(stat -c%s bundletool.jar)" -gt 1000000
       - name: AAB 빌드
         run: |
           set -e
@@ -40,7 +34,6 @@ jobs:
           export PATH="$ANDROID_HOME/build-tools/36.0.0:$PATH"
           export ANDROID_JAR="$ANDROID_HOME/platforms/android-36/android.jar"
           export BUNDLETOOL_JAR="$PWD/bundletool.jar"
-          ls -la "$ANDROID_JAR"
           ./build-algetalk-aab.sh
           ls -la build/
       - uses: actions/upload-artifact@v4
