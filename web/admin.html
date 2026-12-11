@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>알지톡 관리자</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="app.css">
+<style>
+/* 웹 관리자 — 폰 바깥 토큰(--page-*)으로 뷰어 테마를 따르고, 패널은 알지톡 룩 */
+html,body{min-height:100%}
+body{background:var(--page-bg);color:var(--page-fg)}
+.adm{max-width:1280px;margin:0 auto;padding-block:20px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.top .mark{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:-.02em}
+.top .mark i{width:44px;height:36px;border-radius:10px;background:var(--accent);color:#fff;display:inline-flex;align-items:center;justify-content:center}
+.top .mark i svg{width:32px;height:24px}
+.top .mark small{font-weight:500;color:var(--page-muted);font-size:12.5px;display:block;letter-spacing:0}
+.tabs{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.tabs button{height:38px;padding:0 14px;border-radius:10px;font-size:14px;font-weight:600;color:var(--page-muted)}
+.tabs button.is-on{background:var(--accent);color:#fff}
+.tabs a{height:38px;padding:0 14px;border-radius:10px;font-size:14px;font-weight:600;color:var(--accent);display:inline-flex;align-items:center;border:1px solid var(--page-line)}
+.panel{background:var(--page-card);border:1px solid var(--page-line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel h2{margin:0;font-size:17px;letter-spacing:-.01em;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.panel h2 .cap{font-weight:400}
+.grid2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{border:1px solid var(--page-line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:2px;min-width:0;background:var(--page-card)}
+.kpi b{font-size:22px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12px;color:var(--page-muted)}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:620px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--page-line);vertical-align:middle;line-height:1.45}
+th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--page-muted);font-weight:600;white-space:nowrap}
+td.v,th.v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td .cover{width:36px;height:48px;border-radius:4px;box-shadow:none}
+td .cover--txt b{font-size:6px}td .cover--txt span,td .cover--txt .logo{display:none}
+.row-act{display:flex;gap:6px;flex-wrap:nowrap}
+.row-act .btn{white-space:nowrap}
+td:last-child{white-space:nowrap}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form .field--full{grid-column:1/-1}
+.form .field label{color:var(--page-fg)}
+.form .input,.form .textarea,.form select{background:var(--page-card);color:var(--page-fg);border-color:var(--page-line)}
+.form select{width:100%;height:48px;border:1.5px solid var(--page-line);border-radius:14px;padding:0 12px;font-size:15px;background:var(--page-card);color:var(--page-fg)}
+.drop{border:1.5px dashed var(--page-line);border-radius:14px;padding:14px;display:flex;align-items:center;gap:12px;font-size:13px;color:var(--page-muted);cursor:pointer;min-width:0}
+.drop b{color:var(--page-fg);display:block;font-size:14px}
+.drop input{display:none}
+.drop img{width:44px;height:58px;border-radius:4px;object-fit:cover;flex:none}
+.hint{font-size:12.5px;color:var(--page-muted);line-height:1.55}
+.hint b{color:var(--page-fg)}
+.key{display:flex;align-items:center;gap:8px;font-family:ui-monospace,Menlo,monospace;font-size:13px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ok-dot{width:9px;height:9px;border-radius:50%;background:var(--green);display:inline-block;flex:none}
+.code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;line-height:1.6;background:var(--cosmos);color:var(--cosmos-ink);border-radius:12px;padding:14px;overflow-x:auto;white-space:pre}
+.hex64{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.hex64 div{border:1px solid var(--page-line);border-radius:10px;padding:8px 6px;font-size:11.5px;line-height:1.35;min-width:0;text-align:center}
+.hex64 div b{display:block;font-size:14px;font-variant-numeric:tabular-nums}
+.hex64 div.t3{background:var(--green-soft);color:var(--green-ink);border-color:transparent}
+.hex64 div.t2{background:var(--accent-soft);color:var(--accent-soft-ink);border-color:transparent}
+.hex64 div.t1{background:var(--surface-3);color:var(--ink-2);border-color:transparent}
+.hex64 div.t0{background:var(--red-soft);color:var(--red-ink);border-color:transparent}
+.toastw{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-size:14px;font-weight:600;box-shadow:var(--shadow);z-index:9}
+.sec[hidden]{display:none}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}.form{grid-template-columns:1fr}.hex64{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="adm">
+  <header class="top">
+    <div class="mark"><i id="admLogo"></i><div>알지톡 관리자<small>(주)알라딘톡 · 도서 · 결제 · 수리 설정 · 샘플 데이터</small></div></div>
+    <nav class="tabs" aria-label="관리자 메뉴">
+      <button class="is-on" data-tab="books">도서 관리</button><button data-tab="pay">결제 · 상품</button><button data-tab="num">전화번호 수리</button><button data-tab="orders">주문</button>
+      <a href="index.html">앱 프로토타입 ↗</a>
+    </nav>
+  </header>
+
+  <!-- ===== 도서 관리 ===== -->
+  <section class="sec" id="tab-books">
+    <div class="kpis" id="bookKpis"></div>
+    <div class="grid2" style="margin-top:18px">
+      <div class="panel">
+        <h2>판매 도서 <span class="cap" id="bookCount"></span><button class="btn btn--sm btn--primary" style="margin-left:auto" id="newBook">+ 도서 등록</button></h2>
+        <div class="tbl-wrap"><table><thead><tr><th>표지</th><th>도서</th><th>형식</th><th class="v">정가</th><th class="v">판매가</th><th>상태</th><th class="v">판매</th><th>등록</th><th></th></tr></thead><tbody id="bookRows"></tbody></table></div>
+        <p class="hint">등록한 도서는 같은 브라우저의 앱 프로토타입 <b>28 책방</b>에 바로 나타나요(프로토타입은 localStorage를 공유). 실제 서비스에서는 이 폼이 관리자 API(<code>POST /admin/books</code>)로 가고, 전자책 파일은 DRM 서버에 올라가요.</p>
+      </div>
+      <div class="panel" id="bookFormPanel">
+        <h2 id="formTitle">도서 등록</h2>
+        <form class="form" id="bookForm" autocomplete="off">
+          <div class="field field--full"><label for="fTitle">제목 *</label><input class="input" id="fTitle" required placeholder="예: 주인님 소원을 녹음하세요"></div>
+          <div class="field field--full"><label for="fSub">부제</label><input class="input" id="fSub" placeholder="꿈을 이루기 위해 기본적으로 알아야 할 지침과 실행방법"></div>
+          <div class="field"><label for="fAuthor">저자 *</label><input class="input" id="fAuthor" required placeholder="안해수 (일초도사)"></div>
+          <div class="field"><label for="fFormat">형식</label><select id="fFormat"><option>전자책 · EPUB/PDF</option><option>전자책 · EPUB</option><option>전자책 · PDF</option><option>오디오북</option></select></div>
+          <div class="field"><label for="fList">종이책 정가 (원)</label><input class="input" id="fList" inputmode="numeric" placeholder="14000"></div>
+          <div class="field"><label for="fPrice">전자책 판매가 (원) *</label><input class="input" id="fPrice" inputmode="numeric" required placeholder="9800"></div>
+          <div class="field field--full hint" id="priceHint">전자책 적정가 가이드: 국내 전자책은 보통 <b>종이책 정가의 60~70%</b>. 정가를 넣으면 추천가를 계산해요.</div>
+          <div class="field"><label for="fPages">쪽수</label><input class="input" id="fPages" inputmode="numeric" placeholder="93"></div>
+          <div class="field"><label for="fPreview">미리보기 장 수</label><input class="input" id="fPreview" inputmode="numeric" value="2"></div>
+          <div class="field field--full"><label>표지 이미지</label><label class="drop" id="coverDrop"><img id="coverPrev" alt="" hidden><div><b>표지 업로드</b>JPG/PNG · 2:3 비율 권장 · 300 KB 이하</div><input type="file" id="fCover" accept="image/*"></label></div>
+          <div class="field field--full"><label>전자책 파일</label><label class="drop"><div><b id="fileName">EPUB / PDF 업로드</b>DRM 적용 후 내 서재에서 열려요 (프로토타입은 파일명만 저장)</div><input type="file" id="fFile" accept=".epub,.pdf"></label></div>
+          <div class="field field--full"><label for="fDesc">소개</label><textarea class="textarea" id="fDesc" style="min-height:80px;font-size:14px;font-weight:400" placeholder="책 소개 2~3문장"></textarea></div>
+          <div class="field field--full"><label for="fToc">목차 (한 줄에 하나)</label><textarea class="textarea" id="fToc" style="min-height:100px;font-size:14px;font-weight:400" placeholder="STEP 1. 꿈을 꾸다&#10;STEP 2. 목표를 설정한다"></textarea></div>
+          <div class="field"><label for="fStatus">판매 상태</label><select id="fStatus"><option value="sale">판매중</option><option value="private">비공개 (등록만)</option><option value="soon">입고 예정</option></select></div>
+          <div class="field"><label for="fChannel">판매 채널</label><select id="fChannel"><option>앱 + 웹 (aladintalk.com)</option><option>웹만 (앱은 열람)</option><option>앱만</option></select></div>
+          <div class="field field--full"><label for="fNote">관리 메모</label><input class="input" id="fNote" placeholder="예: 저자 확인 전 비공개"></div>
+          <div class="field field--full btn-row"><button class="btn btn--primary" type="submit" id="saveBook">저장</button><button class="btn btn--ghost" type="button" id="cancelEdit">취소</button></div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 결제 · 상품 ===== -->
+  <section class="sec" id="tab-pay" hidden>
+    <div class="grid2">
+      <div class="panel">
+        <h2>토스페이먼츠 연동 <span class="pill pill--green"><span class="ok-dot"></span> 테스트 키 연결됨</span></h2>
+        <div class="form">
+          <div class="field"><label>클라이언트 키 (앱·웹 SDK)</label><div class="key">test_ck_••••••••••••••••••••••••</div></div>
+          <div class="field"><label>시크릿 키 (서버만)</label><div class="key">test_sk_••••••••••••••••••••••••</div></div>
+          <div class="field field--full"><label>웹훅 URL (결제 상태 변경 · 자동결제 결과)</label><div class="key">https://api.aladintalk.com/payments/toss/webhook</div></div>
+          <div class="field"><label>결제 승인 엔드포인트</label><div class="key">POST /payments/confirm</div></div>
+          <div class="field"><label>빌링키 발급 엔드포인트</label><div class="key">POST /billing/issue</div></div>
+        </div>
+        <div class="code" aria-label="연동 코드 요약">// 일시불 (도서 · 단품) — 결제위젯 v2
+const tp = TossPayments(clientKey);
+const widgets = tp.widgets({ customerKey });           // 회원 ID 기반 키
+await widgets.setAmount({ currency: 'KRW', value: 9800 });
+await widgets.renderPaymentMethods({ selector: '#toss-methods', variantKey: 'DEFAULT' });
+await widgets.renderAgreement({ selector: '#toss-agreement', variantKey: 'AGREEMENT' });
+await widgets.requestPayment({ orderId, orderName: '주인님 소원을 녹음하세요 (전자책)',
+  successUrl: 'https://aladintalk.com/pay/success', failUrl: 'https://aladintalk.com/pay/fail',
+  customerEmail, customerName });
+// successUrl에서 서버가 승인: POST https://api.tosspayments.com/v1/payments/confirm
+//   { paymentKey, orderId, amount }  · Authorization: Basic base64(secretKey + ':')
+//   → 승인되면 주문 확정 + 전자책 열람권 발급 (금액 위변조는 서버에서 orderId로 대조)
+
+// 구독 (프리미엄) — 빌링키 자동결제
+const payment = tp.payment({ customerKey });
+await payment.requestBillingAuth({ method: 'CARD', successUrl, failUrl, customerEmail, customerName });
+// successUrl의 authKey로 서버가 빌링키 발급: POST /v1/billing/authorizations/issue { authKey, customerKey }
+// 체험 종료일(D+7)부터 스케줄러가 청구: POST /v1/billing/{billingKey} { customerKey, amount, orderId, orderName }
+// 실패 시 3일 간격 2회 재시도 → 그래도 실패하면 프리미엄 해제 + 푸시 'trial'</div>
+        <p class="hint">엔드포인트·필드명은 토스페이먼츠 개발자센터 결제위젯 v2 · 빌링 문서 기준으로 구현 전 최종 확인. 앱(iOS·Android) 안에서 전자책·구독 같은 디지털 상품을 외부 결제로 파는 건 스토어 정책(인앱결제 의무 또는 한국의 제3자 결제 허용 + 수수료)과 충돌할 수 있어서, 기본은 <b>웹(aladintalk.com) 결제 + 앱은 열람</b>, 앱 내 결제는 제3자 결제 심사 후 — 설계서 G-13 참고.</p>
+      </div>
+      <div class="panel">
+        <h2>판매 상품</h2>
+        <div class="tbl-wrap"><table><thead><tr><th>상품</th><th>결제</th><th class="v">가격</th><th>비고</th></tr></thead><tbody id="productRows"></tbody></table></div>
+        <h2 style="margin-top:6px">환불 · 해지 정책</h2>
+        <div class="hint">전자책: 열람 전 7일 이내 전액 환불(전자상거래법 청약철회), 열람 후 불가 — 결제 전 고지.<br>구독: 체험 중 해지 0원, 유료 전환 후 해지는 다음 결제일까지 이용 후 종료(일할 환불 없음).<br>단품 소원권: 미사용분 환불 불가(평생 보관) — 결제 전 고지.<br>모든 환불은 토스 <code>POST /v1/payments/{paymentKey}/cancel</code>로 원결제 취소.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 전화번호 수리 ===== -->
+  <section class="sec" id="tab-num" hidden>
+    <div class="grid2">
+      <div class="panel">
+        <h2>목적별 추천 괘 <span class="cap">앱 35 행운의 전화번호의 칩 순서</span></h2>
+        <div class="tbl-wrap"><table><thead><tr><th>목적</th><th>추천 괘 (앞이 기본값)</th><th>근거 (책의 전화번호 풀이)</th><th>저자 확정</th></tr></thead><tbody id="purposeRows"></tbody></table></div>
+        <p class="hint">계산 규칙(책 그대로): 010 제외 → 앞 4자리·뒤 4자리 각각 합 → 8의 배수 빼기(0은 8) → 앞뒤 교차 → 64괘. 필수: 5 또는 6 포함, 15·51·16·61·25·52·26·62 연속 금지.<br><b>생년월일 환산은 가정</b>: 책의 '-' 분리 규칙을 적용해 YYYY / MMDD로 나눴어요. 저자 확인 후 다르면 <code>birthSuri()</code> 한 함수만 바꾸면 돼요.</p>
+      </div>
+      <div class="panel">
+        <h2>64괘 전화번호 등급 <span class="cap">책의 한 줄 평가에서 자동 분류</span></h2>
+        <div class="hex64" id="hex64"></div>
+        <div class="legend" style="margin-top:4px"><span><i style="background:var(--green-soft)"></i>아주 좋음 18</span><span><i style="background:var(--accent-soft)"></i>좋은 편 12</span><span><i style="background:var(--surface-3)"></i>보통 9</span><span><i style="background:var(--red-soft)"></i>주의 25</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 주문 ===== -->
+  <section class="sec" id="tab-orders" hidden>
+    <div class="panel">
+      <h2>최근 주문 <span class="cap">프로토타입에서 결제한 건 + 샘플</span></h2>
+      <div class="tbl-wrap"><table><thead><tr><th>주문번호</th><th>상품</th><th class="v">금액</th><th>결제수단</th><th>종류</th><th>승인 시각</th><th>상태</th></tr></thead><tbody id="orderRows"></tbody></table></div>
+    </div>
+  </section>
+</div>
+
+<script src="assets.js"></script>
+<script src="screens.js"></script>
+<script>
+(function () {
+  'use strict';
+  const AT = window.AT, KEY = 'algetalk-proto-v5';
+  const $ = s => document.querySelector(s);
+  document.getElementById('admLogo').innerHTML = AT.logo('', '빅토리악수');
+  let st; try { st = JSON.parse(localStorage.getItem(KEY)); } catch (e) { st = null; }
+  if (!st || !st.wishes) st = AT.defaultState();
+  st = Object.assign(AT.defaultState(), st);
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { toast('저장 실패 — 브라우저 저장공간을 확인하세요'); } }
+  let toastT; function toast(m) { let el = $('.toastw'); if (!el) { el = document.createElement('div'); el.className = 'toastw'; document.body.appendChild(el); } el.textContent = m; clearTimeout(toastT); toastT = setTimeout(() => el.remove(), 2400); }
+  const won = n => AT.fmt(n) + '원';
+  const statusPill = s => s === 'sale' ? '<span class="pill pill--green">판매중</span>' : s === 'soon' ? '<span class="pill pill--muted">입고 예정</span>' : '<span class="pill pill--gold">비공개</span>';
+
+  /* 탭 */
+  document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('is-on', x === b));
+    document.querySelectorAll('.sec').forEach(s => { s.hidden = s.id !== 'tab-' + b.dataset.tab; });
+  }));
+
+  /* 도서 */
+  let editId = null, coverData = '';
+  function renderBooks() {
+    const c = st.catalog, sale = c.filter(b => b.status === 'sale'), rev = c.reduce((a, b) => a + (b.sales || 0) * (b.price || 0), 0);
+    $('#bookKpis').innerHTML = '<div class="kpi"><b>' + c.length + '권</b><span>등록 도서</span></div><div class="kpi"><b>' + sale.length + '권</b><span>판매중</span></div><div class="kpi"><b>' + c.reduce((a, b) => a + (b.sales || 0), 0) + '권</b><span>누적 판매 (샘플)</span></div><div class="kpi"><b>' + won(rev) + '</b><span>도서 매출 (샘플)</span></div><div class="kpi"><b>' + (st.library || []).length + '권</b><span>이 브라우저 사용자의 구매</span></div>';
+    $('#bookCount').textContent = c.length + '권';
+    $('#bookRows').innerHTML = c.map(b => '<tr><td>' + AT.bookCover(b, 'cover--sm') + '</td><td><b>' + b.title + '</b><br><span class="cap">' + b.author + (b.note ? ' · <span style="color:var(--gold-ink)">' + b.note.split('.')[0] + '</span>' : '') + '</span></td><td style="white-space:nowrap">' + b.format.replace('전자책 · ', '') + '</td><td class="v">' + (b.listPrice ? won(b.listPrice) : '—') + '</td><td class="v"><b>' + (b.price ? won(b.price) : '—') + '</b></td><td>' + statusPill(b.status) + '</td><td class="v">' + (b.sales || 0) + '</td><td style="white-space:nowrap">' + b.added + '</td><td><div class="row-act"><button class="btn btn--xs btn--outline" data-edit="' + b.id + '">수정</button><button class="btn btn--xs btn--secondary" data-toggle="' + b.id + '">' + (b.status === 'sale' ? '비공개' : '판매 시작') + '</button></div></td></tr>').join('');
+    $('#productRows').innerHTML = [['알지톡 프리미엄 · 월간', '자동결제(빌링) · 7일 체험', AT.PRODUCTS.month.price, '가칭'], ['알지톡 프리미엄 · 연간', '자동결제(빌링) · 7일 체험', AT.PRODUCTS.year.price, '가칭 · 33% 절약']].concat([['단품 소원권 20개', '일시불 · 결제위젯', AT.PRODUCTS.single.price, '기존 가격 유지']]).concat(sale.map(b => [b.title + ' (전자책)', '일시불 · 결제위젯', b.price, '도서 관리에서 등록'])).map(r => '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td class="v"><b>' + won(r[2]) + '</b></td><td class="cap">' + r[3] + '</td></tr>').join('');
+  }
+  function fillForm(b) {
+    editId = b ? b.id : null; coverData = b && b.coverData ? b.coverData : '';
+    $('#formTitle').textContent = b ? '도서 수정 · ' + b.title : '도서 등록';
+    $('#fTitle').value = b ? b.title : ''; $('#fSub').value = b ? b.sub || '' : ''; $('#fAuthor').value = b ? b.author : ''; $('#fFormat').value = b ? b.format : '전자책 · EPUB/PDF';
+    $('#fList').value = b && b.listPrice ? b.listPrice : ''; $('#fPrice').value = b && b.price ? b.price : ''; $('#fPages').value = b && b.pages ? b.pages : ''; $('#fPreview').value = b ? b.preview || 0 : 2;
+    $('#fDesc').value = b ? b.desc || '' : ''; $('#fToc').value = b ? (b.toc || []).join('\n') : ''; $('#fStatus').value = b ? b.status : 'sale'; $('#fNote').value = b ? b.note || '' : '';
+    const img = $('#coverPrev'); const src = coverData || (b && b.cover && window.AT_ASSETS[b.cover]); if (src) { img.src = src; img.hidden = false; } else { img.hidden = true; img.removeAttribute('src'); }
+    $('#fileName').textContent = b && b.file ? b.file : 'EPUB / PDF 업로드';
+    priceHint();
+  }
+  function priceHint() {
+    const list = +$('#fList').value || 0; const el = $('#priceHint');
+    if (!list) { el.innerHTML = '전자책 적정가 가이드: 국내 전자책은 보통 <b>종이책 정가의 60~70%</b>. 정가를 넣으면 추천가를 계산해요.'; return; }
+    const lo = Math.round(list * 0.6 / 100) * 100, hi = Math.round(list * 0.7 / 100) * 100;
+    el.innerHTML = '정가 ' + won(list) + ' → 추천 전자책가 <b>' + won(lo) + ' ~ ' + won(hi) + '</b> (60~70%). <button type="button" class="link" id="applyPrice">' + won(hi) + ' 적용</button>';
+    $('#applyPrice').addEventListener('click', () => { $('#fPrice').value = hi; });
+  }
+  $('#fList').addEventListener('input', priceHint);
+  $('#fCover').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    if (f.size > 300 * 1024) { toast('표지는 300 KB 이하로 올려주세요'); return; }
+    const rd = new FileReader(); rd.onload = () => { coverData = rd.result; $('#coverPrev').src = coverData; $('#coverPrev').hidden = false; }; rd.readAsDataURL(f);
+  });
+  $('#fFile').addEventListener('change', e => { const f = e.target.files[0]; $('#fileName').textContent = f ? f.name + ' (' + Math.round(f.size / 1024) + ' KB)' : 'EPUB / PDF 업로드'; });
+  $('#bookForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const b = editId ? st.catalog.find(x => x.id === editId) : { id: 'b' + Date.now().toString(36), added: '2026.10.15', sales: 0 };
+    Object.assign(b, { title: $('#fTitle').value.trim(), sub: $('#fSub').value.trim(), author: $('#fAuthor').value.trim(), format: $('#fFormat').value, listPrice: +$('#fList').value || 0, price: +$('#fPrice').value || 0, pages: +$('#fPages').value || 0, preview: +$('#fPreview').value || 0, desc: $('#fDesc').value.trim(), toc: $('#fToc').value.split('\n').map(s => s.trim()).filter(Boolean), status: $('#fStatus').value, note: $('#fNote').value.trim(), channel: $('#fChannel').value });
+    if (coverData) { b.coverData = coverData; delete b.cover; }
+    const fn = $('#fFile').files[0]; if (fn) b.file = fn.name;
+    if (!editId) st.catalog.unshift(b);
+    save(); renderBooks(); fillForm(null); toast(editId ? '수정했어요' : '등록했어요 · 앱 책방에 바로 나타나요'); editId = null;
+  });
+  $('#newBook').addEventListener('click', () => { fillForm(null); $('#fTitle').focus(); });
+  $('#cancelEdit').addEventListener('click', () => fillForm(null));
+  $('#bookRows').addEventListener('click', e => {
+    const ed = e.target.closest('[data-edit]'), tg = e.target.closest('[data-toggle]');
+    if (ed) { fillForm(st.catalog.find(b => b.id === ed.dataset.edit)); $('#bookFormPanel').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    if (tg) { const b = st.catalog.find(x => x.id === tg.dataset.toggle); if (b.status === 'sale') b.status = 'private'; else { if (!b.price) { toast('판매가를 먼저 넣어주세요 (수정)'); return; } b.status = 'sale'; } save(); renderBooks(); toast(b.title + ' · ' + (b.status === 'sale' ? '판매 시작' : '비공개')); }
+  });
+
+  /* 전화번호 수리 */
+  const why = { money: '3-1 "큰 재력가" · 8-5 "소자본으로 아주 큰 재산" · 5-4 "큰 재물 · 상속 재산" · 1-3 "자수성가로 상당한 재산" · 8-1 "큰 재산"', biz: '8-1 "사업적으로 대길" · 2-8 "협심단결 · 호응" · 3-8 "운수·유통 길함" · 4-3 "토지·건설·언론·출판 대길" · 6-8 "상대의 도움으로 대성공"', exam: '1-3 "모든 결정의 주도권" · 7-1 "작은 것이 쌓여 크게" · 4-5 "사회적으로 이름을 날림" · 8-2 "새로운 시도에 좋다"', love: '2-7 "음양교감 · 결혼상담" · 2-8 "협심단결" · 8-8 "진심이 통함"', solve: '4-6 "안 풀리는 것도 쉽게 풀린다" · 6-3 "매듭이 지어지고 완성" · 4-8 "상대의 본심을 미리 판단"' };
+  st.purposeOk = st.purposeOk || {};
+  $('#purposeRows').innerHTML = Object.keys(AT.PURPOSES).map(k => '<tr><td style="white-space:nowrap"><b>' + AT.PURPOSES[k][0] + '</b></td><td>' + AT.PURPOSES[k][2].map(h => '<span class="pill pill--outline" style="margin:2px 4px 2px 0">' + h + ' ' + AT.HEX[h].split('(')[0] + '</span>').join('') + '</td><td class="cap">' + why[k] + '</td><td><label class="toss-agree" style="font-size:13px"><input type="checkbox" data-ok="' + k + '"' + (st.purposeOk[k] ? ' checked' : '') + '> 확정</label></td></tr>').join('');
+  $('#purposeRows').addEventListener('change', e => { const c = e.target.closest('[data-ok]'); if (c) { st.purposeOk[c.dataset.ok] = c.checked; save(); } });
+  $('#hex64').innerHTML = Object.keys(AT.HEX).map(k => '<div class="t' + AT.PHONE64[k][0] + '" title="' + AT.PHONE64[k][1] + '"><b>' + k + '</b>' + AT.HEX[k].split('(')[0] + '</div>').join('');
+
+  /* 주문 */
+  function renderOrders() {
+    const sample = [{ id: 'AT-20261014-0391', name: '알지톡 프리미엄 · 연간 · 7일 무료 체험', amount: 79000, method: '자동결제 카드 · 신한', at: '2026.10.14 21:40', kind: 'sub' }, { id: 'AT-20261014-0377', name: '주인님 소원을 녹음하세요 (전자책)', amount: 9800, method: '토스페이', at: '2026.10.14 19:02', kind: 'once' }, { id: 'AT-20261013-0352', name: '단품 소원권 20개', amount: 50000, method: '신용카드 · KB국민', at: '2026.10.13 11:15', kind: 'once' }];
+    $('#orderRows').innerHTML = (st.orders || []).concat(sample).map(o => '<tr><td style="font-family:ui-monospace,Menlo,monospace;font-size:12.5px">' + o.id + '</td><td>' + o.name + '</td><td class="v"><b>' + (o.kind === 'sub' ? '0원 → ' + won(o.amount) : won(o.amount)) + '</b></td><td>' + o.method + '</td><td>' + (o.kind === 'sub' ? '<span class="pill pill--accent">구독</span>' : '<span class="pill pill--outline">일시불</span>') + '</td><td style="white-space:nowrap">' + o.at + '</td><td><span class="pill pill--green">' + (o.kind === 'sub' ? '빌링키 발급' : '승인') + '</span></td></tr>').join('');
+  }
+  renderBooks(); fillForm(null); renderOrders();
+})();
+</script>
+</body>
+</html>
