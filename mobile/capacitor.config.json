@@ -1,0 +1,12 @@
+{
+  "appId": "com.museedle.algetalk",
+  "appName": "알지톡",
+  "webDir": "www",
+  "backgroundColor": "#F6F5FB",
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "never"
+  }
+}
