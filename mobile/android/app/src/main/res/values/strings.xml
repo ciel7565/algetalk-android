@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">알지톡</string>
+    <string name="title_activity_main">알지톡</string>
+    <string name="package_name">com.museedle.algetalk</string>
+    <string name="custom_url_scheme">com.museedle.algetalk</string>
+</resources>
