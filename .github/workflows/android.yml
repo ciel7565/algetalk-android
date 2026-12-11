@@ -1,0 +1,33 @@
+# 알지톡 Android — Capacitor 프로젝트(mobile/)로 디버그 APK를 만든다.
+# 이 패키지를 GitHub 저장소 루트에 올리면 Actions 탭에서 'Run workflow'로 실행할 수 있다.
+name: android-apk
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: ['web/**', 'mobile/**', '.github/workflows/android.yml']
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: 의존성 설치
+        working-directory: mobile
+        run: npm ci
+      - name: web → android 동기화
+        working-directory: mobile
+        run: npm run copy-web && npx cap sync android
+      - name: 디버그 APK 빌드
+        working-directory: mobile/android
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: algetalk-android-debug
+          path: mobile/android/app/build/outputs/apk/debug/*.apk
