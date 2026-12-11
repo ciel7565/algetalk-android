@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko" class="app">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#F6F5FB">
+<meta name="format-detection" content="telephone=no">
+<title>알지톡</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="app.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="알지톡">
+<style>
+/* 앱 모드: 폰 프레임을 걷어내고 기기 화면 전체를 쓴다. 노치·홈바 영역은 safe-area로 비운다. */
+html.app,html.app body{height:100%;margin:0;background:var(--bg);overscroll-behavior:none}
+html.app body{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html.app input,html.app textarea{-webkit-user-select:text;user-select:text}
+html.app .phone{width:100vw;height:100vh;height:100dvh;max-width:none;border-radius:0;box-shadow:none;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+/* 스크립트가 첫 화면(코스모스 스플래시)을 그리기 전까지 같은 색으로 — 밝은 배경이 번쩍이지 않게 */
+html.app .phone:empty{background:#120F38}
+</style>
+</head>
+<body>
+<div class="phone" id="phone"></div>
+<script>window.AT_APP = true;</script>
+<script src="config.js"></script>
+<script src="assets.js"></script>
+<script src="screens.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+<script src="sync.js"></script>
+<script src="native-bridge.js"></script>
+</body>
+</html>
