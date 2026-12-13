@@ -8,6 +8,10 @@
   /* 실제 오디오 엔진(engine.js). 미지원 환경이면 prototype.html은 시뮬레이션, 앱 모드(AT_APP)는 안내만 한다 */
   const EN = window.ATEngine && window.ATEngine.supported() ? window.ATEngine : null;
   const APP = !!window.AT_APP;
+  /* 기능 모듈(부적·작명·알지팡·광장)이 끼워 넣은 화면 동작 — 연결점 설명은 screens.js "기능 모듈 연결점" */
+  const X = window.ATX || { acts: {}, after: {}, leave: {}, cart: {}, pay: {}, hold: [], back: [], home: [] };
+  const held = () => X.hold.some(f => { try { return !!f(st); } catch (e) { return false; } });
+  const canRedraw = () => st.route !== 'splash' && !phone.querySelector('.sheet-backdrop, .ad, .ov-hold') && !held();
 
   function load() { try { const s = localStorage.getItem(KEY); const o = s ? JSON.parse(s) : null; return o && o.wishes ? Object.assign(AT.defaultState(), o) : null; } catch (e) { return null; } }
   const clean = s => String(s == null ? '' : s).replace(/[<>"]/g, '');
@@ -69,6 +73,7 @@
     const fn = AT.screens[st.route] || AT.screens.home;
     const same = rendered === st.route, keepScroll = same && contentEl() ? contentEl().scrollTop : 0;
     const keepToast = phone.querySelector('.toast');
+    if (rendered && !same && X.leave[rendered]) { try { X.leave[rendered](st); } catch (e) { /* 떠나는 화면 정리 실패는 화면 이동을 막지 않는다 */ } }
     phone.innerHTML = fn(st);
     if (keepToast) phone.appendChild(keepToast);
     const sc = phone.querySelector('.screen'); if (sc && navDir && !same) sc.classList.add('enter-' + navDir);
@@ -78,6 +83,7 @@
     document.querySelectorAll('[data-jump]').forEach(b => b.classList.toggle('is-on', b.dataset.jump === st.route));
   }
   function afterRender() {
+    if (X.after[st.route]) X.after[st.route](st, phone);
     if (st.route === 'splash') {
       clearTimeout(splashTimer);
       splashTimer = setTimeout(() => { if (st.route === 'splash') go(st.onboarded ? 'home' : 'onboarding1'); }, 2600);
@@ -133,7 +139,8 @@
   function toast(msg, icon) {
     const old = phone.querySelector('.toast'); if (old) old.remove();
     const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status');
-    el.innerHTML = (icon ? AT.ic(icon, 'ic--s') : '') + '<span>' + msg + '</span>';
+    el.innerHTML = (icon ? AT.ic(icon, 'ic--s') : '') + '<span></span>';
+    el.lastChild.textContent = msg == null ? '' : String(msg);                 // 서버 안내·사용자가 적은 글이 섞여도 글자로만 보인다
     phone.appendChild(el); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.remove(), 2600);
   }
   function sheet(title, body, confirmLabel, onConfirm, danger) {
@@ -175,9 +182,9 @@
     st.genieState = 'cheer'; render(); clearTimeout(cheerTimer);
     cheerTimer = setTimeout(() => { st.genieState = st.playing ? 'idle' : 'sleep'; if (st.route === 'home') render(); }, ms || 1800);
   }
-  function showAd(done) {
+  function showAd(done, note) {
     const ad = document.createElement('div'); ad.className = 'ad'; let n = 5;
-    const draw = () => { ad.innerHTML = '<div class="ad-box">광고 영역 (시뮬레이션)</div><div class="h3" style="color:#fff">' + (n > 0 ? n + '초 후 보상' : '보상 준비 완료') + '</div>' + (n > 0 ? '<div class="ad-skip">광고 3개를 모두 보면 소원 슬롯 1개가 열려요</div>' : '<button class="btn btn--primary" style="width:auto;padding:0 28px" data-ad-done>보상 받고 닫기</button>'); };
+    const draw = () => { ad.innerHTML = '<div class="ad-box">광고 영역 (시뮬레이션)</div><div class="h3" style="color:#fff">' + (n > 0 ? n + '초 후 보상' : '보상 준비 완료') + '</div>' + (n > 0 ? '<div class="ad-skip">' + (note || '광고 3개를 모두 보면 소원 슬롯 1개가 열려요') + '</div>' : '<button class="btn btn--primary" style="width:auto;padding:0 28px" data-ad-done>보상 받고 닫기</button>'); };
     draw(); phone.appendChild(ad);
     const iv = setInterval(() => { n--; draw(); if (n <= 0) clearInterval(iv); }, 1000);
     ad.addEventListener('click', e => { if (e.target.closest('[data-ad-done]')) { ad.remove(); done(); } });
@@ -412,6 +419,15 @@
     pay: () => {
       if (!st.pay.agree) { toast('약관에 동의해야 결제할 수 있어요', 'info'); return; }
       const c = st.cart || { type: 'book', id: 'b1' };
+      if (X.pay[c.type]) {                                   // 기능 모듈 상품 (부적 묶음 등): 상품 정보는 cart 훅, 지급은 pay 훅
+        const ci = X.cart[c.type] ? X.cart[c.type](st, c) : null;
+        if (!ci || ci.blocked) { toast((ci && ci.blocked) || '지금은 살 수 없는 상품이에요', 'info'); return; }
+        const o = { id: 'AT-' + AT.dayKey().replace(/-/g, '') + '-' + String(1000 + st.orders.length * 37 + 412).slice(-4), name: ci.name, amount: ci.amount, method: payMethodLabel(), at: dotDate() + ' ' + nowHM(), kind: 'once', type: ci.orderType, ref: ci.ref, next: '', go: ci.go, msg: ci.msg || '', cta: ci.cta || '', paymentKey: 'tgen_' + Math.random().toString(36).slice(2, 10) };
+        X.pay[c.type](st, c, o);
+        st.orders.unshift(o); st.cart = null; st.history = st.history.filter(r => r !== 'checkout' && r !== 'paywall' && r !== 'talshop');
+        go('paydone'); toast('토스페이먼츠 승인 완료 · ' + AT.fmt(ci.amount) + '원', 'check');
+        return;
+      }
       const name = c.type === 'book' ? (st.catalog.find(b => b.id === c.id) || AT.BOOKS[0]).title + ' (전자책)' : AT.PRODUCTS.single.name;
       const amount = c.type === 'book' ? (st.catalog.find(b => b.id === c.id) || AT.BOOKS[0]).price : AT.PRODUCTS.single.price;
       const order = { id: 'AT-' + AT.dayKey().replace(/-/g, '') + '-' + String(1000 + st.orders.length * 37 + 412).slice(-4), name, amount, method: payMethodLabel(), at: dotDate() + ' ' + nowHM(), kind: 'once', type: c.type === 'book' ? 'book' : 'single', ref: c.type === 'book' ? c.id : 'single', next: '', go: c.type === 'book' ? 'library' : 'record', paymentKey: 'tgen_' + Math.random().toString(36).slice(2, 10) };
@@ -450,7 +466,7 @@
     'pick-lang': (el) => { const l = AT.LANGS.find(x => x[0] === el.dataset.val); st.user.lang = l[0]; st.user.autoLang = false; st.langQuery = ''; toast(l[1] + '로 설정했어요 · 프로토타입 UI는 한국어로 표시돼요', 'globe'); back(); },
     prev: () => rotate(-1), next: () => rotate(1),
     share: () => toast(st.route === 'manager' ? '추천 링크를 카카오톡·메시지로 공유해요 (실제 앱)' : '이번 주 리포트를 이미지로 공유해요 (실제 앱)', 'share'),
-    reset: () => APP ? sheet('모든 데이터 지우기', '녹음한 목소리, 소원, 전달 기록과 설정이 이 기기에서 모두 지워지고, 서버에 올린 소원·기록도 함께 지워져요. 되돌릴 수 없어요.', '모두 지우기', () => {
+    reset: () => APP ? sheet('모든 데이터 지우기', '녹음한 목소리, 소원, 전달 기록과 설정이 이 기기에서 모두 지워지고, 서버에 올린 소원·기록도 함께 지워져요. 산 부적 묶음·저장한 이름·게임 기록도 사라져요. 되돌릴 수 없어요.', '모두 지우기', () => {
       if (EN) { EN.stop(); EN.stopBgm(); EN.reset().catch(() => { }); }
       st = AT.firstRunState(); rendered = null; render(); toast('모두 지웠어요', 'trash');
     }, true) : sheet('프로토타입 초기화', '샘플 데이터와 진행 상태를 처음으로 되돌려요.', '초기화', () => { if (EN) { EN.stop(); EN.reset().catch(() => { }); } st = AT.defaultState(); st.route = 'home'; render(); toast('초기화했어요', 'refresh'); }, true)
@@ -465,8 +481,8 @@
     const t = e.target.closest('[data-go],[data-act],[data-tpl],[data-set]'); if (!t || !phone.contains(t)) return;
     if (t.dataset.tpl !== undefined) { st.draft.cat = t.dataset.tpl; st.draft.text = AT.TEMPLATES[t.dataset.tpl]; render(); if (t.dataset.tpl === 'free') { const ta = phone.querySelector('#wishText'); if (ta) ta.focus(); } return; }
     if (t.dataset.set) { setPath(t.dataset.set, t.dataset.val); render(); return; }
-    if (t.dataset.go) { const extra = {}; if (t.dataset.id) extra.detailId = +t.dataset.id; if (t.dataset.book) extra.bookId = t.dataset.book; go(t.dataset.go, extra, t.closest('.tabbar') ? 'tab' : null); return; }
-    const fn = acts[t.dataset.act]; if (fn) fn(t);
+    if (t.dataset.go) { const extra = {}; if (t.dataset.id) extra.detailId = +t.dataset.id; if (t.dataset.book) extra.bookId = t.dataset.book; go(t.dataset.go, extra, t.closest('.tabbar, .subnav') ? 'tab' : null); return; }
+    const fn = acts[t.dataset.act] || X.acts[t.dataset.act]; if (fn) fn(t);
   });
   phone.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[role="button"]')) e.target.click(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.target.matches('input,textarea')) back(); });
@@ -486,19 +502,19 @@
     st.sleepUntil = 0; st.settings.sleep = false;
     if (was) { st.playing = false; st.genieState = 'sleep'; if (EN) EN.stop(); }
     save();
-    if (!phone.querySelector('.sheet-backdrop, .ad')) render(); else syncBgm();
+    if (canRedraw()) render(); else syncBgm();
     if (was) toast('수면 타이머가 끝나 재생을 멈췄어요', 'moon');
   }
 
   /* ---------- 재생 틱 (8초 루프 = 전달 1회) ---------- */
   let lastRest = null;                                       // 직전 틱이 쉬는 시간이었는지 — 바뀔 때만 화면을 다시 그린다
   setInterval(() => {
-    if (rollover()) { save(); if (st.route !== 'splash' && !phone.querySelector('.sheet-backdrop, .ad')) render(); }   // 자정을 넘김
+    if (rollover()) { save(); if (canRedraw()) render(); }   // 자정을 넘김
     if (st.sleepUntil && Date.now() >= st.sleepUntil) endSleep();
     if (!st.playing || st.route === 'homeidle' || st.route === 'splash') return;
     if (!playingWishes().length) return;                     // 켜진 소원이 하나도 없으면 셀 것이 없다
     const rest = !AT.inPlayWindow(st.wishes.find(x => x.id === st.currentWish));
-    if (rest !== lastRest) { const was = lastRest; lastRest = rest; if (was !== null && !phone.querySelector('.sheet-backdrop, .ad')) render(); }
+    if (rest !== lastRest) { const was = lastRest; lastRest = rest; if (was !== null && canRedraw()) render(); }
     if (rest) return;                                        // 07–23시 소원의 밤: 전달하지 않는다
     st.loopPct += 1 / 8;
     if (st.loopPct >= 1) {
@@ -526,9 +542,12 @@
   /* ---------- 네이티브 셸 훅 (android-lite MainActivity, Capacitor backButton) ---------- */
   window.ATApp = {
     go: go, back: back, state: () => st, save: save, toast: toast,
-    refresh: function () { if (st.route !== 'splash' && !phone.querySelector('.sheet-backdrop, .ad')) render(); },   // 서버 동기화(sync.js)가 새 값을 받은 뒤 다시 그린다
+    sheet: sheet, choiceSheet: choiceSheet, render: render, cheerBurst: cheerBurst, showAd: showAd, openUrl: openUrl, canRedraw: canRedraw, phone: phone,
+    refresh: function () { if (canRedraw()) render(); },   // 서버 동기화(sync.js)가 새 값을 받은 뒤 다시 그린다
     handleBack: function () {
+      if (phone.querySelector('.ov-hold')) return true;      // 부적을 태우는 중에는 뒤로가기를 받지 않는다
       const ov = phone.querySelector('.sheet-backdrop, .ad'); if (ov) { ov.remove(); return true; }
+      for (const f of X.back) { try { if (f(st)) return true; } catch (e) { /* 모듈 오류는 기본 뒤로가기로 */ } }
       if (st.history.length) { back(); return true; }
       if (st.route !== 'home' && st.onboarded) { st.route = 'home'; navDir = 'back'; render(); return true; }
       return false;
