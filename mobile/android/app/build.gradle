@@ -7,14 +7,24 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+/* 버전·서명 — scripts/build-aab.(sh|ps1) 가 넘겨준다. 직접 돌릴 때는 -P이름=값 또는 환경변수로 바꾼다.
+   서명 키는 mobile/android/keystore.properties(커밋 금지) 또는 환경변수 ALGETALK_KEYSTORE / ALGETALK_STOREPASS / ALGETALK_KEY_ALIAS / ALGETALK_KEYPASS.
+   키가 없으면 서명하지 않은 AAB 가 나온다 (Play Console 에 올릴 수 없다). */
+def atProp = { String name, String defVal -> project.hasProperty(name) ? project.property(name).toString() : (System.getenv(name) ?: defVal) }
+def atKeys = new Properties()
+def atKeysFile = rootProject.file('keystore.properties')
+if (atKeysFile.exists()) atKeysFile.withInputStream { atKeys.load(it) }
+def atStore = atKeys.getProperty('storeFile') ?: System.getenv('ALGETALK_KEYSTORE')
+def atStorePass = atKeys.getProperty('storePassword') ?: System.getenv('ALGETALK_STOREPASS')
+
 android {
     namespace = "com.museedle.algetalk"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "com.museedle.algetalk"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 3
-        versionName "0.11.0"
+        versionCode atProp('ALGETALK_VERSION_CODE', '5').toInteger()
+        versionName atProp('ALGETALK_VERSION_NAME', '0.12.0')
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,8 +32,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (atStore) {
+                storeFile rootProject.file(atStore)
+                storePassword atStorePass
+                keyAlias atKeys.getProperty('keyAlias') ?: System.getenv('ALGETALK_KEY_ALIAS')
+                keyPassword atKeys.getProperty('keyPassword') ?: System.getenv('ALGETALK_KEYPASS') ?: atStorePass
+            }
+        }
+    }
     buildTypes {
         release {
+            if (atStore) signingConfig signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
