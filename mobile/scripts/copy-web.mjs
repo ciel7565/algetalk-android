@@ -1,9 +1,18 @@
-// ../web 에서 앱에 필요한 파일만 www/ 로 복사한다 (prototype/admin/spec 은 앱에 넣지 않음)
-import { cpSync, rmSync, mkdirSync } from 'node:fs';
+// ../web 을 앱 묶음(www/)으로 복사한다. 설계서·옛 시안(prototype/admin/spec)과 웹 전용 파일(sw.js)만 뺀다.
+// 0.12: 파일을 하나씩 적지 않고 폴더째 복사한다 — 새 기능 파일(기도부적·작명·알지팡·광장, img/)이 빠지지 않게.
+import { cpSync, rmSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const web = join(root, '..', 'web'), www = join(root, 'www');
+const SKIP = new Set(['admin.html', 'prototype.html', 'spec.html', 'sw.js', '.DS_Store', 'Thumbs.db']);
 rmSync(www, { recursive: true, force: true }); mkdirSync(www, { recursive: true });
-for (const f of ['index.html', 'app.css', 'assets.js', 'screens.js', 'engine.js', 'native-bridge.js', 'app.js', 'config.js', 'sync.js', 'sw.js', 'manifest.webmanifest', 'fonts', 'sounds', 'icons']) cpSync(join(web, f), join(www, f), { recursive: true });   // sounds: 배경음(빗소리·파도·우주) 반복 재생 파일
-console.log('web → www 복사 완료');
+let n = 0, bytes = 0;
+for (const f of readdirSync(web)) {
+  if (SKIP.has(f) || f.startsWith('.')) continue;
+  cpSync(join(web, f), join(www, f), { recursive: true });
+}
+const walk = d => { for (const f of readdirSync(d)) { const p = join(d, f), s = statSync(p); if (s.isDirectory()) walk(p); else { n++; bytes += s.size; } } };
+walk(www);
+for (const need of ['index.html', 'config.js', 'sync.js', 'talisman.js', 'naming.js', 'pang.js', 'sns.js', 'img/tal/001.webp']) statSync(join(www, need));   // 없으면 여기서 멈춘다
+console.log('web → www 복사 완료 · 파일 ' + n + '개 · ' + (bytes / 1048576).toFixed(1) + ' MB');
