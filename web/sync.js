@@ -270,7 +270,7 @@
     const names = window.ATName ? window.ATName.saved(s).slice(0, 30).map(x => ({ sur: clean(x.sur, 2), given: clean(x.given, 3) })) : null;
     const nh = JSON.stringify(names);
     if (names && nh !== (meta.nameHash || '[]')) body.names = names;
-    const wishes = (s.wishes || []).slice(0, 60).map(w => ({ id: int(w.id, 1e6), title: clean(w.title, 60), text: clean(w.text, 100000), cat: clean(w.cat, 16), status: clean(w.status, 10),
+    const wishes = (s.wishes || []).map(w => ({ id: int(w.id, 1e6), title: clean(w.title, 60), text: clean(w.text, Infinity),   // 녹음 문구 길이 제한 없음 cat: clean(w.cat, 16), status: clean(w.status, 10),
       total: int(w.total), days: int(w.days, 1e5), started: clean(w.started, 10), window: w.window === 'day' ? 'day' : 'all', bgm: clean(w.bgm || 'none', 16) }));
     const wh = JSON.stringify(wishes);
     if (wh !== meta.wishHash) body.wishes = wishes;
