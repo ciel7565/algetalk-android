@@ -174,3 +174,8 @@
   .tal-cell.is-today,.tal-paper--pray,.pg-tile.is-hint>i,.pg-tile.sp-bomb>i,.pg-tile.sp-bomb svg,.burn-ov{animation:none!important}
   .pg-tile{transition:none}
 }
+
+/* 이용약관 · 개인정보처리방침 (무료판 policy 화면) */
+.policy h2{font-size:15px;font-weight:700;margin:14px 0 2px;color:var(--ink)}
+.policy p,.policy li{font-size:13.5px;line-height:1.65;color:var(--ink-2);margin:0}
+.policy ul,.policy ol{margin:2px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px}

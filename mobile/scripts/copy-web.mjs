@@ -14,7 +14,7 @@ for (const f of readdirSync(web)) {
 }
 const walk = d => { for (const f of readdirSync(d)) { const p = join(d, f), s = statSync(p); if (s.isDirectory()) walk(p); else { n++; bytes += s.size; } } };
 walk(www);
-const need = ['index.html', 'config.js', 'sync.js', 'talisman.js', 'naming.js', 'pang.js', 'sns.js', 'img/tal/001.webp'];
+const need = ['index.html', 'config.js', 'policy.js', 'sync.js', 'talisman.js', 'naming.js', 'pang.js', 'sns.js', 'img/tal/001.webp'];
 const missing = need.filter((f) => !existsSync(join(www, f)));
 if (missing.length) {
   console.error('web/ 에 빠진 파일: ' + missing.join(', '));

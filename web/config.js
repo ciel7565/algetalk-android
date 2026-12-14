@@ -6,7 +6,13 @@
    안드로이드 앱은 https 서버에만 연결된다 (http 는 혼합 콘텐츠로 막힘). */
 (function () {
   'use strict';
-  window.AT_VERSION = '0.12.0';
+  window.AT_VERSION = '0.13.0';
+  /* 무료 출시판 (원스토어 검증 반려 2026-12-14 대응).
+     결제·광고·구독·로그인·본인인증은 아직 서버 연동이 없는 화면(시뮬레이션)이라, 스토어 판에서는 모두 숨기고
+     모든 기능을 무료로 연다. 시작할 때 이용약관·개인정보 수집 동의를 체크박스로 받는다.
+     결제를 실제로 붙이는 날 false 로 바꾼다 (원스토어는 인앱결제 또는 외부결제 'Y' 신규 등록이 필요). */
+  window.AT_FREE = true;
+  window.AT_POLICY_URL = { terms: 'https://ciel7565.github.io/app-privacy/algetalk-terms.html', privacy: 'https://ciel7565.github.io/app-privacy/algetalk.html' };
   var DEFAULT_SERVER = 'https://aladintalk.com/algetalk';
   var srv = DEFAULT_SERVER;
   if (/^https?:$/.test(location.protocol) && location.hostname !== 'app.algetalk.local') {
