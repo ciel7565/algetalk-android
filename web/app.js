@@ -8,6 +8,7 @@
   /* 실제 오디오 엔진(engine.js). 미지원 환경이면 prototype.html은 시뮬레이션, 앱 모드(AT_APP)는 안내만 한다 */
   const EN = window.ATEngine && window.ATEngine.supported() ? window.ATEngine : null;
   const APP = !!window.AT_APP;
+  if (EN && st.settings && st.settings.muted) EN.setOutputMode('silent');   // 저장된 '소리 없이' 설정 복원
   /* 기능 모듈(부적·작명·알지팡·광장)이 끼워 넣은 화면 동작 — 연결점 설명은 screens.js "기능 모듈 연결점" */
   const X = window.ATX || { acts: {}, after: {}, leave: {}, cart: {}, pay: {}, hold: [], back: [], home: [] };
   const held = () => X.hold.some(f => { try { return !!f(st); } catch (e) { return false; } });
@@ -396,7 +397,7 @@
       toast(next === 'silent' ? '소리 없이 전달만 해요 · 기기 볼륨과 무관' : '앱 볼륨으로 재생해요', next === 'silent' ? 'moon' : 'waves'); },
     'faq-toggle': (el) => { const i = +el.dataset.i; st.faqOpen = st.faqOpen === i ? -1 : i; render(); },
     'mgr-apply': () => toast('알지 매니저 신청은 준비 중입니다', 'info'),
-    'toggle-play': () => { if (EN && st.playing) EN.stop(); st.playing = !st.playing; st.genieState = st.playing ? 'idle' : 'sleep'; render(); toast(st.playing ? '재생을 이어가요' : '일시정지 · 스트릭은 오늘 자정까지 유지돼요', st.playing ? 'play' : 'pause'); },
+    'toggle-play': () => { st.playing = !st.playing; st.genieState = st.playing ? 'idle' : 'sleep'; if (st.playing) { nextPlayAt = Date.now() + 8000; st.loopPct = 0; playCurrent(); acquireWakeLock(); } else { if (EN) EN.stopAll(); releaseWakeLock(); } save(); render(); toast(st.playing ? (st.settings.muted ? '소리 없이 8초마다 전달해요' : '재생을 이어가요') : '일시정지 · 스트릭은 오늘 자정까지 유지돼요', st.playing ? 'play' : 'pause'); },
     'genie-tap': () => { st.genieMsg = (st.genieMsg + 1) % 5; cheerBurst(1400); },
     'rec-start': () => {
       if (!EN) { if (APP) { toast('이 기기에서는 녹음을 쓸 수 없어요', 'mic'); return; } simRecStart(); return; }
@@ -543,38 +544,62 @@
     if (was) toast('수면 타이머가 끝나 재생을 멈췄어요', 'moon');
   }
 
-  /* ---------- 재생 틱 (8초 루프 = 전달 1회) ---------- */
+  /* ---------- 재생 틱 (8초 루프 = 전달 1회) ----------
+     시각 기준(nextPlayAt)으로 계산해 setInterval 지연·백그라운드 스로틀에도 간격이 밀리지 않는다.
+     화면이 꺼지거나 앱이 백그라운드로 가면 WebView 타이머가 늦어질 수 있다 — 그 사이 횟수는
+     지어내지 않고, 돌아왔을 때 1회 재생·카운트 후 다음 8초를 다시 잡는다(정직한 카운트). */
   let lastRest = null;                                       // 직전 틱이 쉬는 시간이었는지 — 바뀔 때만 화면을 다시 그린다
+  let nextPlayAt = 0, wakeLock = null;
+  function acquireWakeLock() {
+    try {
+      if (navigator.wakeLock && !wakeLock && !document.hidden)
+        navigator.wakeLock.request('screen').then(w => { wakeLock = w; w.addEventListener('release', () => { wakeLock = null; }); }).catch(() => { });
+    } catch (e) { }
+  }
+  function releaseWakeLock() { try { if (wakeLock) wakeLock.release(); } catch (e) { } wakeLock = null; }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && st.playing) { acquireWakeLock(); if (nextPlayAt && Date.now() >= nextPlayAt) nextPlayAt = Date.now(); }
+  });
+  function deliverOnce() {
+    st.todayPlays++; st.totalPlays++;
+    if (st.todayPlays >= DAY_GOAL && st.streakDay !== st.day) {
+      st.streak = (st.streak || 0) + 1; st.bestStreak = Math.max(st.bestStreak || 0, st.streak); st.streakDay = st.day;
+      toast('오늘 ' + DAY_GOAL + '번 달성 · 연속 ' + st.streak + '일째예요', 'flame'); if (st.route === 'home') cheerBurst(1800);
+    }
+    if (st.lostStreak > 0 && st.todayPlays >= RESTORE_GOAL && st.challenge && st.challenge.restoreLeft > 0) {
+      st.streak = st.lostStreak + (st.streakDay === st.day ? 1 : 0); st.bestStreak = Math.max(st.bestStreak || 0, st.streak);
+      st.lostStreak = 0; st.challenge.restoreLeft--;
+      toast('복구권을 썼어요 · 연속 ' + st.streak + '일째로 이어가요', 'refresh'); if (st.route === 'home') cheerBurst(2200);
+    }
+    const w = st.wishes.find(x => x.id === st.currentWish); if (w) { w.today++; w.total++; w.week[6]++; }
+    playCurrent();
+    st.week.values[6]++;
+    const c = phone.querySelector('#countNum'); if (c) c.textContent = AT.fmt(st.todayPlays);
+    const cc = phone.querySelector('#cosmosCount'); if (cc) cc.textContent = AT.fmt(st.todayPlays);
+    save();
+  }
   setInterval(() => {
     if (rollover()) { save(); if (canRedraw()) render(); }   // 자정을 넘김
     if (st.sleepUntil && Date.now() >= st.sleepUntil) endSleep();
-    if (!st.playing || st.route === 'homeidle' || st.route === 'splash') return;
-    if (!playingWishes().length) return;                     // 켜진 소원이 하나도 없으면 셀 것이 없다
+    const statusEl = phone.querySelector('#silentStatus');
+    if (!st.playing || st.route === 'homeidle' || st.route === 'splash' || !playingWishes().length) {
+      if (statusEl) statusEl.textContent = st.playing ? '전달할 소원이 없어요 · 소원을 켜 주세요' : '일시정지 중 · 램프를 켜면 소리 없이 8초마다 전달해요';
+      return;
+    }
     const rest = !AT.inPlayWindow(st.wishes.find(x => x.id === st.currentWish));
     if (rest !== lastRest) { const was = lastRest; lastRest = rest; if (was !== null && canRedraw()) render(); }
-    if (rest) return;                                        // 07–23시 소원의 밤: 전달하지 않는다
-    st.loopPct += 1 / 8;
-    if (st.loopPct >= 1) {
-      st.loopPct = 0; st.todayPlays++; st.totalPlays++;
-      if (st.todayPlays >= DAY_GOAL && st.streakDay !== st.day) {          // 오늘 목표 달성 → 연속 기록 +1 (하루 한 번)
-        st.streak = (st.streak || 0) + 1; st.bestStreak = Math.max(st.bestStreak || 0, st.streak); st.streakDay = st.day;
-        toast('오늘 ' + DAY_GOAL + '번 달성 · 연속 ' + st.streak + '일째예요', 'flame'); if (st.route === 'home') cheerBurst(1800);
-      }
-      if (st.lostStreak > 0 && st.todayPlays >= RESTORE_GOAL && st.challenge && st.challenge.restoreLeft > 0) {   // 복구권: 끊긴 기록 + 오늘
-        st.streak = st.lostStreak + (st.streakDay === st.day ? 1 : 0); st.bestStreak = Math.max(st.bestStreak || 0, st.streak);
-        st.lostStreak = 0; st.challenge.restoreLeft--;
-        toast('복구권을 썼어요 · 연속 ' + st.streak + '일째로 이어가요', 'refresh'); if (st.route === 'home') cheerBurst(2200);
-      }
-      const w = st.wishes.find(x => x.id === st.currentWish); if (w) { w.today++; w.total++; w.week[6]++; }
-      playCurrent();
-      st.week.values[6]++;
-      const c = phone.querySelector('#countNum'); if (c) c.textContent = AT.fmt(st.todayPlays);
-      const cc = phone.querySelector('#cosmosCount'); if (cc) cc.textContent = AT.fmt(st.todayPlays);
-      save();
+    if (rest) { if (statusEl) statusEl.textContent = '쉬는 시간 · 아침에 다시 전달해요'; nextPlayAt = 0; return; }
+    const now = Date.now();
+    if (!nextPlayAt) nextPlayAt = now + 8000;
+    if (now >= nextPlayAt) {
+      deliverOnce();
+      nextPlayAt = now + 8000;                               // 늦게 깨어나도 1회만 세고 다음 간격을 새로 잡는다
     }
+    st.loopPct = Math.max(0, Math.min(1, 1 - (nextPlayAt - now) / 8000));
+    if (statusEl) statusEl.textContent = (st.settings.muted ? '소리 없이 재생 중' : '재생 중') + ' · 다음 전달까지 ' + Math.max(1, Math.ceil((nextPlayAt - now) / 1000)) + '초 · 오늘 ' + AT.fmt(st.todayPlays) + ' / ' + AT.fmt(st.goal || 10800) + '번';
     const lr = phone.querySelector('#loopRing'); if (lr) lr.setAttribute('stroke-dashoffset', (2 * Math.PI * 60 * (1 - st.loopPct)).toFixed(1));
     const wv = phone.querySelector('.card .wave:not(.wave--idle), .wave--cosmos'); if (wv) wv.querySelectorAll('i').forEach((i, k) => { if (k % 3 === Math.floor(st.loopPct * 8) % 3) i.style.height = (20 + Math.random() * 75) + '%'; });
-  }, 1000);
+  }, 250);
 
   /* ---------- 네이티브 셸 훅 (android-lite MainActivity, Capacitor backButton) ---------- */
   window.ATApp = {

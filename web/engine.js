@@ -228,12 +228,17 @@
       const prev = live.get(key);                       // 같은 녹음이 이미 재생 중이면 그것만 끊는다
       if (prev) { try { prev.s.stop(); } catch (e) { } live.delete(key); }
       stop();                                            // 화면 '지금 재생' 포인터 정리(다른 소원 포함 1개만 유지)
-      if (OUTPUT_MODE === 'silent') { current = null; return true; }   // 소리 없이 카운트만
-      const g = c.createGain(); g.gain.value = gainFor(vol, silent);
+      const silentOut = OUTPUT_MODE === 'silent';
+      const g = c.createGain();
+      /* 소리 없이 재생: 녹음 버퍼를 실제로 재생하되 출력 게인을 0으로 둔다.
+         스피커로는 아무 소리도 나가지 않고, 오디오 포커스도 요청하지 않아
+         다른 앱(유튜브·음악)의 소리를 덕킹/중단시키지 않는다. */
+      g.gain.value = silentOut ? 0 : gainFor(vol, silent);
       const s = c.createBufferSource(); s.buffer = b;
-      s.connect(g); g.connect(masterGain());
+      s.connect(g); g.connect(silentOut ? c.destination : masterGain());
+      if (c.state === 'suspended') c.resume().catch(function () { });
       s.start();
-      requestNativeFocus();
+      if (!silentOut) requestNativeFocus();
       const cur = { s: s, g: g, key: key };
       live.set(key, cur); current = cur;
       s.onended = function () {
@@ -344,6 +349,7 @@
     preview: function () { return play('draft', 0, false); },
     playWish: function (id, vol, silent) { return play('wish:' + id, vol, silent); },
     stop: stop, stopAll: stopAll, gainFor: gainFor, setOutputMode: setOutputMode, getOutputMode: getOutputMode,
+    isPlaying: function () { return !!current; }, ctxState: function () { return ctx ? ctx.state : 'none'; },
     deviceVolume: function () { return readDeviceVolume(); }, deviceComp: deviceComp, COMP_MAX: COMP_MAX,
     BGM: BGM, startBgm: startBgm, stopBgm: function () { stopBgm(); },
     bgm: function () { return bgm ? { name: bgm.name, loopStart: bgm.s.loopStart, loopEnd: bgm.s.loopEnd } : null; },
