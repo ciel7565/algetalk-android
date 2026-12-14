@@ -45,6 +45,7 @@
     if (!Array.isArray(t.log)) t.log = [];
     if (!Array.isArray(t.q)) t.q = [];
     if (typeof t.trial !== 'boolean') t.trial = false;
+    if (typeof t.myPrayer !== 'string') t.myPrayer = '';
     return t;
   }
   const STALE = 12 * 3600 * 1000;
@@ -140,6 +141,16 @@
       '</main>' + tabbar('tal') + '</div>';
   };
 
+  /* 내 기도 문구 — 오늘의 기도문구에 내 소원을 직접 더해 함께 읽는다 (기기 안에 저장) */
+  const myPrayerCard = st => {
+    const mine = (T(st).myPrayer || '').trim();
+    return '<div class="card card--gold"><h3 class="h3">내 기도 문구 더하기</h3>' +
+      '<p class="cap">오늘의 기도문구에 내 소원을 직접 적어 함께 읽어 보세요. 적은 문구는 이 기기에 저장돼 100일 내내 이어져요.</p>' +
+      (mine ? '<div class="tal-prayer" id="talMyPrayerView">' + esc(mine) + '</div>' : '') +
+      '<textarea class="textarea" id="talMyPrayer" rows="3" placeholder="예) 우리 가족 모두 건강하고, 하는 일이 막힘없이 풀리게 하옵소서.">' + esc(T(st).myPrayer || '') + '</textarea>' +
+      '<button class="btn btn--gold" data-act="tal-my-save">' + ic('check', 'ic--s') + ' 내 기도 문구 저장</button></div>';
+  };
+
   /* ---------- 오늘의 부적: 살펴보기 → 기도 시작 → 기도 끝(태우기) ---------- */
   S.talday = function (st) {
     const p = current(st), stt = p ? status(p) : 'none';
@@ -154,7 +165,7 @@
     if (pray) {
       body = dosa('맑은 물 옆에 부적을 모시고, 아래 기도문을 마음을 다해 읽게. 다 올렸거든 <b>기도 끝</b>을 누르면 되네.') +
         '<div class="section-head"><h3 class="h3">오늘의 기도 문구</h3><span class="tal-timer" aria-label="기도 시간">' + ic('clock', 'ic--xs') + ' <span id="talTimer">' + mmss(Math.max(0, Math.round((Date.now() - p.pray.at) / 1000))) + '</span></span></div>' +
-        '<div class="tal-prayer" id="talPrayer">' + esc(r.p) + '</div>' +
+        '<div class="tal-prayer" id="talPrayer">' + esc(r.p) + '</div>' + myPrayerCard(st) +
         '<div class="card card--soft"><div class="label">기도 대상</div><p class="body">' + esc(r.t) + '</p></div>' +
         '<div class="card card--soft"><div class="label">' + (a ? '정성 수칙' : '실천 수칙') + '</div><p class="body">' + esc(a ? D.common.uA : D.common.uB) + '</p></div>';
     } else {
@@ -164,7 +175,7 @@
         '<div class="card"><h3 class="h3">' + (a ? '오늘의 별과 성군이 하는 일' : '오늘 부적이 하는 일') + '</h3>' + bul(r.r) + '</div>' +
         '<div class="card"><h3 class="h3">누구에게 무엇을 비는가</h3><dl class="kv"><dt>기도 대상</dt><dd>' + esc(r.t) + '</dd><dt>기도 내용</dt><dd>' + esc(r.w) + '</dd></dl></div>' +
         '<div class="card"><h3 class="h3">효험</h3>' + bul(a ? r.e : r.e.concat([D.common.kB])) + '</div>' +
-        '<div class="card card--soft"><div class="label">실천 안내</div><p class="body">' + esc(D.carry) + '</p></div>';
+        '<div class="card card--soft"><div class="label">실천 안내</div><p class="body">' + esc(D.carry) + '</p></div>' + myPrayerCard(st);
     }
     return '<div class="screen">' + appbar({ back: true, eyebrow: '제' + d + '일 · ' + part(d), title: esc(r.n) }) +
       '<main class="content" style="gap:12px">' + paper + body + '</main>' +
@@ -298,6 +309,8 @@
     }, 1000);
   };
   X.after.talday = function (st, phone) {
+    const ta = phone.querySelector('#talMyPrayer');
+    if (ta) ta.addEventListener('input', () => { T(A().state()).myPrayer = ta.value; A().save(); const v = phone.querySelector('#talMyPrayerView'); if (v) v.textContent = ta.value; });
     stopTick();
     if (!phone.querySelector('#talTimer')) return;
     tick.iv = setInterval(() => {
@@ -336,6 +349,7 @@
       st.history = st.history.filter(r => r !== 'talshop');
       A().go('talday'); A().toast('제1일 부적이 열렸어요', 'sparkle');
     },
+    'tal-my-save': () => { const ta = A().phone.querySelector('#talMyPrayer'); if (ta) T(A().state()).myPrayer = ta.value; A().save(); A().render(); A().toast('내 기도 문구를 저장했어요 · 기도할 때 함께 읽어 보세요', 'check'); },
     'tal-pray': () => { const p = current(A().state()); if (!p || status(p) !== 'ready') return; p.pray = { seq: p.used + 1, at: Date.now() }; A().render(); const c = A().phone.querySelector('.content'); if (c) c.scrollTop = 0; },
     'tal-unpray': () => { const p = current(A().state()); if (p) p.pray = null; A().render(); },
     'tal-end': () => {
