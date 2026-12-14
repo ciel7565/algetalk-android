@@ -608,11 +608,15 @@
     refresh: function () { if (canRedraw()) render(); },   // 서버 동기화(sync.js)가 새 값을 받은 뒤 다시 그린다
     handleBack: function () {
       if (phone.querySelector('.ov-hold')) return true;      // 부적을 태우는 중에는 뒤로가기를 받지 않는다
-      const ov = phone.querySelector('.sheet-backdrop, .ad'); if (ov) { ov.remove(); return true; }
+      const ov = phone.querySelector('.sheet-backdrop, .ad, .dosa-full-ov'); if (ov) { ov.remove(); return true; }
+      if (st.route === 'splash') return true;
       for (const f of X.back) { try { if (f(st)) return true; } catch (e) { /* 모듈 오류는 기본 뒤로가기로 */ } }
       if (st.history.length) { back(); return true; }
       if (st.route !== 'home' && st.onboarded) { st.route = 'home'; navDir = 'back'; render(); return true; }
-      // 홈에서 뒤로가기 = 앱 종료. 백그라운드 재생이 남지 않도록 소리를 먼저 끊는다.
+      if (!st.onboarded && st.history.length === 0) return true;
+      // 홈에서는 한 번에 나가지 않는다 — 2초 안에 한 번 더 눌러야 종료
+      if (Date.now() - (window.__atBackAt || 0) > 2000) { window.__atBackAt = Date.now(); toast('한 번 더 누르면 앱이 종료돼요', 'info'); return true; }
+      window.__atBackAt = 0;
       if (EN) { try { EN.stopAll(); EN.stopBgm(); } catch (e) { } }
       st.playing = false; save();
       const C = window.Capacitor;

@@ -54,7 +54,7 @@ svg{display:block}
 .content--center{align-items:center;text-align:center}
 .content--cosmos{background:radial-gradient(120% 70% at 50% 0%,var(--cosmos-3) 0%,var(--cosmos) 60%);color:var(--cosmos-ink)}
 .spacer{flex:1}
-.tabbar{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--surface);border-top:1px solid var(--line);padding:8px 8px calc(10px + env(safe-area-inset-bottom,0px))}
+.tabbar{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--surface);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));margin-top:auto}
 .tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;font-size:11px;font-weight:500;color:var(--ink-3);border-radius:12px;min-height:50px;justify-content:center}
 .tab .ic{width:24px;height:24px}
 .tab.is-active{color:var(--accent);font-weight:600}
@@ -99,7 +99,7 @@ svg{display:block}
 .btn[disabled]{opacity:.5;cursor:default}
 .btn-row{display:flex;gap:10px}
 .btn-row .btn{flex:1}
-.cta{padding:12px 20px calc(14px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,var(--bg) 70%,rgba(246,245,251,0));display:flex;flex-direction:column;gap:8px;flex:none}
+.cta{padding:12px 20px calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,var(--bg) 70%,rgba(246,245,251,0));display:flex;flex-direction:column;gap:8px;flex:none}
 .screen--static .cta{background:var(--bg)}
 
 /* ---------- 카드 / 리스트 ---------- */
@@ -513,3 +513,25 @@ svg{display:block}
 .btn--danger{border:1px solid var(--red-ink);border-radius:999px;padding:0 10px;font-weight:600}
 .btn--danger:active{background:var(--red-soft)}
 .appbar .btn--xs{height:30px;font-size:12px}
+
+/* ---------- v0.14.3 전체화면·태블릿·가로 화면 맞춤 ---------- */
+.screen{min-height:0;height:100%}
+.content{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+@media (min-width:700px){
+  .appbar,.content,.cta,.subnav{width:100%;max-width:780px;margin-left:auto;margin-right:auto}
+  .tabbar{padding-left:max(8px,calc((100% - 780px)/2));padding-right:max(8px,calc((100% - 780px)/2))}
+  .gold-grid{grid-template-columns:repeat(3,1fr)}
+  .tools{grid-template-columns:repeat(4,1fr)}
+  .genie-wrap .genie{width:210px}
+}
+@media (min-width:1024px){
+  .appbar,.content,.cta,.subnav{max-width:920px}
+  .tabbar{padding-left:max(8px,calc((100% - 920px)/2));padding-right:max(8px,calc((100% - 920px)/2))}
+  .gold-grid{grid-template-columns:repeat(4,1fr)}
+}
+@media (max-height:500px) and (orientation:landscape){
+  .appbar{padding-top:8px;min-height:48px}
+  .genie-wrap .genie{width:96px}
+  .content{gap:10px;padding-bottom:14px}
+  .tab{min-height:42px;padding:3px 4px}
+}
