@@ -1,0 +1,64 @@
+/* 황금부적 컬렉션 — 3D 틸트·플립·황금 파티클·빛줄기 스윕·패럴랙스 */
+.gold-wrap{--gold:#E9B949;--gold2:#FFE9A8;--gold-ink2:#6B4A00;--gold-night:#17102E}
+.gold-hero{position:relative;border-radius:22px;overflow:hidden;background:radial-gradient(120% 140% at 50% -10%,#4A2E7A 0%,#241447 45%,var(--gold-night) 100%);color:#FFF6DE;padding:18px 16px 16px;flex:none;box-shadow:0 18px 40px rgba(23,16,46,.35)}
+.gold-hero canvas.gold-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.gold-hero .rays{position:absolute;inset:-40%;background:conic-gradient(from 0deg at 50% 38%,transparent 0deg,rgba(255,214,110,.14) 12deg,transparent 24deg,rgba(255,214,110,.10) 40deg,transparent 55deg,rgba(255,214,110,.14) 75deg,transparent 90deg,rgba(255,214,110,.10) 115deg,transparent 130deg,rgba(255,214,110,.14) 155deg,transparent 170deg,rgba(255,214,110,.10) 195deg,transparent 215deg,rgba(255,214,110,.14) 240deg,transparent 260deg,rgba(255,214,110,.10) 290deg,transparent 310deg,rgba(255,214,110,.14) 335deg,transparent 360deg);animation:goldRays 26s linear infinite;pointer-events:none}
+@keyframes goldRays{to{transform:rotate(360deg)}}
+.gold-hero-in{position:relative;z-index:1;display:flex;gap:14px;align-items:center}
+.gold-today{width:118px;flex:none;perspective:700px}
+.gold-today .gold-flip{animation:goldFloat 4.2s ease-in-out infinite}
+@keyframes goldFloat{0%,100%{transform:translateY(0) rotate(-1.2deg)}50%{transform:translateY(-7px) rotate(1.2deg)}}
+.gold-hero h2{margin:2px 0 4px;font-size:21px;line-height:1.25;color:#FFEFC0;text-shadow:0 2px 14px rgba(233,185,73,.45)}
+.gold-hero .cap{color:#E6D9FF}
+.gold-prog{height:9px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden;margin-top:10px}
+.gold-prog i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#B97F16,var(--gold),var(--gold2));transition:width .8s cubic-bezier(.2,.8,.2,1);position:relative}
+.gold-search{display:flex;align-items:center;gap:8px;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:0 12px;height:46px;flex:none}
+.gold-search input{flex:1;border:0;outline:0;background:transparent;font-size:15px;color:var(--ink);min-width:0}
+.gold-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gold-card{position:relative;border-radius:18px;padding:8px 8px 10px;background:linear-gradient(160deg,#FFF9E8,#FFF1CF 55%,#FFE7AC);border:1px solid #EFD488;box-shadow:0 10px 24px rgba(107,74,0,.16);text-align:left;transform-style:preserve-3d;will-change:transform;animation:goldIn .65s cubic-bezier(.2,.9,.25,1.2) both;overflow:hidden}
+@keyframes goldIn{from{opacity:0;transform:translateY(26px) rotateX(14deg) scale(.94)}to{opacity:1;transform:translateY(0) rotateX(0) scale(1)}}
+.gold-card:active{scale:.97}
+.gold-card .ph{position:relative;border-radius:12px;overflow:hidden;aspect-ratio:4/3.4;background:#E9C766;transform:translateZ(26px)}
+.gold-card .ph img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.06);transition:transform .6s ease}
+.gold-card:hover .ph img{transform:scale(1.14)}
+.gold-card .shine,.gold-stage .shine{position:absolute;inset:0;pointer-events:none;background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.5),rgba(255,233,168,.14) 38%,transparent 62%);mix-blend-mode:screen;opacity:.9}
+.gold-card .sweep,.gold-stage .sweep{position:absolute;top:-20%;bottom:-20%;width:46%;left:-60%;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),rgba(255,214,110,.35),transparent);transform:skewX(-18deg);animation:goldSweep 4.6s ease-in-out infinite}
+@keyframes goldSweep{0%,55%{left:-60%}85%,100%{left:125%}}
+.gold-card .nm{margin-top:8px;font-size:13.5px;font-weight:800;line-height:1.3;color:#4A3200;transform:translateZ(18px)}
+.gold-card .ct{font-size:11px;font-weight:700;color:#9A6B12;margin-top:2px}
+.gold-fav{position:absolute;top:12px;right:12px;z-index:2;width:32px;height:32px;border-radius:50%;background:rgba(23,16,46,.55);color:#FFE9A8;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(3px)}
+.gold-fav.is-on{background:linear-gradient(140deg,#E9B949,#B97F16);color:#fff;box-shadow:0 0 0 3px rgba(255,233,168,.7),0 6px 16px rgba(185,127,22,.5)}
+.gold-fav.is-on .ic{animation:goldPop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes goldPop{0%{transform:scale(.4) rotate(-30deg)}100%{transform:scale(1) rotate(0)}}
+.gold-seen{position:absolute;left:12px;top:12px;z-index:2;font-size:10px;font-weight:800;color:#FFF6DE;background:rgba(23,16,46,.55);padding:3px 8px;border-radius:99px}
+.gold-recent{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}
+.gold-recent::-webkit-scrollbar{display:none}
+.gold-recent button{flex:none;width:74px;text-align:center}
+.gold-recent img{width:74px;height:74px;object-fit:cover;border-radius:14px;border:2px solid #EFD488;box-shadow:0 8px 18px rgba(107,74,0,.2)}
+.gold-recent span{display:block;font-size:10.5px;font-weight:700;color:var(--ink-2);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gold-empty{grid-column:1/-1;text-align:center;padding:34px 16px;color:var(--ink-3)}
+/* 상세 */
+.gold-stage{position:relative;border-radius:24px;padding:22px 18px;background:radial-gradient(120% 130% at 50% 0%,#4A2E7A 0%,#241447 48%,var(--gold-night) 100%);overflow:hidden;flex:none;box-shadow:0 22px 48px rgba(23,16,46,.4)}
+.gold-stage canvas.gold-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.gold-stage .halo{position:absolute;left:50%;top:46%;width:78%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,214,110,.5),rgba(255,180,60,.16) 45%,transparent 68%);animation:goldHalo 3.4s ease-in-out infinite;pointer-events:none}
+@keyframes goldHalo{0%,100%{opacity:.65;scale:.94}50%{opacity:1;scale:1.05}}
+.gold-stage .ring{position:absolute;left:50%;top:46%;width:86%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:2px dashed rgba(255,233,168,.45);animation:goldRing 24s linear infinite;pointer-events:none}
+.gold-stage .ring.r2{width:98%;border-style:dotted;border-color:rgba(255,233,168,.25);animation-direction:reverse;animation-duration:36s}
+@keyframes goldRing{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.gold-flip{position:relative;perspective:1100px;margin:0 auto;width:min(100%,340px)}
+.gold-flip-in{position:relative;transform-style:preserve-3d;transition:transform .85s cubic-bezier(.25,.9,.3,1.15)}
+.gold-flip.is-flipped .gold-flip-in{transform:rotateY(180deg)}
+.gold-face{backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:16px;overflow:hidden;box-shadow:0 24px 50px rgba(0,0,0,.5),0 0 0 3px rgba(255,233,168,.75),0 0 44px rgba(233,185,73,.55)}
+.gold-face img{display:block;width:100%;height:auto;max-height:52vh;object-fit:cover}
+.gold-face--back{position:absolute;inset:0;transform:rotateY(180deg);background:linear-gradient(160deg,#3A2410,#241447 70%);color:#FFEFC0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:22px;text-align:center}
+.gold-face--back .big{font-size:19px;font-weight:900;line-height:1.4}
+.gold-face--back .cap{color:#E6D9FF}
+.gold-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gold-actions .wide{grid-column:1/-1}
+.gold-spark{position:absolute;width:6px;height:6px;pointer-events:none;background:radial-gradient(circle,#FFF6DE,#E9B949 60%,transparent 72%);border-radius:50%;animation:goldSpark 2.8s ease-in-out infinite}
+@keyframes goldSpark{0%,100%{opacity:0;transform:translateY(6px) scale(.5)}50%{opacity:1;transform:translateY(-12px) scale(1.25)}}
+@media (prefers-reduced-motion:reduce){
+  .gold-card,.gold-today .gold-flip,.gold-hero .rays,.gold-stage .halo,.gold-stage .ring,.gold-card .sweep,.gold-stage .sweep,.gold-spark{animation-duration:9s}
+  .gold-card{animation-name:goldInSoft}
+  @keyframes goldInSoft{from{opacity:0}to{opacity:1}}
+}

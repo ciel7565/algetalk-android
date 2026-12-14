@@ -101,7 +101,7 @@
       (doneN ? '<div class="card card--gold"><div class="section-head"><h3 class="h3">회향한 묶음 ' + doneN + '개</h3>' + ic('sparkle') + '</div><p class="cap" style="color:var(--gold-ink)">부적을 모두 태워 올렸어요. 새 묶음으로 다시 시작할 수 있어요.</p></div>' : '') +
       '<button class="link" data-go="tallist" style="align-self:center">100일 차례 미리 보기 ' + ic('chevR', 'ic--xs') + '</button>' +
       '</main><div class="cta"><button class="btn btn--primary" data-go="talshop">' + ic('talis', 'ic--s') + ' 부적 묶음 고르기</button>' +
-      (canTrial ? '<button class="btn btn--gold" data-act="tal-trial">제1일 부적 무료로 올려 보기</button>' : '') + '<button class="btn btn--ghost" data-act="tal-burn-preview">' + ic('flame', 'ic--s') + ' 부적 타는 효과 미리보기</button></div>' + tabbar('tal') + '</div>';
+      (canTrial ? '<button class="btn btn--gold" data-act="tal-trial">제1일 부적 무료로 올려 보기</button>' : '') + '<button class="btn btn--ghost" data-act="tal-burn-preview">' + ic('flame', 'ic--s') + ' 부적 타는 효과 미리보기</button><button class="btn btn--gold" data-go="gold">' + ic('sparkle', 'ic--s') + ' 황금부적 컬렉션 15종 보기</button></div>' + tabbar('tal') + '</div>';
   }
 
   S.tal = function (st) {
@@ -135,6 +135,7 @@
       (p.code === 'tal100' ? '<div class="card card--tap" data-go="talguard" role="button" tabindex="0"><div class="card-head"><span class="row-ic">' + ic('shield') + '</span><div class="row-main"><div class="row-title">100일간 지니는 수호 부적 2종</div><div class="row-sub">28숙 성부 · 태을부</div></div>' + ic('chevR', 'ic--s') + '</div></div>' : '') +
       dosa(esc(D.carry)) +
       '<div class="list list--card"><div class="row row--tap" data-go="tallist" role="button" tabindex="0"><span class="row-ic">' + ic('book') + '</span><div class="row-main"><div class="row-title">100일 차례 보기</div><div class="row-sub">날마다 어떤 기도를 올리는지</div></div>' + ic('chevR', 'ic--s') + '</div>' +
+      '<div class="row row--tap" data-go="gold" role="button" tabindex="0"><span class="row-ic">' + ic('sparkle') + '</span><div class="row-main"><div class="row-title">황금부적 컬렉션</div><div class="row-sub">재물·건강·합격·액운소멸 부적 15종 · 전부 무료</div></div>' + ic('chevR', 'ic--s') + '</div>' +
       '<div class="row row--tap" data-go="talshop" role="button" tabindex="0" style="border-bottom:0"><span class="row-ic">' + ic('gift') + '</span><div class="row-main"><div class="row-title">묶음 · 낱개 구매</div><div class="row-sub">지금까지 ' + t.log.length + '장을 태워 올렸어요</div></div>' + ic('chevR', 'ic--s') + '</div></div>' +
       '</main>' + tabbar('tal') + '</div>';
   };
@@ -377,9 +378,9 @@
   /* 2D 모션그래픽 — 종이 캔버스(픽셀마다 타는 시각을 미리 정해 두고 그 경계를 불빛·그을음·재로 칠한다)
      + 효과 캔버스(불꽃·불티·연기·재). 밑에서 불이 붙어 위로 번진다. */
   function burnOverlay(rec, done) {
-    const phone = A().phone, r = info(rec.day), fast = !!window.AT_FAST_BURN;
+    const phone = A().phone, r = rec.name ? { n: rec.name } : info(rec.day), fast = !!window.AT_FAST_BURN;
     const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const W = 260, H = Math.round(W * hOf(rec.day) / D.w), FW = Math.round(W * 2.4), FH = Math.round(H * 1.8), X0 = Math.round(W * 0.7), Y0 = Math.round(H * 0.5);
+    const W = 300, H = rec.ratio ? Math.max(190, Math.min(430, Math.round(W * rec.ratio))) : Math.round(W * hOf(rec.day) / D.w), FW = Math.round(W * 2.4), FH = Math.round(H * 1.8), X0 = Math.round(W * 0.7), Y0 = Math.round(H * 0.5);
     const ov = document.createElement('div');
     ov.className = 'burn-ov ov-hold'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '부적을 태워 올리는 중');
     ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:radial-gradient(130% 85% at 50% 105%,#5A2408 0%,#2A0E12 42%,#07050F 78%);color:#F8EBD2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px 16px;text-align:center;overflow:hidden';
@@ -403,7 +404,7 @@
       if (closed || begun) return; begun = true;
       if (!ctx || !fx) { finish(); return; }
       if (ok) ctx.drawImage(img, 0, 0, W, H);
-      else { ctx.fillStyle = '#F5D352'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#D4322A'; ctx.font = '700 22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('제' + rec.day + '일', W / 2, H / 2); }
+      else { ctx.fillStyle = '#F5D352'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#D4322A'; ctx.font = '700 22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(rec.name || ('제' + rec.day + '일'), W / 2, H / 2); }
       let frame0;
       try { frame0 = ctx.getImageData(0, 0, W, H); } catch (e) { frame0 = null; }
       if (!frame0) {                                            // 픽셀을 읽을 수 없는 환경에서도 불꽃 오버레이는 보이게
@@ -413,7 +414,7 @@
       run(frame0);   // 움직임 줄이기(calm)여도 연소 진행은 그대로 보인다 — 파티클만 줄인다
     };
     img.onload = () => begin(true); img.onerror = () => begin(false);
-    img.src = IMG + pad3(rec.day) + '.webp';
+    img.src = rec.img || (IMG + pad3(rec.day) + '.webp');
     setTimeout(() => begin(!!(img.complete && img.naturalWidth)), 900);   // 이미지 로드가 늦어도 효과는 시작한다
 
     function run(frame0) {
@@ -565,6 +566,16 @@
 
   /* ---------- 바깥(sync.js · sns.js · 시험)에서 쓰는 것 ---------- */
   window.ATTal = {
+    /* 황금부적 컬렉션 등에서 임의 이미지로 연소 미리보기 (기록 없음) */
+    burnPreview: (img, name, done) => {
+      const probe = new Image();
+      let started = false;
+      const start = ratio => { if (started) return; started = true; burnOverlay({ day: 1, preview: true, img: img, name: name, ratio: ratio }, done || (() => A().render())); };
+      probe.onload = () => start(probe.naturalHeight / Math.max(1, probe.naturalWidth));
+      probe.onerror = () => start(1.15);
+      probe.src = img;
+      setTimeout(() => { if (!probe.complete) start(1.15); }, 900);
+    },
     state: T, live: live, status: status, left: left, dayOf: dayOf, current: current, config: CFG, products: PACKS.concat(['tal1']),
     queue: st => T(st).q.slice(),
     ack: (st, rec) => { const t = T(st); t.q = t.q.filter(x => !(x.pack === rec.pack && x.seq === rec.seq)); },
