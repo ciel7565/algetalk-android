@@ -384,7 +384,7 @@
     const ov = document.createElement('div');
     ov.className = 'burn-ov ov-hold'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '부적을 태워 올리는 중');
     ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:radial-gradient(130% 85% at 50% 105%,#5A2408 0%,#2A0E12 42%,#07050F 78%);color:#F8EBD2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px 16px;text-align:center;overflow:hidden';
-    ov.innerHTML = '<div class="burn-glow"></div><div class="burn-rays"></div><div class="burn-phase" aria-live="polite" style="position:relative;z-index:2;font-size:24px;font-weight:900;color:#FFE1A8;min-height:32px;text-shadow:0 2px 14px rgba(0,0,0,.8)">🔥 불을 붙이고 있어요…</div><div class="burn-stage" style="position:relative;width:min(82vw,360px);max-height:62vh;flex:none"><canvas class="paper" width="' + W + '" height="' + H + '" style="display:block;width:100%;height:auto;max-height:62vh;object-fit:contain"></canvas><canvas class="fx" width="' + FW + '" height="' + FH + '" style="position:absolute;left:-70%;top:-50%;width:240%;height:180%;pointer-events:none"></canvas></div>' +
+    ov.innerHTML = '<div class="burn-glow"></div><div class="burn-rays"></div><div class="burn-phase" aria-live="polite" style="position:relative;z-index:2;font-size:24px;font-weight:900;color:#FFE1A8;min-height:32px;text-shadow:0 2px 14px rgba(0,0,0,.8)">🔥 불을 붙이고 있어요…</div><div class="burn-stage" style="position:relative;width:min(82vw,360px);max-height:62vh;flex:none"><canvas class="paper" width="' + W + '" height="' + H + '" style="display:block;width:100%;height:auto;max-height:62vh;object-fit:contain;border-radius:16px;filter:drop-shadow(0 18px 42px rgba(0,0,0,.65)) drop-shadow(0 0 26px rgba(255,150,50,.35))"></canvas><canvas class="fx" width="' + FW + '" height="' + FH + '" style="position:absolute;left:-70%;top:-50%;width:240%;height:180%;pointer-events:none"></canvas></div>' +
       '<div style="position:relative;z-index:2;width:min(82vw,360px);height:12px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden"><i data-burn-bar style="display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#FF5A1F,#FFB02E,#FFE29A)"></i></div><div data-burn-pct style="position:relative;z-index:2;font-size:16px;font-weight:800;color:#FFD9A0">0%</div>' +
       '<div class="burn-msg" aria-live="polite"><div class="h2">' + (rec.preview ? '당신의 정성이 하늘에 올라갔습니다' : '제' + rec.day + '일 기도가 하늘에 올랐습니다') + '</div><div class="cap">' + esc(r.n) + (rec.preview ? '' : ' · 태운 부적은 다시 열리지 않습니다') + '</div></div>' +
       '<button class="btn btn--gold" data-burn-ok>확인</button>';
@@ -403,7 +403,7 @@
     const begin = ok => {
       if (closed || begun) return; begun = true;
       if (!ctx || !fx) { finish(); return; }
-      if (ok) ctx.drawImage(img, 0, 0, W, H);
+      if (ok) { const ix = img.naturalWidth * 0.035, iy = img.naturalHeight * 0.035; ctx.drawImage(img, ix, iy, img.naturalWidth - ix * 2, img.naturalHeight - iy * 2, 0, 0, W, H); }
       else { ctx.fillStyle = '#F5D352'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#D4322A'; ctx.font = '700 22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(rec.name || ('제' + rec.day + '일'), W / 2, H / 2); }
       let frame0;
       try { frame0 = ctx.getImageData(0, 0, W, H); } catch (e) { frame0 = null; }
@@ -447,12 +447,21 @@
       const PRE = 0.09, EDGE = 0.075, CHAR = 0.11, DUR = fast ? 420 : 9000, TAIL = fast ? 120 : 2600, SPAN = 1 + CHAR + 0.02;
       let t0 = 0, last = 0, shown = false;
 
+      const cornerR = Math.min(W, H) * 0.055, feather = 7;
+      function cornerAlpha(x, y) {
+        const cx = x < cornerR ? cornerR : x > W - 1 - cornerR ? W - 1 - cornerR : x;
+        const cy = y < cornerR ? cornerR : y > H - 1 - cornerR ? H - 1 - cornerR : y;
+        const d = Math.hypot(x - cx, y - cy);
+        if (d <= cornerR - feather) return 1;
+        if (d >= cornerR) return 0;
+        return (cornerR - d) / feather;
+      }
       function paint(T) {
         for (let i = 0, j = 0; i < N; i++, j += 4) {
           const dl = T - map[i];
-          if (dl <= -PRE) { o[j] = src[j]; o[j + 1] = src[j + 1]; o[j + 2] = src[j + 2]; o[j + 3] = 255; }
-          else if (dl < 0) { const k = 1 + dl / PRE, m = 1 - 0.66 * k; o[j] = src[j] * m; o[j + 1] = src[j + 1] * m * (1 - 0.3 * k); o[j + 2] = src[j + 2] * m * (1 - 0.45 * k); o[j + 3] = 255; }
-          else if (dl < EDGE) { const k = dl / EDGE; o[j] = 255; o[j + 1] = 250 - 162 * k; o[j + 2] = 205 - 190 * k; o[j + 3] = 255; }
+          if (dl <= -PRE) { o[j] = src[j]; o[j + 1] = src[j + 1]; o[j + 2] = src[j + 2]; o[j + 3] = 255 * cornerAlpha(i % W, (i / W) | 0); }
+          else if (dl < 0) { const k = 1 + dl / PRE, m = 1 - 0.66 * k; o[j] = src[j] * m; o[j + 1] = src[j + 1] * m * (1 - 0.3 * k); o[j + 2] = src[j + 2] * m * (1 - 0.45 * k); o[j + 3] = 255 * cornerAlpha(i % W, (i / W) | 0); }
+          else if (dl < EDGE) { const k = dl / EDGE; o[j] = 255; o[j + 1] = 250 - 162 * k; o[j + 2] = 205 - 190 * k; o[j + 3] = 255 * cornerAlpha(i % W, (i / W) | 0); }
           else {
             /* 경계 아래는 검게 그을린 재 영역으로 오래 남는다 — 식으면서 붉은 기가 빠지고,
                오래된 아래쪽부터 부스러져 사라진다. 원본 명암을 남겨 재 질감을 만든다. */
@@ -465,7 +474,7 @@
             let a = 255;
             if (dl > 0.5) a *= Math.max(0, 1 - (dl - 0.5) / 0.42);
             if (T > 0.94) a *= Math.max(0, 1 - (T - 0.94) / 0.18);
-            o[j + 3] = a;
+            o[j + 3] = a * cornerAlpha(i % W, (i / W) | 0);
           }
         }
         ctx.putImageData(out, 0, 0);
