@@ -317,6 +317,8 @@
 
   async function syncNow(reason) {
     if (blocked) { setStatus('blocked'); return; }
+    /* 첫 실행 동의(st.consent) 전에는 기기 등록·소원 기록을 포함해 서버로 아무것도 보내지 않는다 — 원스토어 검증 '수집 전 동의' */
+    if (!(st() || {}).consent) { setStatus('offline'); return; }
     if (busy) { again = true; return; }
     busy = true;
     try {
