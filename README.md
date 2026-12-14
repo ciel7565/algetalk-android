@@ -6,10 +6,10 @@ iOS 코드는 [algetalk-ios](https://github.com/ciel7565/algetalk-ios) 리포에
 ## 버전
 
 - 패키지: `com.museedle.algetalk`
-- 버전: **0.13.6** (versionCode **16**)
+- 버전: **0.13.7** (versionCode **17**)
 - minSdk **25** (Android 7.1) · targetSdk **36**
 - 권한: 마이크(`RECORD_AUDIO`), 인터넷(`INTERNET`), 오디오 설정 변경.
-- ⚠️ 스토어 스크린샷에는 옛 버전 표기(2.0.0)가 남아 있을 수 있습니다. 이 소스 기준 버전은 **0.13.6**입니다.
+- ⚠️ 스토어 스크린샷에는 옛 버전 표기(2.0.0)가 남아 있을 수 있습니다. 이 소스 기준 버전은 **0.13.7**입니다.
 
 ## 구성
 
@@ -46,7 +46,7 @@ ANDROID_JAR=$ANDROID_HOME/platforms/android-36/android.jar \
 BUNDLETOOL_JAR=/path/to/bundletool.jar \
 KEYSTORE=/path/to/release.keystore KS_PASS=... KEY_ALIAS=upload \
   ./build-algetalk-aab.sh
-# 결과: build/algetalk-0.13.6.aab
+# 결과: build/algetalk-0.13.7.aab
 ```
 
 ### Capacitor (정식 경로)
