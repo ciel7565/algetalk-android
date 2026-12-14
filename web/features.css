@@ -13,7 +13,7 @@
 .subnav-b.is-on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .screen--idle .subnav{opacity:.85}
 
-/* ---------- 공통: 일초도사(작명 · 부적 화면에만 쓴다) ---------- */
+/* ---------- 공통: 일초선생(작명 · 부적 화면에만 쓴다) ---------- */
 .dosa{display:flex;align-items:flex-end;gap:10px;width:100%;text-align:left}
 .dosa-face{width:60px;height:60px;border-radius:50%;object-fit:cover;flex:none;border:2px solid var(--surface);box-shadow:0 4px 14px rgba(27,24,51,.16);background:var(--surface-3)}
 .dosa-say{flex:1;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:16px 16px 16px 4px;padding:10px 13px;font-size:13.5px;line-height:1.5;color:var(--ink)}
