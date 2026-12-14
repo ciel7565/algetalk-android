@@ -15,7 +15,7 @@
 .gold-search{display:flex;align-items:center;gap:8px;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:0 12px;height:46px;flex:none}
 .gold-search input{flex:1;border:0;outline:0;background:transparent;font-size:15px;color:var(--ink);min-width:0}
 .gold-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.gold-card{position:relative;border-radius:18px;padding:8px 8px 10px;background:linear-gradient(160deg,#FFF9E8,#FFF1CF 55%,#FFE7AC);border:1px solid #EFD488;box-shadow:0 10px 24px rgba(107,74,0,.16);text-align:left;transform-style:preserve-3d;will-change:transform;animation:goldIn .65s cubic-bezier(.2,.9,.25,1.2) both;overflow:hidden}
+.gold-card{position:relative;border-radius:18px;padding:8px 8px 10px;background:linear-gradient(160deg,#FFF9E8,#FFF1CF 55%,#FFE7AC);border:1px solid #EFD488;box-shadow:0 10px 24px rgba(107,74,0,.16);text-align:left;transform-style:preserve-3d;will-change:transform;animation:goldIn .65s cubic-bezier(.2,.9,.25,1.2) backwards;overflow:hidden}
 @keyframes goldIn{from{opacity:0;transform:translateY(26px) rotateX(14deg) scale(.94)}to{opacity:1;transform:translateY(0) rotateX(0) scale(1)}}
 .gold-card:active{scale:.97}
 .gold-card .ph{position:relative;border-radius:12px;overflow:hidden;aspect-ratio:4/3.4;background:#E9C766;transform:translateZ(26px)}
@@ -48,7 +48,7 @@
 .gold-flip{position:relative;perspective:1100px;margin:0 auto;width:min(100%,340px)}
 .gold-flip-in{position:relative;transform-style:preserve-3d;transition:transform .85s cubic-bezier(.25,.9,.3,1.15)}
 .gold-flip.is-flipped .gold-flip-in{transform:rotateY(180deg)}
-.gold-face{backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:16px;overflow:hidden;box-shadow:0 24px 50px rgba(0,0,0,.5),0 0 0 3px rgba(255,233,168,.75),0 0 44px rgba(233,185,73,.55)}
+.gold-face{position:relative;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:16px;overflow:hidden;box-shadow:0 24px 50px rgba(0,0,0,.5),0 0 0 3px rgba(255,233,168,.75),0 0 44px rgba(233,185,73,.55)}
 .gold-face img{display:block;width:100%;height:auto;max-height:52vh;object-fit:cover}
 .gold-face--back{position:absolute;inset:0;transform:rotateY(180deg);background:linear-gradient(160deg,#3A2410,#241447 70%);color:#FFEFC0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:22px;text-align:center}
 .gold-face--back .big{font-size:19px;font-weight:900;line-height:1.4}
@@ -62,3 +62,15 @@
   .gold-card{animation-name:goldInSoft}
   @keyframes goldInSoft{from{opacity:0}to{opacity:1}}
 }
+
+/* 구입 안내 카드 */
+.gold-buy{background:linear-gradient(160deg,#FFF9E8,#FFF1CF);border:1px solid #EFD488}
+/* 부적 이미지 모서리: 둥근 모서리 밖 배경이 비치지 않게 마스크+그림자 */
+.gold-face img,.gold-card .ph img{border-radius:inherit}
+.gold-card .ph{box-shadow:inset 0 0 0 1px rgba(107,74,0,.25),inset 0 -18px 28px rgba(107,74,0,.18)}
+/* 카드 플립 보장: 앞/뒷면 backface + 뒷면 설명 가독성 */
+.gold-flip{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.gold-flip-in{transform-style:preserve-3d}
+.gold-face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.gold-face--back{transform:rotateY(180deg);z-index:2}
+.gold-flip.is-flipped .gold-face--back{box-shadow:0 24px 50px rgba(0,0,0,.5),0 0 0 3px rgba(255,233,168,.9),0 0 54px rgba(233,185,73,.7)}

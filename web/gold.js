@@ -11,27 +11,27 @@
 
   const CATS = [
     ['all', '전체'], ['wealth', '재물·사업'], ['health', '건강·장수'], ['exam', '합격·학업'],
-    ['home', '가정·평안'], ['ward', '액운소멸'], ['fame', '인기·관계'], ['fav', '즐겨찾기']
+    ['home', '가정·평안'], ['ward', '액운소멸'], ['fame', '인기·관계'], ['fav', '마음에 담은 부적']
   ];
   const catName = k => (CATS.find(c => c[0] === k) || CATS[0])[1];
 
   /* 이름은 첨부 스크린샷 표기 그대로 */
   const ITEMS = [
-    { n: 1, name: '사업번창·금옥만당 재신부', cat: 'wealth', desc: '사업이 번창하고 집안에 재물이 가득하기를 기원하는 부적이에요.', kw: '사업 재물 금옥만당 재신 돈 장사' },
-    { n: 2, name: '관우 여의 재원광진부', cat: 'wealth', desc: '관우의 기운으로 재원의 문이 활짝 열리기를 기원하는 부적이에요.', kw: '관우 재물 재원광진 돈 사업' },
-    { n: 3, name: '10조원 적갑부(황금노적가리부적)', cat: 'wealth', desc: '황금 노적가리처럼 재물이 산더미로 쌓이기를 기원하는 부적이에요.', kw: '적갑 황금 노적가리 재물 부자 호랑이' },
-    { n: 4, name: '장원급제부적 합격·승진 취업', cat: 'exam', desc: '시험 합격과 승진, 좋은 취업 소식을 기원하는 부적이에요.', kw: '장원급제 합격 승진 취업 시험 말' },
-    { n: 5, name: '팔만사천조왕성부(가정의 일체 탈 소멸·무량대복부)', cat: 'home', desc: '가정의 모든 탈이 사라지고 큰 복이 가득하기를 기원하는 부적이에요.', kw: '조왕성 가정 탈 소멸 무량대복 가화만사성' },
-    { n: 6, name: '대인관계 원만부적', cat: 'fame', desc: '사람들과의 관계가 둥글고 원만해지기를 기원하는 부적이에요.', kw: '대인관계 원만 사람 인연 호랑이 토끼' },
-    { n: 7, name: '질병소멸 가내평안부', cat: 'health', desc: '질병이 물러가고 집안이 평안하기를 기원하는 부적이에요.', kw: '질병소멸 가내평안 건강 장수 거북' },
-    { n: 8, name: '수복강녕장수부', cat: 'health', desc: '오래오래 건강하고 복되게 살기를 기원하는 부적이에요.', kw: '수복강녕 장수 건강 학 복' },
-    { n: 9, name: '가운번성번창부', cat: 'home', desc: '집안의 운이 번성하고 번창하기를 기원하는 부적이에요.', kw: '가운 번성 번창 가정 행복' },
-    { n: 10, name: '문서체결 인수부', cat: 'wealth', desc: '계약과 문서 일이 순조롭게 성사되기를 기원하는 부적이에요.', kw: '문서체결 인수 계약 문서 성사' },
-    { n: 11, name: '삼재액운 소멸부', cat: 'ward', desc: '삼재와 액운이 사라지고 무탈하기를 기원하는 부적이에요.', kw: '삼재 액운 소멸 무탈' },
-    { n: 12, name: '관재구설 시비 소멸부', cat: 'ward', desc: '관재와 구설, 시비가 조용히 사라지기를 기원하는 부적이에요.', kw: '관재구설 시비 소멸 소송 다툼' },
-    { n: 13, name: '대중인기 구독자수 무량증가부', cat: 'fame', desc: '많은 사람에게 사랑받고 구독자가 늘어나기를 기원하는 부적이에요.', kw: '대중인기 구독자 인기 유튜버 무량증가' },
-    { n: 14, name: '학업성취부', cat: 'exam', desc: '공부가 잘되고 학업에서 좋은 성과를 기원하는 부적이에요.', kw: '학업성취 공부 세종 한국어 시험' },
-    { n: 15, name: '복돼지 사업번창부', cat: 'wealth', desc: '복돼지처럼 복이 들어오고 사업이 번창하기를 기원하는 부적이에요.', kw: '복돼지 사업번창 재물 복 돈' }
+    { n: 1, name: '사업번창·금옥만당 재신부', cat: 'wealth', desc: '사업이 날로 번창하고, 집안 곳간에 재물이 그득 차오르기를 기원하는 재신부입니다.', kw: '사업 재물 금옥만당 재신 돈 장사' },
+    { n: 2, name: '관우 여의 재원광진부', cat: 'wealth', desc: '관우의 늠름한 기운을 빌어 재원의 문이 활짝 열리기를 기원하는 부적입니다.', kw: '관우 재물 재원광진 돈 사업' },
+    { n: 3, name: '10조원 적갑부(황금노적가리부적)', cat: 'wealth', desc: '황금 노적가리처럼 재물이 산을 이루며 쌓여 가기를 기원하는 적갑부입니다.', kw: '적갑 황금 노적가리 재물 부자 호랑이' },
+    { n: 4, name: '장원급제부적 합격·승진 취업', cat: 'exam', desc: '장원급제의 기운으로 합격과 승진, 좋은 취업 소식이 닿기를 기원하는 부적입니다.', kw: '장원급제 합격 승진 취업 시험 말' },
+    { n: 5, name: '팔만사천조왕성부(가정의 일체 탈 소멸·무량대복부)', cat: 'home', desc: '가정의 모든 탈이 물러가고 무량한 큰 복이 머물기를 기원하는 조왕성부입니다.', kw: '조왕성 가정 탈 소멸 무량대복 가화만사성' },
+    { n: 6, name: '대인관계 원만부적', cat: 'fame', desc: '사람과의 인연이 둥글게 맺어지고 관계가 원만해지기를 기원하는 부적입니다.', kw: '대인관계 원만 사람 인연 호랑이 토끼' },
+    { n: 7, name: '질병소멸 가내평안부', cat: 'health', desc: '질병은 물러가고 집안에는 평안이 깃들기를 기원하는 부적입니다.', kw: '질병소멸 가내평안 건강 장수 거북' },
+    { n: 8, name: '수복강녕장수부', cat: 'health', desc: '수복강녕 — 오래도록 건강하고 복되게 살아가기를 기원하는 장수부입니다.', kw: '수복강녕 장수 건강 학 복' },
+    { n: 9, name: '가운번성번창부', cat: 'home', desc: '집안의 운세가 번성하고 살림이 번창하기를 기원하는 부적입니다.', kw: '가운 번성 번창 가정 행복' },
+    { n: 10, name: '문서체결 인수부', cat: 'wealth', desc: '계약과 문서의 일이 막힘없이 순조롭게 성사되기를 기원하는 부적입니다.', kw: '문서체결 인수 계약 문서 성사' },
+    { n: 11, name: '삼재액운 소멸부', cat: 'ward', desc: '삼재와 액운이 조용히 소멸하고 무탈한 날들이 이어지기를 기원하는 부적입니다.', kw: '삼재 액운 소멸 무탈' },
+    { n: 12, name: '관재구설 시비 소멸부', cat: 'ward', desc: '관재와 구설, 시비가 흔적 없이 사라지기를 기원하는 부적입니다.', kw: '관재구설 시비 소멸 소송 다툼' },
+    { n: 13, name: '대중인기 구독자수 무량증가부', cat: 'fame', desc: '많은 이들의 사랑을 받고 구독의 인연이 무량히 늘어나기를 기원하는 부적입니다.', kw: '대중인기 구독자 인기 유튜버 무량증가' },
+    { n: 14, name: '학업성취부', cat: 'exam', desc: '배움에 깊이가 더해지고 학업에서 빛나는 성과를 거두기를 기원하는 부적입니다.', kw: '학업성취 공부 세종 한국어 시험' },
+    { n: 15, name: '복돼지 사업번창부', cat: 'wealth', desc: '복돼지의 넉넉한 복이 들어오고 사업이 번창하기를 기원하는 부적입니다.', kw: '복돼지 사업번창 재물 복 돈' }
   ];
   const item = n => ITEMS.find(i => i.n === n) || ITEMS[0];
 
@@ -60,9 +60,9 @@
     const fav = g.fav.indexOf(it.n) >= 0, seen = g.seen.indexOf(it.n) >= 0;
     return '<div class="gold-card" role="button" tabindex="0" data-act="gold-open" data-n="' + it.n + '" data-search="' + esc((it.name + ' ' + it.kw + ' ' + catName(it.cat)).toLowerCase()) + '" style="animation-delay:' + (i * 55) + 'ms" aria-label="' + esc(it.name) + '">' +
       '<div class="ph"><img src="' + IMG(it.n) + '" alt="' + esc(it.name) + '" loading="lazy" draggable="false"><span class="shine"></span><span class="sweep" style="animation-delay:' + (i * 0.6) + 's"></span></div>' +
-      (seen ? '<span class="gold-seen">봤어요</span>' : '') +
-      '<button class="gold-fav' + (fav ? ' is-on' : '') + '" data-act="gold-fav" data-n="' + it.n + '" aria-label="즐겨찾기 ' + (fav ? '해제' : '추가') + '">' + ic('heart', 'ic--s') + '</button>' +
-      '<div class="nm">' + esc(it.name) + '</div><div class="ct">' + catName(it.cat) + (g.burned[it.n] ? ' · 태워 올림 ' + g.burned[it.n] + '회' : '') + '</div></div>';
+      (seen ? '<span class="gold-seen">열어 본 부적</span>' : '') +
+      '<button class="gold-fav' + (fav ? ' is-on' : '') + '" data-act="gold-fav" data-n="' + it.n + '" aria-label="마음에 담기 ' + (fav ? '해제' : '추가') + '">' + ic('heart', 'ic--s') + '</button>' +
+      '<div class="nm">' + esc(it.name) + '</div><div class="ct">' + catName(it.cat) + '</div></div>';
   }
 
   S.gold = function (st) {
@@ -70,27 +70,28 @@
     const list = ITEMS.filter(it => g.cat === 'all' ? true : g.cat === 'fav' ? g.fav.indexOf(it.n) >= 0 : it.cat === g.cat);
     const pct = Math.round(g.seen.length / ITEMS.length * 100);
     const recent = g.recent.slice(0, 8).map(n => item(n));
-    return '<div class="screen gold-wrap">' + appbar({ back: true, eyebrow: '알지톡 컬렉션', title: '황금부적 컬렉션' }) +
+    return '<div class="screen gold-wrap">' + appbar({ back: true, eyebrow: '알지톡 황금부적', title: '황금부적 컬렉션' }) +
       '<main class="content" style="gap:12px">' +
       '<section class="gold-hero"><div class="rays"></div><canvas class="gold-fx" data-gold-fx></canvas>' + sparks(10) +
       '<div class="gold-hero-in"><div class="gold-today"><div class="gold-flip"><div class="gold-flip-in"><div class="gold-face"><img src="' + IMG(t.n) + '" alt="오늘의 부적 ' + esc(t.name) + '" draggable="false"></div></div></div></div>' +
       '<div style="flex:1;min-width:0"><span class="pill pill--gold">' + ic('sparkle', 'ic--xs') + ' 오늘의 부적</span>' +
       '<h2>' + esc(t.name) + '</h2><p class="cap">' + esc(t.desc) + '</p>' +
-      '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn btn--gold btn--sm" data-act="gold-open" data-n="' + t.n + '">열어 보기</button>' +
+      '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn btn--gold btn--sm" data-act="gold-open" data-n="' + t.n + '">부적 열어 보기</button>' +
       '<button class="btn btn--sm" style="background:rgba(255,255,255,.14);color:#FFEFC0" data-act="gold-random">' + ic('refresh', 'ic--xs') + ' 다른 부적 뽑기</button></div></div></div>' +
       '<div style="position:relative;z-index:1;margin-top:12px"><div class="section-head"><span class="cap" style="color:#FFEFC0;font-weight:800">컬렉션 진행도 ' + g.seen.length + ' / ' + ITEMS.length + '종</span><span class="cap" style="color:#E6D9FF">' + pct + '%</span></div>' +
       '<div class="gold-prog"><i style="width:' + pct + '%"></i></div>' +
-      (pct >= 100 ? '<p class="cap" style="color:#FFE9A8;margin-top:6px">15종을 모두 만났어요. 황금부적 컬렉션 완성!</p>' : '') + '</div></section>' +
-      '<label class="gold-search">' + ic('search', 'ic--s') + '<input id="goldQ" type="search" placeholder="부적 이름·소원으로 검색 (예: 합격, 재물)" value="' + esc(g.q) + '" aria-label="부적 검색"></label>' +
+      (pct >= 100 ? '<p class="cap" style="color:#FFE9A8;margin-top:6px">열다섯 종의 황금부적을 모두 만났습니다. 컬렉션이 완성되었어요.</p>' : '') + '</div></section>' +
+      '<label class="gold-search">' + ic('search', 'ic--s') + '<input id="goldQ" type="search" placeholder="부적 이름이나 소원으로 찾아보기 (예: 합격, 재물)" value="' + esc(g.q) + '" aria-label="부적 검색"></label>' +
       '<div class="chips chips--scroll" role="group" aria-label="부적 카테고리">' +
       CATS.map(c => '<button class="chip' + (g.cat === c[0] ? ' is-on' : '') + '" data-act="gold-cat" data-cat="' + c[0] + '">' + c[1] + (c[0] === 'fav' && g.fav.length ? ' ' + g.fav.length : '') + '</button>').join('') + '</div>' +
-      (recent.length ? '<div><div class="section-head"><h3 class="h3">최근 본 부적</h3></div><div class="gold-recent">' +
+      (recent.length ? '<div><div class="section-head"><h3 class="h3">최근에 열어 본 부적</h3></div><div class="gold-recent">' +
         recent.map(it => '<button data-act="gold-open" data-n="' + it.n + '"><img src="' + IMG(it.n) + '" alt="" loading="lazy" draggable="false"><span>' + esc(it.name) + '</span></button>').join('') + '</div></div>' : '') +
       '<div class="gold-grid" id="goldGrid">' +
       (list.length ? list.map((it, i) => card(it, g, i)).join('')
-        : '<div class="gold-empty">' + ic('heart') + '<p>아직 즐겨찾기한 부적이 없어요.<br>마음에 드는 부적의 하트를 눌러 보세요.</p></div>') +
-      '<div class="gold-empty" id="goldNoResult" style="display:none">' + ic('search') + '<p>검색 결과가 없어요. 다른 말로 찾아 보세요.</p></div></div>' +
-      '<p class="cap" style="text-align:center">부적을 누르면 크게 보고, 태워 올리는 미리보기도 할 수 있어요. 전부 무료예요.</p>' +
+        : '<div class="gold-empty">' + ic('heart') + '<p>아직 마음에 담은 부적이 없습니다.<br>마음에 드는 부적의 하트를 눌러 담아 보세요.</p></div>') +
+      '<div class="gold-empty" id="goldNoResult" style="display:none">' + ic('search') + '<p>찾으시는 부적이 보이지 않습니다. 다른 말로 찾아 보세요.</p></div></div>' +
+      '<div class="card gold-buy"><h3 class="h3">실물 부적 구입 안내</h3><p class="body" style="color:var(--ink-2)">황금부적을 실물로 소장하실 수 있는 구입 안내를 준비하고 있습니다. 준비가 되는 대로 이곳에서 알려 드리겠습니다.</p><button class="btn btn--gold wide" style="margin-top:10px" data-act="gold-buy">' + ic('sparkle', 'ic--s') + ' 구입 안내 보기</button></div>' +
+      '<p class="cap" style="text-align:center">부적을 누르면 크게 감상하고, 정성을 담아 태워 올리는 미리보기도 하실 수 있습니다. 모든 기능은 무료입니다.</p>' +
       '</main>' + tabbar('tal') + '</div>';
   };
 
@@ -100,20 +101,20 @@
     return '<div class="screen gold-wrap">' + appbar({ back: true, eyebrow: '황금부적 · ' + catName(it.cat), title: it.name }) +
       '<main class="content" style="gap:12px">' +
       '<section class="gold-stage"><canvas class="gold-fx" data-gold-fx></canvas><div class="halo"></div><div class="ring"></div><div class="ring r2"></div>' + sparks(14) +
-      '<div class="gold-flip" id="goldFlip" role="button" tabindex="0" aria-label="부적 뒤집어 보기"><div class="gold-flip-in">' +
+      '<div class="gold-flip" id="goldFlip" role="button" tabindex="0" aria-label="부적 돌려 보기"><div class="gold-flip-in">' +
       '<div class="gold-face"><img src="' + IMG(it.n) + '" alt="' + esc(it.name) + '" draggable="false"><span class="shine"></span><span class="sweep"></span></div>' +
-      '<div class="gold-face gold-face--back"><span class="pill pill--gold">' + catName(it.cat) + '</span><div class="big">' + esc(it.name) + '</div><p class="cap">' + esc(it.desc) + '</p><p class="cap">마음을 모아 기원해 보세요.<br>다시 누르면 앞면으로 돌아와요.</p></div>' +
+      '<div class="gold-face gold-face--back"><span class="pill pill--gold">' + catName(it.cat) + '</span><div class="big">' + esc(it.name) + '</div><p class="cap">' + esc(it.desc) + '</p><p class="cap">마음을 모아 정성껏 기원해 보세요.<br>다시 누르면 앞면으로 돌아옵니다.</p></div>' +
       '</div></div>' +
-      '<p class="cap" style="position:relative;z-index:1;text-align:center;color:#E6D9FF;margin-top:14px">부적을 눌러 뒤집고, 기울이면 빛이 따라 움직여요</p></section>' +
+      '<p class="cap" style="position:relative;z-index:1;text-align:center;color:#E6D9FF;margin-top:14px">부적을 눌러 뒤집고, 손가락으로 끌어 돌려 보세요. 빛이 따라 움직입니다</p></section>' +
       '<div class="card"><h3 class="h3">' + esc(it.name) + '</h3><p class="body" style="color:var(--ink-2)">' + esc(it.desc) + '</p>' +
-      '<p class="cap" style="margin-top:6px">' + (g.burned[it.n] ? '이 부적을 ' + g.burned[it.n] + '번 태워 올렸어요.' : '아직 태워 올린 적 없는 부적이에요.') + ' 효능을 보장하는 것이 아니라, 정성을 모아 기원하는 마음으로 함께해 주세요.</p></div>' +
+      '<p class="cap" style="margin-top:6px">효능을 보장하는 부적이 아니라, 정성을 모아 기원하는 마음을 담는 부적입니다.</p></div>' +
+      '<div class="card gold-buy"><h3 class="h3">실물 부적 구입</h3><p class="body" style="color:var(--ink-2)">이 부적을 실물로 소장하고 싶으신 분들을 위한 구입 안내를 준비하고 있습니다.</p>' +
+      '<button class="btn btn--gold wide" style="margin-top:10px" data-act="gold-buy" data-n="' + it.n + '">' + ic('sparkle', 'ic--s') + ' 구입 안내 보기</button></div>' +
       '<div class="gold-actions">' +
-      '<button class="btn btn--gold wide" data-act="gold-burn" data-n="' + it.n + '">' + ic('flame', 'ic--s') + ' 이 부적 태워 올리기 (미리보기)</button>' +
-      '<button class="btn btn--secondary" data-act="gold-fav" data-n="' + it.n + '">' + ic('heart', 'ic--s') + (fav ? ' 즐겨찾기 해제' : ' 즐겨찾기') + '</button>' +
-      '<button class="btn btn--secondary" data-act="gold-flipbtn">' + ic('refresh', 'ic--s') + ' 뒤집어 보기</button>' +
-      '<button class="btn btn--outline" data-act="gold-share" data-n="' + it.n + '">' + ic('share', 'ic--s') + ' 공유하기</button>' +
-      '<button class="btn btn--outline" data-act="gold-save" data-n="' + it.n + '">' + ic('download', 'ic--s') + ' 이미지 저장</button></div>' +
-      (others.length ? '<div><div class="section-head"><h3 class="h3">같은 기원의 부적</h3></div><div class="gold-recent">' +
+      '<button class="btn btn--gold wide" data-act="gold-burn" data-n="' + it.n + '">' + ic('flame', 'ic--s') + ' 정성 담아 태워 올리기</button>' +
+      '<button class="btn btn--secondary" data-act="gold-fav" data-n="' + it.n + '">' + ic('heart', 'ic--s') + (fav ? ' 담기 해제' : ' 마음에 담기') + '</button>' +
+      '<button class="btn btn--secondary" data-act="gold-flipbtn">' + ic('refresh', 'ic--s') + ' 뒤집어 감상하기</button></div>' +
+      (others.length ? '<div><div class="section-head"><h3 class="h3">같은 기원을 담은 부적</h3></div><div class="gold-recent">' +
         others.map(x => '<button data-act="gold-open" data-n="' + x.n + '"><img src="' + IMG(x.n) + '" alt="" loading="lazy" draggable="false"><span>' + esc(x.name) + '</span></button>').join('') + '</div></div>' : '') +
       '</main>' + tabbar('tal') + '</div>';
   };
@@ -138,8 +139,8 @@
     'gold-fav': el => {
       const st = A().state(), g = G(st), n = +el.dataset.n;
       const i = g.fav.indexOf(n);
-      if (i >= 0) { g.fav.splice(i, 1); A().toast('즐겨찾기에서 뺐어요', 'heart'); }
-      else { g.fav.push(n); A().toast('즐겨찾기에 넣었어요', 'heart'); }
+      if (i >= 0) { g.fav.splice(i, 1); A().toast('마음에 담은 부적에서 뺐습니다', 'heart'); }
+      else { g.fav.push(n); A().toast('마음에 담았습니다', 'heart'); }
       A().save(); A().render();
     },
     'gold-random': () => {
@@ -149,30 +150,19 @@
       g.sel = n;
       if (g.seen.indexOf(n) < 0) g.seen.push(n);
       g.recent = [n].concat(g.recent.filter(x => x !== n)).slice(0, 8);
-      A().save(); A().go('golddetail'); A().toast('오늘의 인연 부적을 뽑았어요', 'sparkle');
+      A().save(); A().go('golddetail'); A().toast('인연의 황금부적을 뽑았습니다', 'sparkle');
     },
-    'gold-flipbtn': () => { const f = A().phone.querySelector('#goldFlip'); if (f) f.classList.toggle('is-flipped'); },
+    'gold-flipbtn': () => { if (window.__goldFlipToggle) window.__goldFlipToggle(); },
     'gold-burn': el => {
       const it = item(+el.dataset.n), st = A().state(), g = G(st);
       if (window.ATTal && window.ATTal.burnPreview) {
-        window.ATTal.burnPreview(IMG(it.n), it.name, () => {
-          g.burned[it.n] = (g.burned[it.n] || 0) + 1; A().save(); A().render();
-        });
-      } else A().toast('연소 효과를 불러오지 못했어요', 'info');
+        window.ATTal.burnPreview(IMG(it.n), it.name, () => { A().render(); });
+      } else A().toast('연소 효과를 불러오지 못했습니다', 'info');
     },
-    'gold-share': el => {
-      const it = item(+el.dataset.n);
-      const text = '알지톡 황금부적 「' + it.name + '」 — ' + it.desc;
-      if (navigator.share) navigator.share({ title: it.name, text: text }).catch(() => { });
-      else if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => A().toast('공유 문구를 복사했어요', 'copy'), () => A().toast('복사하지 못했어요', 'info'));
-      else A().toast('이 기기에서는 공유를 쓸 수 없어요', 'info');
+    'gold-buy': () => {
+      if (A().sheet) A().sheet('실물 부적 구입 안내', '실물 황금부적 구입은 아직 준비 중입니다. 실제 결제 연동이 완료되면 이곳에서 안내해 드리겠습니다. 지금은 컬렉션의 모든 부적을 무료로 감상하고 태워 올리실 수 있습니다.', '확인', () => {});
+      else A().toast('구입 준비 중입니다', 'info');
     },
-    'gold-save': el => {
-      const it = item(+el.dataset.n), a = document.createElement('a');
-      a.href = IMG(it.n); a.download = 'algetalk-gold-' + it.n + '.webp';
-      document.body.appendChild(a); a.click(); a.remove();
-      A().toast('부적 이미지를 저장했어요', 'download');
-    }
   });
 
   /* ---------- 모션: 파티클 캔버스 · 3D 틸트 · 자이로 · 패럴랙스 · 검색 ---------- */
@@ -219,23 +209,83 @@
     })();
   }
   function tilt(phone) {
-    phone.querySelectorAll('.gold-card, .gold-flip').forEach(el => {
+    /* 카드: 포인터/터치 틸트 (등장 애니메이션 종료 후 transform 이 살아나도록 CSS fill 조정) */
+    phone.querySelectorAll('.gold-card').forEach(el => {
+      let rafT = 0;
       const move = (cx, cy) => {
         const r = el.getBoundingClientRect();
-        const px = (cx - r.left) / r.width, py = (cy - r.top) / r.height;
+        const px = Math.max(0, Math.min(1, (cx - r.left) / r.width)), py = Math.max(0, Math.min(1, (cy - r.top) / r.height));
         el.style.setProperty('--mx', (px * 100) + '%');
         el.style.setProperty('--my', (py * 100) + '%');
-        if (el.classList.contains('gold-card'))
-          el.style.transform = 'perspective(700px) rotateY(' + ((px - 0.5) * 16).toFixed(2) + 'deg) rotateX(' + ((0.5 - py) * 14).toFixed(2) + 'deg) translateY(-3px)';
+        cancelAnimationFrame(rafT);
+        rafT = requestAnimationFrame(() => {
+          el.style.transition = 'transform .12s ease-out';
+          el.style.transform = 'perspective(700px) rotateY(' + ((px - 0.5) * 22).toFixed(2) + 'deg) rotateX(' + ((0.5 - py) * 18).toFixed(2) + 'deg) translateY(-4px) scale(1.02)';
+        });
       };
+      const reset = () => { el.style.transition = 'transform .45s cubic-bezier(.2,.9,.3,1.3)'; el.style.transform = ''; };
       el.addEventListener('pointermove', e => move(e.clientX, e.clientY));
-      el.addEventListener('pointerleave', () => { el.style.transform = ''; });
+      el.addEventListener('pointerdown', e => move(e.clientX, e.clientY));
+      el.addEventListener('pointerleave', reset);
+      el.addEventListener('pointerup', reset);
       el.addEventListener('touchmove', e => { const t = e.touches[0]; if (t) move(t.clientX, t.clientY); }, { passive: true });
-      el.addEventListener('touchend', () => { el.style.transform = ''; });
+      el.addEventListener('touchend', reset);
     });
+    /* 상세 부적: 드래그로 3D 회전 + 관성 + 놓으면 천천히 자동 회전, 탭하면 뒤집기 */
     const flip = phone.querySelector('#goldFlip');
-    if (flip) flip.addEventListener('click', () => flip.classList.toggle('is-flipped'));
-    /* 자이로: 기기 기울임으로 상세 부적 빛/각도 이동 (권한이 필요한 기기는 조용히 건너뜀) */
+    if (flip) {
+      const inner = flip.querySelector('.gold-flip-in');
+      let ry = 0, rx = 0, vy = 0, dragging = false, moved = 0, lx = 0, ly = 0, lastT = 0, idle = 0;
+      const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const apply = () => {
+        const base = flip.classList.contains('is-flipped') ? 180 : 0;
+        inner.style.transform = 'rotateY(' + (base + ry).toFixed(2) + 'deg) rotateX(' + rx.toFixed(2) + 'deg)';
+        inner.style.setProperty('--mx', (50 + Math.max(-42, Math.min(42, ry * 1.4))) + '%');
+        inner.style.setProperty('--my', (50 - Math.max(-42, Math.min(42, rx * 1.6))) + '%');
+      };
+      inner.style.transition = 'none';
+      flip.style.touchAction = 'pan-y';
+      flip.addEventListener('pointerdown', e => { dragging = true; moved = 0; lx = e.clientX; ly = e.clientY; vy = 0; idle = 0; try { flip.setPointerCapture(e.pointerId); } catch (err) {} });
+      flip.addEventListener('pointermove', e => {
+        if (!dragging) return;
+        const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
+        moved += Math.abs(dx) + Math.abs(dy);
+        ry += dx * 0.55; rx = Math.max(-32, Math.min(32, rx - dy * 0.35)); vy = dx * 0.55;
+        apply();
+      });
+      let downAt = 0;
+      flip.addEventListener('pointerdown', () => { downAt = Date.now(); });
+      const toggleFlip = () => {
+        flip.classList.toggle('is-flipped');
+        ry = 0; rx = 0; vy = 0; idle = 0;
+        inner.style.transition = 'transform .95s cubic-bezier(.25,.85,.3,1.18)';   // 확실히 체감되는 3D 뒤집기
+        apply();
+        setTimeout(() => { inner.style.transition = 'none'; }, 980);
+      };
+      window.__goldFlipToggle = toggleFlip;
+      const endDrag = e => {
+        const wasDrag = moved > 14;
+        dragging = false; idle = 0;
+        if (!wasDrag && Date.now() - downAt < 450) toggleFlip();   // 짧은 탭 = 뒤집기 (click 이벤트와 무관하게 보장)
+        moved = 0;
+      };
+      flip.addEventListener('pointerup', endDrag);
+      flip.addEventListener('pointercancel', () => { dragging = false; moved = 0; });
+      /* 관성 + 자동 회전 루프 */
+      (function spin(now) {
+        if (!document.body.contains(flip)) return;
+        if (!dragging) {
+          if (Math.abs(vy) > 0.05) { ry += vy; vy *= 0.94; rx *= 0.96; apply(); }
+          else if (!calm && now - lastT > 16) {
+            idle++;
+            if (idle > 90) { ry = Math.sin(now / 1400) * 16; rx = Math.sin(now / 1900) * 6; apply(); }  // 가만히 두면 천천히 흔들리며 빛남
+          }
+        }
+        lastT = now;
+        requestAnimationFrame(spin);
+      })(performance.now());
+    }
+    /* 자이로: 기기 기울임으로 상세 부적 빛 이동 (권한이 필요한 기기는 조용히 건너뜀) */
     if (!gyroBound && window.DeviceOrientationEvent) {
       gyroBound = true;
       window.addEventListener('deviceorientation', e => {
@@ -244,8 +294,6 @@
         const gx = Math.max(-1, Math.min(1, e.gamma / 32)), gy = Math.max(-1, Math.min(1, ((e.beta || 45) - 45) / 32));
         f.style.setProperty('--mx', (50 + gx * 42) + '%');
         f.style.setProperty('--my', (50 + gy * 42) + '%');
-        if (!f.parentElement.classList.contains('is-flipped'))
-          f.style.transform = 'rotateY(' + (gx * 13).toFixed(2) + 'deg) rotateX(' + (-gy * 11).toFixed(2) + 'deg)';
       });
     }
   }
