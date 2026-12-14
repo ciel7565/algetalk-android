@@ -684,7 +684,7 @@ window.AT = (function () {
       '<div class="genie-row">' + genie('coach') + '<div class="bubble bubble--left">소원은 <b>이미 이루어진 것처럼</b>, <b>언제까지</b>인지 함께 말해요. 템플릿으로 시작해볼까요? <button class="link" data-go="roadmap">로드맵으로 먼저 정리</button></div></div>' +
       '<div class="chips chips--scroll" role="group" aria-label="템플릿">' + chips + '</div>' +
       '<div class="field"><label for="wishText">내 소원 문장</label><textarea class="textarea" id="wishText" placeholder="나는 … 하고 있다">' + d.text + '</textarea>' +
-      '<div class="section-head"><span class="cap">한 문장으로 읽을 수 있는 길이가 좋아요</span><span class="cap"><b id="wishLen">' + d.text.length + '</b>자 · 길이 제한 없음</span></div></div>' +
+      '<div class="section-head"><span class="cap">한 글자부터 긴 문장까지 제한 없어요</span><span class="cap"><b id="wishLen">' + d.text.length + '</b>자 · 길이 제한 없음</span></div></div>' +
       slotWarn +
       '<div class="card card--soft"><div class="label">잘 쓴 예</div><p class="body">"나는 <b>2027년 3월 안에</b> 현금 <b>1억</b>을 <b>갖고 있다</b>"</p><p class="cap">기한 + 구체적 숫자 + 현재완료형. 셋이 들어가면 알지가 바로 통과시켜요.</p></div></main>' +
       '<div class="cta"><button class="btn btn--primary" data-go="record2"' + (d.text.trim().length < 1 ? ' disabled' : '') + '>문장 점검하기</button></div>' + '</div>';
@@ -944,7 +944,7 @@ window.AT = (function () {
       sec('지원', row('info', '알지톡의 원리 · FAQ', '왜 7.83 Hz인지, 10,800번은 어떻게 나오는지', chev, ' data-go="faq"') + linkRow('headset', '문의하기', COMPANY.supportEmail, COMPANY.supportEmail && 'mailto:' + COMPANY.supportEmail + '?subject=' + encodeURIComponent('알지톡 문의')) + linkRow('video', '유튜브 채널', COMPANY.youtubeUrl && '알지톡 채널', COMPANY.youtubeUrl)) +
       sec('가족 · 매니저', row('users', '가족 응원', st.family.linked.length ? st.family.linked[0].name + ' 연결됨 · 응원 소원 ' + st.family.cheers.length + '개 재생 중' : '자녀·가족에게 응원 소원 보내기', chev, ' data-go="family"') + row('wallet', '알지 매니저', st.user.manager ? '활성 구독자 ' + st.manager.active + '명 · 이번 달 정산 ' + fmt(st.manager.payout) + '원' : '알지 매니저 신청 준비 중', chev, ' data-go="' + (st.user.manager ? 'manager' : 'managerapply') + '"')) +
       sec('정보', '<div class="row"><span class="row-ic" style="background:var(--cosmos);color:#fff">' + logo('logo--row') + '</span><div class="row-main"><div class="row-title">(주)알라딘톡 · 빅토리악수</div><div class="row-sub">전세계인 모두가 자신이 하는 일에서 승리하라 · aladintalk.com</div></div></div>' + (COMPANY.biz && COMPANY.biz.length ? row('building', '사업자정보', '', chev, ' data-act="biz-info"') : soonRow('building', '사업자정보')) +
-      (COMPANY.termsUrl || COMPANY.privacyUrl ? row('info', '이용약관 · 개인정보처리방침', '', chev, ' data-act="terms"') : soonRow('info', '이용약관 · 개인정보처리방침')) + row('sparkle', '버전', '', '<span class="row-val">' + escHtml(window.AT_VERSION || '0.13.6') + '</span>') + (window.ATSync ? row('refresh', '서버 동기화', escHtml(window.ATSync.label()), '') : '')) +
+      (COMPANY.termsUrl || COMPANY.privacyUrl ? row('info', '이용약관 · 개인정보처리방침', '', chev, ' data-act="terms"') : soonRow('info', '이용약관 · 개인정보처리방침')) + row('sparkle', '버전', '', '<span class="row-val">' + escHtml(window.AT_VERSION || '0.13.7') + '</span>') + (window.ATSync ? row('refresh', '서버 동기화', escHtml(window.ATSync.label()), '') : '')) +
       '<button class="btn btn--danger" data-act="reset">' + (window.AT_APP ? '모든 데이터 지우기' : '프로토타입 데이터 초기화') + '</button><div style="height:8px"></div></main></div>';
   };
 
