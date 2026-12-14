@@ -19,7 +19,7 @@
    ============================================================ */
 (function () {
   'use strict';
-  const CFG = { MAX_SEC: 8, DB_PER_STEP: 1, SILENT_CAP: -12, TRIM_PAD: 0.08, WIN: 0.02, MIN_VOICE_SEC: 0.35, FLOOR: 0.012, PEAK: 0.89, FADE: 0.01 };
+  const CFG = { MAX_SEC: 8, REC_MAX_SEC: Infinity, DB_PER_STEP: 1, SILENT_CAP: -12, TRIM_PAD: 0.08, WIN: 0.02, MIN_VOICE_SEC: 0.05, FLOOR: 0.012, PEAK: 0.89, FADE: 0.01 };
   const AC = window.AudioContext || window.webkitAudioContext;
   let ctx = null;
 
@@ -58,6 +58,9 @@
 
   /* ---------- 녹음 ---------- */
   let rec = null;
+  /* 녹음 시간은 무제한이다(REC_MAX_SEC = Infinity, 강제 중단 상한 없음. 기기 저장공간 한계는 별도).
+     일시정지(pauseRecording) → 재개(resumeRecording)를 반복해도 이어서 담긴다.
+     쉬는 동안에는 조각을 넣지 않고, 재개하면 그 지점부터 계속 쌓인다. */
   function startRecording() {
     if (!supported()) return Promise.reject(Object.assign(new Error('unsupported'), { name: 'NotSupportedError' }));
     if (rec) cancelRecording();
@@ -66,18 +69,25 @@
       const src = c.createMediaStreamSource(stream);
       const proc = c.createScriptProcessor(4096, 1, 1);
       const mute = c.createGain(); mute.gain.value = 0;      // 출력은 무음(하울링 방지). 연결은 해야 onaudioprocess가 돈다
-      const r = { stream: stream, src: src, proc: proc, mute: mute, chunks: [], n: 0, t0: c.currentTime, level: 0, rate: c.sampleRate };
+      const r = { stream: stream, src: src, proc: proc, mute: mute, chunks: [], n: 0, t0: c.currentTime,
+                  level: 0, rate: c.sampleRate, paused: false, pausedSec: 0, pauseAt: 0 };
       proc.onaudioprocess = function (e) {
         const d = e.inputBuffer.getChannelData(0);
-        if (r.n < CFG.MAX_SEC * r.rate) { r.chunks.push(new Float32Array(d)); r.n += d.length; }
+        if (!r.paused && r.n < CFG.REC_MAX_SEC * r.rate) { r.chunks.push(new Float32Array(d)); r.n += d.length; }
         let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] * d[i];
-        r.level = Math.min(1, Math.sqrt(s / (d.length / 4)) * 5);
+        r.level = r.paused ? 0 : Math.min(1, Math.sqrt(s / (d.length / 4)) * 5);
       };
       src.connect(proc); proc.connect(mute); mute.connect(c.destination);
       rec = r;
       return true;
     });
   }
+  function pauseRecording() { if (rec && !rec.paused) { rec.paused = true; rec.pauseAt = ctx ? ctx.currentTime : 0; rec.level = 0; } return !!(rec && rec.paused); }
+  function resumeRecording() {
+    if (rec && rec.paused) { rec.paused = false; if (ctx && rec.pauseAt) rec.pausedSec += Math.max(0, ctx.currentTime - rec.pauseAt); rec.pauseAt = 0; }
+    return !!(rec && !rec.paused);
+  }
+  function isPaused() { return !!(rec && rec.paused); }
   function teardown(r) {
     try { r.src.disconnect(); r.proc.disconnect(); r.mute.disconnect(); } catch (e) { }
     r.proc.onaudioprocess = null;
@@ -87,7 +97,7 @@
   function stopRecording() {
     if (!rec) return Promise.reject(new Error('not-recording'));
     const r = rec; rec = null; teardown(r);
-    const total = Math.min(r.n, Math.round(CFG.MAX_SEC * r.rate));
+    const total = Math.min(r.n, Math.round(CFG.REC_MAX_SEC * r.rate));
     const all = new Float32Array(total); let o = 0;
     for (let i = 0; i < r.chunks.length && o < total; i++) { const a = r.chunks[i], k = Math.min(a.length, total - o); all.set(a.subarray(0, k), o); o += k; }
     const raw = total / r.rate;
@@ -160,18 +170,115 @@
     if (silent) v = Math.min(v, CFG.SILENT_CAP);
     return Math.pow(10, (v * CFG.DB_PER_STEP) / 20);
   }
+
+  /* ---------- 녹음별 볼륨 · 중복재생 방지 · 기기 볼륨과 분리 ----------
+     1) 녹음(소원)마다 자기 볼륨을 가진다. gainFor 는 소원별 vol 을 받아 개별 GainNode 에 적용한다.
+     2) 같은 녹음이 동시에 두 번 재생되지 않는다. 재생 중인 key 를 Set 으로 들고, 새 재생이 들어오면
+        같은 key 의 이전 소스만 끊는다(다른 소원은 계속). 8초 루프 틱이 겹쳐도 이중 재생이 생기지 않는다.
+     3) 기기(스마트폰) 미디어 볼륨과 분리한다. audioCtx 의 destination 으로 바로 보내지 않고
+        별도 master GainNode 를 거치되, 앱 안 볼륨은 이 gain 으로만 조절한다.
+        (기기 하드웨어 볼륨은 OS 가 정하는 값이라 웹에서 바꿀 수 없다. 여기서 '분리'는 앱 볼륨이
+         기기 볼륨 단계에 종속되지 않게 앱 안에서 독립적으로 계산된다는 뜻이다.)
+     주의: '기기 볼륨과 완전히 무관하게 소리를 안 나게' 하려면 아래 OUTPUT_MODE 를 'silent' 로 둔다.
+           그러면 소리는 스피커로 나가지 않고 재생·전달 카운트만 쌓인다(무가청 재생). */
+  let OUTPUT_MODE = 'audible';          // 'audible' = 앱 볼륨으로 재생 / 'silent' = 소리 없이 카운트만
+  let master = null;
+  /* ---------- 기기(스마트폰) 볼륨과 분리 ----------
+     폰의 미디어 볼륨을 안드로이드에서 읽어(ATNativeAudio.getDeviceVolume) 그만큼 역보정한다.
+     예) 폰 볼륨 50% → 앱 gain 2배, 25% → 4배. 그래서 폰 볼륨을 올리고 내려도
+     알지톡 녹음 소리의 크기는 그대로다. 폰이 완전 음소거면 어떤 앱도 소리를 낼 수 없으니
+     그때만 안내한다. 브라우저(다리 없음)에서는 보정 없이 1배로 둔다. */
+  let devVol = 1, compTimer = null;
+  const COMP_MAX = 4;                     // 과증폭(찌그러짐) 방지 상한
+  function readDeviceVolume() {
+    const b = window.ATNativeAudio;
+    if (!b || !b.getDeviceVolume) { devVol = 1; return 1; }
+    try { const v = +b.getDeviceVolume(); devVol = (isFinite(v) ? Math.max(0, Math.min(1, v)) : 1); } catch (e) { devVol = 1; }
+    return devVol;
+  }
+  function deviceComp() {
+    if (devVol <= 0.02) return 1;          // 음소거: 보정 불가(안내는 앱이 한다)
+    return Math.min(COMP_MAX, 1 / devVol);
+  }
+  function applyMasterGain() {
+    if (!master) return;
+    master.gain.value = deviceComp();
+  }
+  function startVolumeWatch() {
+    if (compTimer) return;
+    readDeviceVolume(); applyMasterGain();
+    compTimer = setInterval(function () {     // 재생 중 폰 볼륨이 바뀌어도 따라가지 않게 계속 보정
+      const before = devVol; readDeviceVolume();
+      if (before !== devVol) applyMasterGain();
+    }, 1200);
+  }
+  function stopVolumeWatch() { if (compTimer) { clearInterval(compTimer); compTimer = null; } }
+  function masterGain() {
+    const c = audioCtx();
+    if (!master) { master = c.createGain(); master.gain.value = 1; master.connect(c.destination); }
+    readDeviceVolume(); applyMasterGain();
+    startVolumeWatch();
+    return master;
+  }
+  const live = new Map();               // key -> { s, g }
   function play(key, vol, silent) {
     return buffer(key).then(function (b) {
       if (!b) return false;
-      const c = audioCtx(); stop();
+      const c = audioCtx();
+      const prev = live.get(key);                       // 같은 녹음이 이미 재생 중이면 그것만 끊는다
+      if (prev) { try { prev.s.stop(); } catch (e) { } live.delete(key); }
+      stop();                                            // 화면 '지금 재생' 포인터 정리(다른 소원 포함 1개만 유지)
+      if (OUTPUT_MODE === 'silent') { current = null; return true; }   // 소리 없이 카운트만
       const g = c.createGain(); g.gain.value = gainFor(vol, silent);
-      const s = c.createBufferSource(); s.buffer = b; s.connect(g); g.connect(c.destination); s.start();
-      const cur = { s: s, g: g }; current = cur;
-      s.onended = function () { if (current === cur) current = null; };
+      const s = c.createBufferSource(); s.buffer = b;
+      s.connect(g); g.connect(masterGain());
+      s.start();
+      requestNativeFocus();
+      const cur = { s: s, g: g, key: key };
+      live.set(key, cur); current = cur;
+      s.onended = function () {
+        if (live.get(key) === cur) live.delete(key);
+        if (current === cur) current = null;
+      };
       return true;
     });
   }
-  function stop() { if (current) { try { current.s.stop(); } catch (e) { } current = null; } }
+  function stop() {
+    if (current) { try { current.s.stop(); } catch (e) { } if (current.key) live.delete(current.key); current = null; }
+  }
+  function stopAll() {
+    live.forEach(function (v) { try { v.s.stop(); } catch (e) { } });
+    live.clear(); current = null;
+    releaseNativeFocus();
+    stopVolumeWatch();
+  }
+
+  /* ---------- 안드로이드 오디오 포커스 ----------
+     유튜브·음악 앱이 소리를 내면 OS가 우리에게 '포커스를 잃었다'고 알린다.
+     그때 재생을 멈추고, 우리가 소리를 낼 때만 포커스를 요청한다.
+     브라우저에는 이 다리가 없으므로 조용히 넘어간다. */
+  let focusHeld = false;
+  function requestNativeFocus() {
+    const b = window.ATNativeAudio;
+    if (!b || focusHeld) return;
+    try { b.requestAudioFocus(); focusHeld = true; } catch (e) { }
+  }
+  function releaseNativeFocus() {
+    const b = window.ATNativeAudio;
+    if (!b || !focusHeld) return;
+    try { b.abandonAudioFocus(); } catch (e) { }
+    focusHeld = false;
+  }
+  /* 네이티브가 포커스 상실을 알리면 바로 재생을 멈춘다 (중복 방지) */
+  /* 다른 앱(유튜브 등)이 소리를 내기 시작해 포커스를 잃으면, 우리 쪽 재생도 완전히 멈춘다.
+     잠깐 멈추는 것으로 끝내지 않고 '재생 정지' 상태로 두어야, 다음 8초 틱이 다시
+     포커스를 뺏어 유튜브를 덕킹시키는 일이 없다. 사용자가 재생 버튼을 누르면 다시 시작한다. */
+  window.ATNativeAudioLost = function () {
+    try { stopAll(); stopBgm(); } catch (e) { }
+    try { if (window.ATApp && window.ATApp.onFocusLost) window.ATApp.onFocusLost(); } catch (e) { }
+  };
+  function setOutputMode(mode) { OUTPUT_MODE = (mode === 'silent') ? 'silent' : 'audible'; return OUTPUT_MODE; }
+  function getOutputMode() { return OUTPUT_MODE; }
 
   /* ---------- 배경음 (빗소리·파도·우주) ----------
      sounds/<이름>.mp3 = [끝 0.5초] + 24초 한 주기 + [처음 0.5초]. 0.5~24.5초만 반복하면 이음매 없이 이어진다
@@ -215,7 +322,6 @@
   }
   function removeWish(id) { cache.delete('wish:' + id); return del('wish:' + id); }
   function hasWish(id) { return get('wish:' + id).then(function (ab) { return !!ab; }); }
-  function exportWish(id) { return get(id === 'draft' ? 'draft' : 'wish:' + id).then(function (ab) { return ab ? new Blob([ab], { type: 'audio/wav' }) : null; }); }
   function reset() { cache.clear(); stop(); stopBgm(); return tx('readwrite', function (s) { return s.clear(); }); }
 
   /* 첫 터치에서 오디오 잠금 해제 (iOS/Chrome 자동재생 정책) */
@@ -227,15 +333,21 @@
   window.ATEngine = {
     CFG: CFG, supported: supported,
     startRecording: startRecording, stopRecording: stopRecording, cancelRecording: cancelRecording,
+    pauseRecording: pauseRecording, resumeRecording: resumeRecording, isPaused: isPaused, REC_MAX_SEC: CFG.REC_MAX_SEC,
     isRecording: function () { return !!rec; },
     level: function () { return rec ? rec.level : 0; },
-    elapsed: function () { return rec && ctx ? Math.max(0, ctx.currentTime - rec.t0) : 0; },
+    elapsed: function () {
+      if (!rec || !ctx) return 0;
+      const pauseNow = rec.paused && rec.pauseAt ? Math.max(0, ctx.currentTime - rec.pauseAt) : 0;
+      return Math.max(0, ctx.currentTime - rec.t0 - rec.pausedSec - pauseNow);
+    },
     preview: function () { return play('draft', 0, false); },
     playWish: function (id, vol, silent) { return play('wish:' + id, vol, silent); },
-    stop: stop, gainFor: gainFor,
+    stop: stop, stopAll: stopAll, gainFor: gainFor, setOutputMode: setOutputMode, getOutputMode: getOutputMode,
+    deviceVolume: function () { return readDeviceVolume(); }, deviceComp: deviceComp, COMP_MAX: COMP_MAX,
     BGM: BGM, startBgm: startBgm, stopBgm: function () { stopBgm(); },
     bgm: function () { return bgm ? { name: bgm.name, loopStart: bgm.s.loopStart, loopEnd: bgm.s.loopEnd } : null; },
-    commitDraft: commitDraft, removeWish: removeWish, hasWish: hasWish, exportWish: exportWish, reset: reset,
+    commitDraft: commitDraft, removeWish: removeWish, hasWish: hasWish, reset: reset,
     _encodeWav: encodeWav, _trim: trim
   };
 })();

@@ -508,3 +508,8 @@ svg{display:block}
 .proof-photo{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:12px}
 .read--s1 .read-p{font-size:18px;line-height:1.85}
 .read--s2 .read-p{font-size:20.5px;line-height:1.9;text-align:left}
+
+/* ---- 한눈에 보이는 나가기 · 삭제 (2026-12-14 추가) ---- */
+.btn--danger{border:1px solid var(--red-ink);border-radius:999px;padding:0 10px;font-weight:600}
+.btn--danger:active{background:var(--red-soft)}
+.appbar .btn--xs{height:30px;font-size:12px}

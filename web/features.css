@@ -174,3 +174,84 @@
   .tal-cell.is-today,.tal-paper--pray,.pg-tile.is-hint>i,.pg-tile.sp-bomb>i,.pg-tile.sp-bomb svg,.burn-ov{animation:none!important}
   .pg-tile{transition:none}
 }
+
+/* ===== 0.13 알지팡 모션 그래픽 · 아이템 · 스테이지 ===== */
+.pg-wrap{perspective:900px}
+.pg-board{transform:rotateX(3deg);transform-origin:50% 100%;box-shadow:0 18px 34px rgba(18,15,56,.35),inset 0 0 0 2px rgba(255,255,255,.08),inset 0 -26px 40px rgba(0,0,0,.35);background:radial-gradient(120% 100% at 50% 0%,#2A2470 0%,var(--cosmos) 55%,#0D0A2E 100%);transition:box-shadow .3s ease}
+.pg-board.is-fever{box-shadow:0 18px 40px rgba(224,72,60,.45),0 0 0 3px rgba(242,163,58,.75),inset 0 0 46px rgba(242,163,58,.35);animation:pgFever .55s ease-in-out infinite alternate}
+@keyframes pgFever{from{filter:brightness(1)}to{filter:brightness(1.16)}}
+.pg-tile{transition:transform .24s cubic-bezier(.25,1.35,.45,1),opacity .16s ease}
+.pg-tile>i{position:relative;background-image:linear-gradient(155deg,rgba(255,255,255,.42) 0%,rgba(255,255,255,.05) 42%,rgba(0,0,0,.16) 100%);box-shadow:inset 0 -5px 0 rgba(0,0,0,.24),inset 0 3px 0 rgba(255,255,255,.4),0 4px 7px rgba(0,0,0,.35)}
+.pg-tile svg{filter:drop-shadow(0 2px 1px rgba(0,0,0,.3))}
+.pg-tile.is-pop>i{transform:scale(.15) rotate(38deg);transition:transform .18s ease-in}
+.pg-tile.has-item>i{animation:pgItemGlow .8s ease-in-out infinite alternate}
+@keyframes pgItemGlow{from{box-shadow:inset 0 -5px 0 rgba(0,0,0,.24),0 0 0 2px rgba(255,255,255,.55),0 0 10px rgba(255,210,122,.55)}to{box-shadow:inset 0 -5px 0 rgba(0,0,0,.24),0 0 0 3px #fff,0 0 20px rgba(255,210,122,.95)}}
+.pg-item{position:absolute;right:-3px;top:-3px;min-width:19px;height:19px;padding:0 3px;border-radius:999px;color:#fff;font-size:11px;font-weight:900;line-height:19px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.5);animation:pgItemBob .7s ease-in-out infinite alternate;z-index:2}
+@keyframes pgItemBob{from{transform:translateY(0) scale(1)}to{transform:translateY(-2.5px) scale(1.12)}}
+.pg-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.pg-shake{animation:pgShake .3s ease}
+.pg-shake-lg{animation:pgShakeLg .46s ease}
+@keyframes pgShake{0%,100%{margin-left:0}25%{margin-left:-4px}55%{margin-left:4px}80%{margin-left:-2px}}
+@keyframes pgShakeLg{0%,100%{margin-left:0;margin-top:0}18%{margin-left:-8px;margin-top:3px}38%{margin-left:7px;margin-top:-3px}58%{margin-left:-5px;margin-top:2px}78%{margin-left:3px}}
+.pg-banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:6;display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 22px;border-radius:18px;background:rgba(18,15,56,.88);color:#fff;text-align:center;pointer-events:none;box-shadow:0 14px 34px rgba(0,0,0,.45);animation:pgBanner 1.5s cubic-bezier(.2,1.4,.4,1) both;white-space:nowrap}
+.pg-banner b{font-size:23px;font-weight:900;letter-spacing:-.02em}
+.pg-banner span{font-size:13px;color:#CFC9F5}
+.pg-banner.is-stage b{color:#FFD27A}
+.pg-banner.is-life b{color:#FF9DB4}
+@keyframes pgBanner{0%{opacity:0;transform:translate(-50%,-50%) scale(.55) rotate(-3deg)}16%{opacity:1;transform:translate(-50%,-50%) scale(1.06) rotate(1deg)}26%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%) scale(.96)}}
+.pg-combo.is-big{font-size:19px;padding:7px 18px;background:linear-gradient(90deg,#F2B33D,#EE5A7B);color:#fff;animation:pgComboPop .35s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes pgComboPop{from{transform:translateX(-50%) scale(.5) rotate(-4deg)}to{transform:translateX(-50%) scale(1) rotate(0)}}
+.pg-float.is-big{font-size:24px;color:#FFD27A}
+.pg-float.is-item{font-size:16px;background:rgba(18,15,56,.85);padding:3px 10px;border-radius:999px}
+.pg-sub{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--ink-2)}
+.pg-target{flex:1;height:8px;border-radius:999px;background:var(--surface-3);overflow:hidden}
+.pg-target>i{display:block;height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,#37B26C,#F2B33D);transform-origin:left center;transition:transform .3s ease}
+.pg-lives{color:var(--red);letter-spacing:2px;font-size:15px}
+.pg-lives .off{color:var(--surface-3)}
+.pg-fxtags{font-size:13px;font-weight:800;color:var(--accent-ink);text-align:center}
+.pg-diffs{display:flex;gap:6px}
+.pg-diff{border:2px solid rgba(255,255,255,.35);background:transparent;color:#fff;font-weight:800;font-size:14px;padding:7px 16px;border-radius:999px;cursor:pointer}
+.pg-diff.is-on{background:#fff;color:var(--accent-ink);border-color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.pg-items{display:flex;flex-wrap:wrap;gap:5px 10px}
+.pg-legend{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--ink-2)}
+.pg-legend b{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;color:#fff;font-size:10.5px}
+
+/* ===== 0.13 부적 연소 극대화 ===== */
+.burn-ov{background:radial-gradient(130% 85% at 50% 105%,#5A2408 0%,#2A0E12 42%,#07050F 78%)}
+.burn-glow{position:absolute;left:50%;bottom:-18%;width:130%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,150,50,.5) 0%,rgba(230,80,20,.22) 42%,transparent 68%);pointer-events:none;animation:burnGlow 1.15s ease-in-out infinite alternate}
+@keyframes burnGlow{from{opacity:.55;transform:translateX(-50%) scale(.96)}to{opacity:1;transform:translateX(-50%) scale(1.05)}}
+.burn-stage{filter:drop-shadow(0 0 26px rgba(255,140,40,.45))}
+.burn-stage.is-shaking{animation:burnShake .5s ease-in-out infinite}
+@keyframes burnShake{0%,100%{transform:rotate(-.35deg) translateY(0)}50%{transform:rotate(.35deg) translateY(-1.5px)}}
+.burn-phase{position:relative;z-index:1;font-size:15px;font-weight:800;color:#FFD9A0;letter-spacing:.04em;min-height:22px;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.burn-rays{position:absolute;left:50%;bottom:8%;width:150%;aspect-ratio:1;transform:translateX(-50%);pointer-events:none;opacity:0;background:conic-gradient(from -18deg at 50% 100%,transparent 0deg,rgba(255,210,122,.16) 6deg,transparent 12deg,rgba(255,210,122,.12) 20deg,transparent 27deg,rgba(255,210,122,.18) 36deg,transparent 43deg,rgba(255,210,122,.1) 52deg,transparent 60deg);transition:opacity 1.2s ease}
+.burn-rays.is-on{opacity:1}
+@media (prefers-reduced-motion: reduce){
+  .pg-board,.pg-tile.has-item>i,.pg-item,.pg-banner,.burn-glow,.burn-stage.is-shaking{animation:none!important}
+  .pg-board{transform:none}
+}
+
+/* ===== 0.13.1 알지팡 시간 보너스 · 아이템 팝 / 부적 연소 추가 극대화 ===== */
+.pg-time{position:relative}
+.pg-time.is-bonus{animation:pgTimeFlash 1.05s ease-out}
+.pg-time.is-bonus>i{background:linear-gradient(90deg,#37B26C,#FFD27A,#37B26C);background-size:200% 100%;animation:pgTimeFlow .5s linear infinite}
+@keyframes pgTimeFlash{0%{box-shadow:0 0 0 0 rgba(255,210,122,.95)}35%{box-shadow:0 0 0 6px rgba(255,210,122,.55),0 0 22px rgba(255,210,122,.9)}100%{box-shadow:0 0 0 0 rgba(255,210,122,0)}}
+@keyframes pgTimeFlow{from{background-position:0 0}to{background-position:200% 0}}
+#pgTime.is-bonus{animation:pgPillPop 1.05s cubic-bezier(.2,1.6,.4,1);background:linear-gradient(90deg,#37B26C,#F2B33D);color:#fff}
+@keyframes pgPillPop{0%{transform:scale(1)}25%{transform:scale(1.35) rotate(-2deg)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
+.pg-timebonus{position:absolute;left:50%;top:16%;transform:translateX(-50%);z-index:7;font-size:30px;font-weight:900;color:#7CFFB2;text-shadow:0 2px 0 #14532D,0 6px 22px rgba(55,178,108,.85);pointer-events:none;white-space:nowrap;animation:pgTimeBonus 1.4s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes pgTimeBonus{0%{opacity:0;transform:translateX(-50%) translateY(16px) scale(.6)}18%{opacity:1;transform:translateX(-50%) translateY(0) scale(1.15)}32%{transform:translateX(-50%) scale(1)}78%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-34px) scale(1.05)}}
+.pg-banner .pg-bonus{font-style:normal;font-size:19px;font-weight:900;color:#7CFFB2;text-shadow:0 0 16px rgba(55,178,108,.8)}
+.pg-banner span{line-height:1.45}
+.pg-item-pop{position:absolute;z-index:6;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:27px;font-weight:900;color:#fff;pointer-events:none;animation:pgItemPop .75s cubic-bezier(.2,1.7,.4,1) both}
+@keyframes pgItemPop{0%{opacity:0;transform:scale(.3) rotate(-24deg)}35%{opacity:1;transform:scale(1.45) rotate(8deg)}60%{transform:scale(1.12) rotate(0)}100%{opacity:0;transform:scale(1.7) translateY(-16px)}}
+.burn-stage{filter:drop-shadow(0 0 42px rgba(255,140,40,.65)) drop-shadow(0 0 90px rgba(230,70,15,.35));will-change:transform}
+.burn-glow{background:radial-gradient(circle,rgba(255,175,70,.68) 0%,rgba(240,95,22,.34) 42%,transparent 70%)}
+@media (prefers-reduced-motion: reduce){
+  .pg-time.is-bonus,.pg-time.is-bonus>i,#pgTime.is-bonus,.pg-timebonus,.pg-item-pop{animation:none!important}
+}
+
+/* ===== 0.13.3 부적 연소 확실히 보이게 ===== */
+.burn-ov{position:fixed!important;inset:0;z-index:99999}
+.burn-stage{width:min(82vw,360px)}
+.burn-phase{font-size:24px;font-weight:900}

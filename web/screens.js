@@ -30,6 +30,7 @@ window.AT = (function () {
     search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
     trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
     share: '<path d="M12 3v12M8 7l4-4 4 4M5 13v6h14v-6"/>',
+    download: '<path d="M12 3v12M8 11l4 4 4-4M4 19h16"/>',
     image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
     grip: '<circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/>',
     skipB: '<path d="M19 5l-10 7 10 7zM5 5v14"/>', skipF: '<path d="M5 5l10 7-10 7zM19 5v14"/>',
@@ -187,7 +188,7 @@ window.AT = (function () {
     ['하루 10,800번은 어떻게 나온 숫자인가요?', '하루는 <b>86,400초</b>예요. 1초에 한 번 외치면 하루 86,400번이 되고, 내 소원은 <b>8초에 한 번</b> 재생되니까 86,400 ÷ 8 = <b>10,800번</b>. 하루 종일 켜두면 우주를 향해 소원을 약 1만 번 외치는 원리예요. 홈의 숫자가 바로 오늘 몇 번 외쳤는지예요.'],
     ['소리가 전혀 안 들리는데 정말 재생되고 있나요?', '네. 무가청(마이너스 볼륨) 재생도 8초마다 한 번씩 전달 횟수가 올라가요. 홈의 금색 링이 8초에 한 바퀴 돌고, 우주 플레이어의 파형이 움직이면 재생 중이에요. 화면을 꺼도, 다른 앱을 써도 계속돼요.'],
     ['스트릭은 어떻게 이어지나요?', '하루에 <b>450번(약 1시간)</b> 이상 전달되면 그날이 채워져요. 21:00까지 450번이 안 되면 지니가 한 번 알려드려요. 놓친 날은 복구권(주 1회)으로, 다음 날 900번 이상 재생하면 되살아나요.'],
-    ['배터리나 데이터를 많이 쓰나요?', '8초짜리 녹음을 기기 안에서 반복하는 것이라 데이터는 쓰지 않아요. 배터리는 음악 앱을 무음으로 켜둔 정도예요. 안드로이드는 설정에서 배터리 최적화 예외를 허용해야 백그라운드가 끊기지 않아요.'],
+    ['배터리나 데이터를 많이 쓰나요?', '녹음을 기기 안에서 반복하는 것이라 데이터는 쓰지 않아요. 배터리는 음악 앱을 무음으로 켜둔 정도예요. 안드로이드는 설정에서 배터리 최적화 예외를 허용해야 백그라운드가 끊기지 않아요.'],
     ['효과를 보장하나요?', '알지톡은 소원을 매일 반복하는 <b>습관을 돕는 도구</b>예요. 7.83 Hz와 10,800번은 알지톡의 원리이자 세계관이고, 과학적·의학적 효과를 보장하진 않아요. 대신 매일 몇 번 보냈는지, 며칠 이어졌는지는 숫자로 정직하게 보여드려요. 이루어진 소원은 소원클럽에서 실제 후기로 확인할 수 있어요.']
   ];
   /* 지니 말투 푸시 카피 — 알림·온보딩·마일스톤에 같은 페르소나 */
@@ -394,7 +395,7 @@ window.AT = (function () {
       rec: { phase: 'ready', t: 0 },
       ads: { watched: 1, need: 3 },
       challenge: { day: 21, total: 66, restored: [9], restoreLeft: 1 },
-      settings: { silent: true, volume: -12, bgm: 'none', sleep: false, sleepMin: 30, window: 'all', reminder: '07:00', streakAlert: true, challengeAlert: true },
+      settings: { silent: true, volume: -12, muted: false, bgm: 'none', sleep: false, sleepMin: 30, window: 'all', reminder: '07:00', streakAlert: true, challengeAlert: true },
       volUnit: 'hz', faqOpen: 0,
       plan: 'year',
       catalog: BOOKS.map(b => Object.assign({}, b)), library: [], orders: [], cart: null,
@@ -471,6 +472,10 @@ window.AT = (function () {
       (o.right || '') + '</header>';
   }
   const closeBtn = '<button class="iconbtn iconbtn--ghost" data-go="home" aria-label="닫기">' + ic('x') + '</button>';
+  /* 한눈에 보이는 나가기 — 어느 화면에서든 앱을 바로 닫는다(재생도 함께 멈춘다) */
+  const exitBtn = '<button class="btn btn--xs btn--outline" data-act="exit-app" aria-label="앱 나가기" style="white-space:nowrap">' + ic('x', 'ic--xs') + ' 나가기</button>';
+  /* 한눈에 보이는 삭제 — 소원 상세 상단에 바로 노출 */
+  const delBtn = id => '<button class="btn btn--xs btn--danger" data-act="delete-ask" data-id="' + id + '" aria-label="이 소원 삭제" style="white-space:nowrap">' + ic('trash', 'ic--xs') + ' 삭제</button>';
   /* 아래 탭 5개 = 기능 묶음 (소원 녹음 · 기도부적 · 한글이름 · 알지팡 · 광장).
      소원 묶음 안의 화면(홈·녹음·내 소원·성장)은 위쪽 줄(subnav)로 오간다. */
   const WISH_TABS = ['home', 'record1', 'wishes', 'growth'];
@@ -564,7 +569,7 @@ window.AT = (function () {
       '<main class="content content--center" style="justify-content:center;gap:18px">' +
       '<div class="genie-wrap"><div class="bubble">주인님, 소원을 들려주세요</div>' + genie('coach') + '</div>' +
       '<h1 class="h1">말한 소원은<br>하루 10,800번 우주로 가요</h1>' +
-      '<p class="lead">8초 녹음 한 번이면 알지가 하루 종일, 소리 없이 반복해요. 남은 건 매일 켜두는 것뿐이에요.</p>' +
+      '<p class="lead">무제한 녹음 한 번이면 알지가 하루 종일, 소리 없이 반복해요. 남은 건 매일 켜두는 것뿐이에요.</p>' +
       '<div class="dots" aria-label="1/3"><i class="is-on"></i><i></i><i></i></div></main>' +
       '<div class="cta"><button class="btn btn--primary" data-go="onboarding2">시작하기</button><button class="btn btn--ghost" data-go="signin">이미 계정이 있어요</button></div></div>';
   };
@@ -573,9 +578,9 @@ window.AT = (function () {
     const step = (i, t, b) => '<div class="card"><div class="card-head"><span class="row-ic">' + ic(i) + '</span><h3 class="h3">' + t + '</h3></div><p class="body" style="color:var(--ink-2)">' + b + '</p></div>';
     return '<div class="screen">' + appbar({ back: true }) +
       '<main class="content" style="gap:12px"><h1 class="h1">이렇게 작동해요</h1>' +
-      step('mic', '1. 내 목소리로 소원을 녹음해요', '알지가 문장을 함께 다듬어요. 8초면 충분해요.') +
+      step('mic', '1. 내 목소리로 소원을 녹음해요', '알지가 문장을 함께 다듬어요. 15초 뒤 시작하거나 바로 녹음할 수 있고, 길이는 제한이 없어요.') +
       step('volx', '2. 소리 0 이하, 7.83 Hz로 하루 종일 반복', '볼륨 -12(지구 공명 7.83 Hz)로 8초마다 한 번씩. 하루 86,400초를 꽉 채우면 10,800번이에요. <button class="link" data-go="faq">원리 더 보기</button>') +
-      step('flame', '3. 21일이 습관을, 66일이 소원을', '하루 1시간(450번)만 켜두면 스트릭이 이어져요. 66일을 채우면 프리미엄 1개월을 드려요.') +
+      step('flame', '3. 21일이 습관을, 66일이 소원을', '하루 1시간(450번)만 켜두면 스트릭이 이어져요. 66일을 채우면 성취 배지를 드려요.') +
       '<div class="genie-row" style="margin-top:4px">' + genie('coach') + '<div class="bubble bubble--left">소원이 이루어지면 꼭 알려주세요. 소원클럽에 자랑하러 가요!</div></div>' +
       '<div class="spacer"></div><div class="dots" aria-label="2/3"><i></i><i class="is-on"></i><i></i></div></main>' +
       '<div class="cta"><button class="btn btn--primary" data-go="signin">다음</button></div></div>';
@@ -584,29 +589,24 @@ window.AT = (function () {
   S.signin = function (st) {
     return '<div class="screen">' + appbar({ back: true }) +
       '<main class="content content--center" style="gap:12px"><div class="genie-wrap genie-wrap--sm">' + genie('idle') + '</div>' +
-      '<h1 class="h1">3초 만에 시작하기</h1><p class="lead">가입하면 바로 첫 소원을 녹음할 수 있어요.</p>' +
+      '<h1 class="h1">바로 시작하기</h1><p class="lead">지금은 로그인 없이 모든 기능을 무료로 쓸 수 있어요. 로그인 기능은 준비 중입니다.</p>' +
       '<div style="display:flex;flex-direction:column;gap:10px;width:100%;margin-top:4px">' +
       '<button class="btn btn--kakao" data-act="login">' + ic('chat') + ' 카카오로 계속하기</button>' +
       '<button class="btn btn--apple" data-act="login">Apple로 계속하기</button>' +
       '<button class="btn btn--google" data-act="login">Google로 계속하기</button>' +
-      '<button class="btn btn--outline" data-act="login">' + ic('phone') + ' 전화번호로 계속하기</button></div>' +
+      '<button class="btn btn--outline" data-act="login">' + ic('phone') + ' 전화번호로 계속하기</button>' +
+      '<button class="btn btn--primary" data-act="guest-start">로그인 없이 시작하기</button></div>' +
       '<div class="card card--gold" style="width:100%;text-align:left;flex-direction:row;align-items:center;gap:12px"><span class="row-ic" style="background:#fff;color:var(--gold-ink)">' + ic('shield') + '</span>' +
-      '<div class="row-main"><div class="row-title">18세 미만이신가요?</div><div class="row-sub" style="color:var(--gold-ink)">본인인증하면 체험 소원 1개가 무료로 열려요</div></div><button class="btn btn--xs btn--dark" data-go="verify18">인증하기</button></div>' +
-      '<p class="cap">계속하면 <u>이용약관</u>과 <u>개인정보처리방침</u>에 동의하게 돼요.</p>' +
+      '<div class="row-main"><div class="row-title">18세 미만이신가요?</div><div class="row-sub" style="color:var(--gold-ink)">본인인증 기능은 준비 중이에요 · 인증 없이도 무료로 쓸 수 있어요</div></div><button class="btn btn--xs btn--dark" data-go="verify18">인증하기</button></div>' +
+      '<p class="cap">로그인 없이 시작하면 녹음과 기록은 이 기기에 저장돼요.</p>' +
       '<div class="dots" aria-label="3/3"><i></i><i></i><i class="is-on"></i></div></main></div>';
   };
 
   S.verify18 = function (st) {
-    return '<div class="screen">' + appbar({ back: true, title: '18세 미만 체험 소원' }) +
-      '<main class="content" style="gap:12px">' +
-      '<div class="genie-row">' + genie('coach') + '<div class="bubble bubble--left">결제도 광고도 없이 <b>체험 소원 1개</b>를 열어드려요. 본인인증만 하면 돼요.</div></div>' +
-      '<div class="card"><div class="label">체험 소원에 포함</div>' +
-      '<div class="check">' + ok + '소원 1개 녹음 · 무가청 재생</div><div class="check">' + ok + '21일 스트릭 · 66일 챌린지 참여</div><div class="check">' + ok + '성장 리포트 · 소원클럽 읽기</div></div>' +
-      '<div class="card card--soft" style="gap:0"><div class="h3" style="padding-bottom:6px">인증 방식</div>' +
-      row('phone', '휴대폰 본인인증', '통신사 인증 · 약 30초', chev, ' data-act="verify"') + row('shield', 'PASS 앱 인증', 'PASS 앱이 설치되어 있어야 해요', chev, ' data-act="verify"') + '</div>' +
-      '<div class="card card--soft" style="flex-direction:row;align-items:center;gap:12px" data-go="family"><span class="row-ic">' + ic('users') + '</span><div class="row-main"><div class="row-title">보호자와 함께 시작</div><div class="row-sub">가족 초대 코드를 넣으면 보호자가 보낸 응원 소원이 플레이리스트에 함께 재생돼요</div></div>' + ic('chevR', 'ic--s') + '</div>' +
-      '<p class="cap">만 14세 미만은 보호자 동의가 함께 필요해요. 인증 정보는 나이 확인에만 쓰고 보관하지 않아요.</p><div class="spacer"></div></main>' +
-      '<div class="cta"><button class="btn btn--primary" data-act="verify">휴대폰 본인인증 하기</button><button class="btn btn--ghost" data-act="back">나중에 할게요</button></div></div>';
+    return '<div class="screen">' + appbar({ back: true, title: '본인인증', right: closeBtn }) +
+      '<main class="content content--center" style="gap:12px"><div class="genie-wrap genie-wrap--sm">' + genie('idle') + '</div>' +
+      '<h1 class="h1">준비 중입니다</h1><p class="lead">본인인증 기능은 준비 중입니다. 지금은 인증 없이 모든 기능을 무료로 쓸 수 있어요.</p></main>' +
+      '<div class="cta"><button class="btn btn--primary" data-act="back">돌아가기</button></div></div>';
   };
 
   S.reminder = function (st) {
@@ -627,7 +627,7 @@ window.AT = (function () {
 
   /* 06a 홈 · 첫 소원 전 — 소원이 하나도 없을 때. 무엇을 하면 되는지 3단계로 보여 주고 녹음으로 바로 보낸다 */
   function homeEmpty(st) {
-    const steps = [['edit', '문장 고르기', '템플릿에서 고르거나 내 말로 써요'], ['mic', '8초 녹음', '앞뒤 무음은 알아서 잘라 드려요'], ['moon', '소리 없이 재생', '앱을 켜 두면 8초마다 한 번씩 전달돼요']];
+    const steps = [['edit', '문장 고르기', '템플릿에서 고르거나 내 말로 써요'], ['mic', '무제한 녹음', '15초 뒤 시작하거나 바로 녹음할 수 있어요'], ['moon', '소리 없이 재생', '앱을 켜 두면 8초마다 한 번씩 전달돼요']];
     return '<div class="screen">' +
       '<header class="appbar"><span class="logo-btn" role="img" aria-label="알지톡 · 빅토리악수">' + logo('logo--bar') + '</span><div style="flex:1;min-width:0"><div class="eyebrow">' + todayLabel() + '</div><h1>주인님, 첫 소원을 들려주세요</h1></div></header>' + subnav('home') +
       '<main class="content content--center" style="gap:14px">' +
@@ -650,7 +650,7 @@ window.AT = (function () {
     const cp = seasonCampaign(st);
     const campaign = cp ? '<div class="card card--accent card--tap" style="width:100%;text-align:left;flex-direction:row;align-items:center;gap:12px" data-act="campaign" data-key="' + cp.key + '"><span class="row-ic" style="background:var(--accent);color:#fff">' + ic(CATS[cp.cat][1]) + '</span><div class="row-main"><div class="eyebrow" style="color:var(--accent)">' + cp.eyebrow + '</div><div class="row-title">' + cp.title + '</div><div class="row-sub">' + cp.sub + '</div></div>' + ic('chevR', 'ic--s') + '</div>' : '';
     return '<div class="screen' + (idle ? ' screen--idle' : '') + '">' +
-      '<header class="appbar"><span class="logo-btn" role="img" aria-label="알지톡 · 빅토리악수">' + logo('logo--bar') + '</span><div style="flex:1;min-width:0"><div class="eyebrow">' + todayLabel() + '</div><h1>' + (idle ? '주인님, 램프가 ' + st.idleDays + '일째 꺼져 있어요' : '주인님, 소원이 전달되고 있어요') + '</h1></div><button class="iconbtn" data-go="settings" aria-label="설정">' + ic('sliders') + '</button></header>' + subnav('home') +
+      '<header class="appbar"><span class="logo-btn" role="img" aria-label="알지톡 · 빅토리악수">' + logo('logo--bar') + '</span><div style="flex:1;min-width:0"><div class="eyebrow">' + todayLabel() + '</div><h1>' + (idle ? '주인님, 램프가 ' + st.idleDays + '일째 꺼져 있어요' : '주인님, 소원이 전달되고 있어요') + '</h1></div><button class="iconbtn" data-go="settings" aria-label="설정">' + ic('sliders') + '</button>' + exitBtn + '</header>' + subnav('home') +
       '<main class="content content--center" style="gap:12px">' +
       (idle ? '<div class="pill pill--muted pill--lg">' + ic('flame', 'ic--s') + ' 스트릭 0일 · 복구권 ' + st.challenge.restoreLeft + '개</div>' : '<div class="pill pill--gold pill--lg">' + ic('flame', 'ic--s') + ' ' + st.streak + '일 연속 재생 중</div>') +
       '<div class="genie-wrap genie-wrap--sm" role="button" tabindex="0" data-act="genie-tap" aria-label="알지에게 말 걸기"><div class="bubble" id="genieBubble">' + msg + '</div>' + genie(idle ? 'sleep' : st.genieState) + '</div>' +
@@ -678,16 +678,16 @@ window.AT = (function () {
   S.record1 = function (st) {
     const d = st.draft;
     const chips = Object.keys(TEMPLATES).map(k => '<button class="chip' + (d.cat === k ? ' is-on' : '') + '" data-tpl="' + k + '">' + ic(k === 'free' ? 'edit' : CATS[k][1]) + ' ' + (k === 'free' ? '직접 쓰기' : CATS[k][0]) + '</button>').join('');
-    const slotWarn = st.slots.used >= st.slots.owned && !st.user.premium ? '<div class="card card--gold" style="flex-direction:row;align-items:center;gap:12px"><span class="row-ic" style="background:#fff;color:var(--gold-ink)">' + ic('lock') + '</span><div class="row-main"><div class="row-title">슬롯 ' + st.slots.used + '/' + st.slots.owned + ' 사용 중</div><div class="row-sub" style="color:var(--gold-ink)">녹음은 지금 해두고, 보낼 때 슬롯을 열면 돼요</div></div></div>' : '';
+    const slotWarn = false ? '<div class="card card--gold" style="flex-direction:row;align-items:center;gap:12px"><span class="row-ic" style="background:#fff;color:var(--gold-ink)">' + ic('lock') + '</span><div class="row-main"><div class="row-title">슬롯 ' + st.slots.used + '/' + st.slots.owned + ' 사용 중</div><div class="row-sub" style="color:var(--gold-ink)">녹음은 지금 해두고, 보낼 때 슬롯을 열면 돼요</div></div></div>' : '';
     return '<div class="screen">' + appbar({ back: true, eyebrow: '녹음 · 1/3', title: '소원 문장 만들기', right: closeBtn }) +
       '<main class="content" style="gap:12px"><div class="steps"><b>① 문장</b><span>›</span>② 점검<span>›</span>③ 녹음</div>' +
       '<div class="genie-row">' + genie('coach') + '<div class="bubble bubble--left">소원은 <b>이미 이루어진 것처럼</b>, <b>언제까지</b>인지 함께 말해요. 템플릿으로 시작해볼까요? <button class="link" data-go="roadmap">로드맵으로 먼저 정리</button></div></div>' +
       '<div class="chips chips--scroll" role="group" aria-label="템플릿">' + chips + '</div>' +
-      '<div class="field"><label for="wishText">내 소원 문장</label><textarea class="textarea" id="wishText" maxlength="40" placeholder="나는 … 하고 있다">' + d.text + '</textarea>' +
-      '<div class="section-head"><span class="cap">8초 안에 읽을 수 있는 길이가 좋아요</span><span class="cap"><b id="wishLen">' + d.text.length + '</b>/40</span></div></div>' +
+      '<div class="field"><label for="wishText">내 소원 문장</label><textarea class="textarea" id="wishText" placeholder="나는 … 하고 있다">' + d.text + '</textarea>' +
+      '<div class="section-head"><span class="cap">한 문장으로 읽을 수 있는 길이가 좋아요</span><span class="cap"><b id="wishLen">' + d.text.length + '</b>자 · 길이 제한 없음</span></div></div>' +
       slotWarn +
       '<div class="card card--soft"><div class="label">잘 쓴 예</div><p class="body">"나는 <b>2027년 3월 안에</b> 현금 <b>1억</b>을 <b>갖고 있다</b>"</p><p class="cap">기한 + 구체적 숫자 + 현재완료형. 셋이 들어가면 알지가 바로 통과시켜요.</p></div></main>' +
-      '<div class="cta"><button class="btn btn--primary" data-go="record2"' + (d.text.trim().length < 4 ? ' disabled' : '') + '>문장 점검하기</button></div>' + '</div>';
+      '<div class="cta"><button class="btn btn--primary" data-go="record2"' + (d.text.trim().length < 1 ? ' disabled' : '') + '>문장 점검하기</button></div>' + '</div>';
   };
 
   S.record2 = function (st) {
@@ -706,14 +706,22 @@ window.AT = (function () {
   S.record3 = function (st) {
     const p = st.rec.phase, t = st.rec.t, text = st.draft.text, denied = p === 'denied';
     const bubble = denied ? '마이크가 꺼져 있으면 주인님 목소리를 들을 수 없어요.' :
-      p === 'ready' ? (st.rec.hint === 'no-voice' ? '목소리가 작게 들렸어요. 휴대폰을 입 가까이 대고 다시 말해 볼까요?' : '준비되면 버튼을 눌러요. 제가 듣고 있을게요.') :
-      p === 'rec' ? '듣고 있어요… 천천히, 또렷하게.' : '완벽해요! 한번 들어볼까요?';
+      p === 'ready' ? (st.rec.hint === 'no-voice' ? '목소리가 작게 들렸어요. 휴대폰을 입 가까이 대고 다시 말해 볼까요?' : '준비되면 버튼을 눌러요. 15초 뒤에 녹음이 시작돼요.') :
+      p === 'arm' ? '15초 동안 숨 고르세요. 그다음 제가 듣기 시작해요.' :
+      p === 'rec' ? (st.rec.paused ? '잠시 쉬는 중이에요. 준비되면 이어서 말해요.' : '듣고 있어요… 천천히, 또렷하게.') : '완벽해요! 한번 들어볼까요?';
     const tt = t.toFixed(1).split('.');
     const notice = denied ? '<div class="card card--soft" style="width:100%;text-align:left;flex-direction:row;align-items:flex-start;gap:12px" role="alert"><span class="row-ic" style="background:var(--red-soft,#FDECEC);color:var(--red)">' + ic('mic') + '</span><div class="row-main"><div class="row-title">마이크가 꺼져 있어요</div><div class="row-sub">녹음하려면 마이크 권한이 필요해요. 휴대폰 설정에서 알지톡 › 권한 › 마이크를 허용한 뒤 다시 시도해 주세요.</div></div></div>' :
       p === 'ready' && !st.micOk ? '<p class="cap" style="display:flex;gap:6px;align-items:center;justify-content:center;margin:0">' + ic('lock', 'ic--xs') + ' 처음 누르면 마이크 권한을 물어요 · 녹음은 이 기기에만 저장돼요</p>' : '';
     const ctrl = denied ? '<button class="btn btn--primary" style="width:100%" data-act="rec-start">' + ic('refresh', 'ic--s') + ' 다시 시도</button>' :
       p === 'ready' ? '<button class="btn" style="width:84px;height:84px;border-radius:50%;background:var(--red);color:#fff" data-act="rec-start" aria-label="녹음 시작">' + ic('mic') + '</button>' :
-      p === 'rec' ? '<button class="btn rec-pulse" style="width:84px;height:84px;border-radius:50%;background:var(--red);color:#fff" data-act="rec-stop" aria-label="녹음 중지">' + ic('stop') + '</button>' :
+      p === 'arm' ? '<div style="display:flex;flex-direction:column;align-items:center;gap:10px"><div style="width:84px;height:84px;border-radius:50%;background:var(--red-soft);color:var(--red-ink);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700" id="recArm">' + Math.ceil(t) + '</div><div class="btn-row" style="width:100%"><button class="btn btn--outline" data-act="rec-arm-cancel">취소</button><button class="btn btn--primary" data-act="rec-arm-skip">지금 바로</button></div></div>' :
+      p === 'rec' ? '<div style="display:flex;flex-direction:column;align-items:center;gap:10px">' +
+        (st.rec.paused ? '<button class="btn" style="width:84px;height:84px;border-radius:50%;background:var(--red);color:#fff" data-act="rec-resume" aria-label="녹음 재개">' + ic('play') + '</button>' :
+          '<button class="btn rec-pulse" style="width:84px;height:84px;border-radius:50%;background:var(--red);color:#fff" data-act="rec-stop" aria-label="녹음 중지">' + ic('stop') + '</button>') +
+        '<div class="btn-row" style="width:100%">' +
+        (st.rec.paused ? '<button class="btn btn--outline" data-act="rec-stop">' + ic('check', 'ic--s') + ' 여기까지 저장</button>' :
+          '<button class="btn btn--outline" data-act="rec-pause">' + ic('pause', 'ic--s') + ' 잠시 멈춤</button>') +
+        '<button class="btn btn--outline" data-act="rec-stop">' + ic('check', 'ic--s') + ' 녹음 끝내기</button></div></div>' :
         '<div class="btn-row" style="width:100%"><button class="btn btn--outline" data-act="rec-play">' + ic('play', 'ic--s') + ' 들어보기</button><button class="btn btn--outline" data-act="rec-redo">' + ic('refresh', 'ic--s') + ' 다시 녹음</button></div>';
     return '<div class="screen">' + appbar({ back: true, eyebrow: '녹음 · 3/3', title: '소원 녹음', right: closeBtn }) +
       '<main class="content content--center" style="gap:12px"><div class="steps">① 문장<span>›</span>② 점검<span>›</span><b>③ 녹음</b></div>' +
@@ -721,24 +729,36 @@ window.AT = (function () {
       '<div class="genie-wrap genie-wrap--sm"><div class="bubble">' + bubble + '</div>' + genie(p === 'rec' ? 'listen' : p === 'done' ? 'cheer' : 'idle') + '</div>' +
       (denied ? '' :                                     // 권한이 꺼져 있으면 타이머·파형은 의미가 없다 — 안내와 다시 시도만
         (p === 'ready' ? wave(22, 1, 'wave--idle') : wave(22, t, '')) +
-        '<div class="stat" style="align-items:center"><span class="num num--md" id="recTime">00:0' + tt[0] + '.' + tt[1] + '</span><span class="cap" id="recLeft">최대 8초' + (p === 'done' ? ' · 앞뒤 무음 ' + (st.rec.trim != null ? (+st.rec.trim).toFixed(1) : '0.6') + '초 제거됨' : ' · 남은 ' + (8 - Math.floor(t)) + '초') + '</span></div>' +
-        '<div class="bar" style="width:100%"><i id="recBar" style="width:' + Math.min(100, t / 8 * 100) + '%"></i></div>') + notice + ctrl +
-      (denied ? '' : '<div class="row" style="width:100%;border:0;padding:6px 0 0"><div class="row-main" style="text-align:left"><div class="row-title">앞뒤 무음 자동 제거</div><div class="row-sub">8초 루프에 딱 맞게 다듬어요</div></div>' + toggle(true, '', '무음 자동 제거') + '</div>') + '</main>' +
+        '<div class="stat" style="align-items:center"><span class="num num--md" id="recTime">' + String(Math.floor(t / 60)).padStart(2, '0') + ':' + (t % 60).toFixed(1).padStart(4, '0') + '</span><span class="cap" id="recLeft">' +
+        (p === 'arm' ? '준비 ' + Math.ceil(t) + '초 · 숨 고르고 시작해요' :
+          p === 'done' ? '녹음 완료' + (st.rec.trim != null ? ' · 앞뒤 무음 ' + (+st.rec.trim).toFixed(1) + '초 제거' : '') :
+            st.rec.paused ? '일시정지 · 여기까지 담았어요' : '녹음 중 · 길이 제한 없어요') + '</span></div>' +
+        '<div class="bar" style="width:100%"><i id="recBar" style="width:' + (p === 'arm' ? (15 - t) / 15 * 100 : Math.min(100, (t % 60) / 60 * 100)) + '%"></i></div>') + notice + ctrl +
+      (denied ? '' : '<div class="row" style="width:100%;border:0;padding:6px 0 0"><div class="row-main" style="text-align:left"><div class="row-title">앞뒤 무음 자동 제거</div><div class="row-sub">쉬었다 이어도 이어 담겨요 · 길이 제한 없음</div></div>' + toggle(true, '', '무음 자동 제거') + '</div>') + '</main>' +
       '<div class="cta"><button class="btn btn--primary" data-go="playsetup"' + (p !== 'done' ? ' disabled' : '') + '>다음 · 재생 설정</button></div></div>';
   };
 
   S.playsetup = function (st) {
-    const d = st.draft, full = st.slots.used >= st.slots.owned && !st.user.premium && !st.rerecordId;   // 다시 녹음은 슬롯을 쓰지 않는다
+    const d = st.draft, full = false;   // 다시 녹음은 슬롯을 쓰지 않는다
     const bgm = BGM_LABEL;
     const slotCard = full ?
       '<div class="card card--gold" style="flex-direction:row;align-items:center;gap:12px"><span class="row-ic" style="background:#fff;color:var(--gold-ink)">' + ic('lock') + '</span><div class="row-main"><div class="row-title">슬롯 ' + st.slots.used + '/' + st.slots.owned + ' 사용 중</div><div class="row-sub" style="color:var(--gold-ink)">광고 3개 · 프리미엄 · 단품 20개 중 하나로 열어요</div></div></div>' :
-      '<div class="card card--green" style="flex-direction:row;align-items:center;gap:12px"><span class="row-ic" style="background:#fff;color:var(--green-ink)">' + ic('check') + '</span><div class="row-main"><div class="row-title">' + (st.user.premium ? '프리미엄 · 슬롯 무제한' : '슬롯 ' + (st.slots.owned - st.slots.used) + '개 남음') + '</div><div class="row-sub" style="color:var(--green-ink)">보내면 바로 재생이 시작돼요</div></div></div>';
+      '<div class="card card--green" style="flex-direction:row;align-items:center;gap:12px"><span class="row-ic" style="background:#fff;color:var(--green-ink)">' + ic('check') + '</span><div class="row-main"><div class="row-title">' + '슬롯 제한 없이 무료 이용 중' + '</div><div class="row-sub" style="color:var(--green-ink)">보내면 바로 재생이 시작돼요</div></div></div>';
     return '<div class="screen">' + appbar({ back: true, title: '재생 설정', right: closeBtn }) +
       '<main class="content" style="gap:12px">' +
       '<div class="card card--accent"><div class="card-head"><div class="label" style="color:var(--accent-soft-ink)">녹음 완료 · ' + (d.dur || 6.4).toFixed(1) + '초</div><span class="pill pill--accent">' + ic('loop', 'ic--xs') + ' 8초 루프</span></div><p class="quote">"' + d.text + '"</p>' + wave(28, 3, '', 32) + '</div>' +
       '<div class="list list--card">' +
+      (function () {
+        const dv = (typeof d.vol === 'number') ? d.vol : st.settings.volume, di = volInfo(dv);
+        return '<div class="card"><div class="section-head"><h3 class="h3">이 녹음만의 볼륨</h3><span class="cap">' + (typeof d.vol === 'number' ? '이 녹음 전용' : '기본값 따르는 중') + '</span></div>' +
+          '<div class="stepper"><button class="btn btn--outline" data-act="draft-vol-dec" aria-label="볼륨 내리기"' + (dv <= VOL_MIN ? ' disabled' : '') + '>−</button>' +
+          '<div class="stepper-val"><b>' + dv + '</b><span>' + di.hzText + ' Hz</span></div>' +
+          '<button class="btn btn--outline" data-act="draft-vol-inc" aria-label="볼륨 올리기"' + (dv >= VOL_MAX ? ' disabled' : '') + '>+</button></div>' +
+          '<p class="cap">' + dv + ' (' + di.pct + '% · ' + di.db + ' dB) · 이 소원만 이 볼륨으로 재생돼요.' +
+          (typeof d.vol === 'number' ? ' <button class="link" data-act="draft-vol-reset">기본값으로</button>' : '') + '</p></div>';
+      })() +
       row('volx', '무가청 모드', '볼륨 -12 이하(7.83 Hz)로 재생해요. 전달 횟수는 똑같이 쌓여요', toggle(d.silent, 'data-set="draft.silent"', '무가청 모드')) +
-      row('waves', '볼륨 · 주파수', '알지톡 볼륨 ' + st.settings.volume + ' = ' + volInfo(st.settings.volume).hzText + ' Hz' + (volInfo(st.settings.volume).res ? ' · 지구 공명 구간' : ''), chev, ' data-go="volume"') +
+      row('waves', '기본 볼륨 · 주파수', '새 소원의 기본값 · ' + st.settings.volume + ' = ' + volInfo(st.settings.volume).hzText + ' Hz' + (volInfo(st.settings.volume).res ? ' · 지구 공명 구간' : ''), chev, ' data-go="volume"') +
       '<div class="row"><span class="row-ic">' + ic('music') + '</span><div class="row-main"><div class="row-title">배경음 ' + (st.user.premium ? '' : '<span class="pill pill--gold" style="height:20px;font-size:10.5px;padding:0 6px">프리미엄</span>') + '</div><div class="chips" style="margin-top:6px">' +
       Object.keys(bgm).map(k => '<button class="chip' + (d.bgm === k ? ' is-on' : '') + '" style="height:32px;font-size:12.5px" data-set="draft.bgm" data-val="' + k + '">' + bgm[k] + '</button>').join('') + '</div></div></div>' +
       row('moon', '수면 재생 ' + (st.user.premium ? '' : '<span class="pill pill--gold" style="height:20px;font-size:10.5px;padding:0 6px">프리미엄</span>'), '잠들면 30분 뒤 자동 종료', toggle(d.sleep, 'data-set="draft.sleep"', '수면 재생')) +
@@ -759,10 +779,11 @@ window.AT = (function () {
       (w.status === 'playing' ? '<button class="btn btn--xs btn--secondary" data-act="pause" data-id="' + w.id + '">일시정지</button>' : w.status === 'paused' ? '<button class="btn btn--xs btn--primary" data-act="resume" data-id="' + w.id + '">다시 켜기</button>' : '<button class="btn btn--xs btn--gold" data-act="listen" data-id="' + w.id + '">' + ic('mic', 'ic--xs') + ' 듣기</button>') + '</div></div>').join('');
     return '<div class="screen">' + appbar({ title: '내 소원', eyebrow: '플레이리스트', right: '<button class="iconbtn" data-go="record1" aria-label="새 소원 녹음">' + ic('plus') + '</button>' }) + subnav('wishes') +
       '<main class="content" style="gap:12px">' +
-      '<div class="section-head"><span class="cap">' + (st.user.premium ? '프리미엄 · 슬롯 무제한' : '슬롯 ' + st.slots.used + '/' + st.slots.owned + ' 사용 중') + ' · 재생 순서대로 순환해요</span>' + (st.user.premium ? '' : '<button class="link" data-go="unlock">슬롯 추가</button>') + '</div>' +
+      '<div class="section-head"><span class="cap">' + '슬롯 제한 없이 무료 이용 중' + ' · 재생 순서대로 순환해요</span>' + '' + '</div>' +
       '<div class="chips chips--scroll">' + chip('all', '전체 ' + st.wishes.length) + chip('playing', '재생 중 ' + cnt('playing')) + chip('paused', '정지됨 ' + cnt('paused')) + chip('done', '이루어짐 ' + cnt('done')) + '</div>' +
       (cards || '<div class="card card--soft" style="align-items:center;text-align:center;padding:24px"><div class="genie-wrap genie-wrap--xs">' + genie('idle') + '</div><p class="body">아직 여기엔 소원이 없어요.</p></div>') +
-      '<button class="btn btn--outline" data-go="record1">' + ic('plus', 'ic--s') + ' 새 소원 녹음</button></main>' + tabbar('wishes') + '</div>';
+      '<button class="btn btn--outline" data-go="record1">' + ic('plus', 'ic--s') + ' 새 소원 녹음</button>' +
+      '</main>' + tabbar('wishes') + '</div>';
   };
 
   /* 소원이 필요한 화면인데 소원이 없을 때(첫 실행·모두 삭제) — 녹음으로 안내한다 */
@@ -777,16 +798,25 @@ window.AT = (function () {
     if (!w) return noWish('소원 상세');
     const avg = Math.round(w.week.reduce((a, b) => a + b, 0) / 7);
     const play = st.wishes.filter(x => x.status === 'playing'), pos = play.findIndex(x => x.id === w.id), id = ' data-id="' + w.id + '"';
-    return '<div class="screen">' + appbar({ back: true, title: w.title, eyebrow: CATS[w.cat][0] + ' · ' + w.started + ' 녹음', right: '<button class="iconbtn iconbtn--ghost" aria-label="더보기" data-act="wish-more"' + id + '>' + ic('more') + '</button>' }) +
+    return '<div class="screen">' + appbar({ back: true, title: w.title, eyebrow: CATS[w.cat][0] + ' · ' + w.started + ' 녹음', right: '<div style="display:flex;gap:6px;align-items:center">' + delBtn(w.id) + '<button class="iconbtn iconbtn--ghost" aria-label="더보기" data-act="wish-more"' + id + '>' + ic('more') + '</button></div>' }) +
       '<main class="content" style="gap:12px">' +
       '<div class="card card--accent"><div class="card-head">' + pillStatus(w) + '<span class="cap">' + (w.silent ? '무가청' : '들리게') + ' · 8초 루프 · ' + w.dur.toFixed(1) + '초</span></div><p class="quote">"' + w.text + '"</p><div class="section-head">' + wave(22, w.id, '', 32) + '<button class="btn btn--xs btn--dark" data-act="listen"' + id + '>' + ic('play', 'ic--xs') + ' 듣기</button></div></div>' +
       '<div class="stats"><div class="card"><span class="num num--md">' + fmt(w.total) + '</span><span class="cap">누적 전달</span></div><div class="card"><span class="num num--md">' + w.days + '일</span><span class="cap">재생 일수</span></div><div class="card"><span class="num num--md">' + fmt(w.today) + '</span><span class="cap">오늘 전달</span></div></div>' +
       '<div class="card"><div class="section-head"><h3 class="h3">최근 7일</h3><span class="cap">일 평균 ' + fmt(avg) + '번</span></div>' + bars(w.week, st.week.labels, 6) + '</div>' +
       '<div class="list list--card">' +
       row('play', '재생', w.status === 'playing' ? '플레이리스트 순환에 포함' : '지금은 꺼져 있어요', toggle(w.status === 'playing', 'data-act="toggle-wish" data-id="' + w.id + '"', '재생')) +
-      row('volx', '무가청 모드', '볼륨 ' + st.settings.volume + ' · ' + volInfo(st.settings.volume).hzText + ' Hz · 전달 횟수는 동일', toggle(w.silent, 'data-act="wish-silent"' + id, '무가청 모드')) +
-      row('waves', '볼륨 · 주파수', '0 = 19.9 Hz · -12 ~ -13 = 7.83 Hz', chev, ' data-go="volume"') +
-      row('music', '배경음', BGM_LABEL[w.bgm || 'none'] + (st.user.premium ? '' : ' · 프리미엄'), chev, ' data-act="wish-bgm"' + id) +
+      (function () {
+        const wv = (typeof w.vol === 'number') ? w.vol : st.settings.volume, wi = volInfo(wv);
+        return '<div class="card"><div class="section-head"><h3 class="h3">이 녹음만의 볼륨</h3><span class="cap">' + (typeof w.vol === 'number' ? '이 녹음 전용' : '기본값 따르는 중') + '</span></div>' +
+          '<div class="stepper"><button class="btn btn--outline" data-act="wish-vol-dec"' + id + ' aria-label="이 녹음 볼륨 내리기"' + (wv <= VOL_MIN ? ' disabled' : '') + '>−</button>' +
+          '<div class="stepper-val"><b>' + wv + '</b><span>' + wi.hzText + ' Hz</span></div>' +
+          '<button class="btn btn--outline" data-act="wish-vol-inc"' + id + ' aria-label="이 녹음 볼륨 올리기"' + (wv >= VOL_MAX ? ' disabled' : '') + '>+</button></div>' +
+          '<p class="cap">이 소원만 볼륨이 ' + wv + ' (' + wi.pct + '% · ' + wi.db + ' dB) 예요. 다른 소원은 각자 볼륨으로 재생돼요.' +
+          (typeof w.vol === 'number' ? ' <button class="link" data-act="wish-vol-reset"' + id + '>기본값으로</button>' : '') + '</p></div>';
+      })() +
+      row('volx', '무가청 모드', '이 녹음 ' + ((typeof w.vol === 'number') ? w.vol : st.settings.volume) + ' · ' + volInfo((typeof w.vol === 'number') ? w.vol : st.settings.volume).hzText + ' Hz · 전달 횟수는 동일', toggle(w.silent, 'data-act="wish-silent"' + id, '무가청 모드')) +
+      row('waves', '기본 볼륨 · 주파수', '새 소원의 기본값 · 0 = 19.9 Hz · -12 ~ -13 = 7.83 Hz', chev, ' data-go="volume"') +
+      row('music', '배경음', BGM_LABEL[w.bgm || 'none'], chev, ' data-act="wish-bgm"' + id) +
       row('grip', '재생 순서', pos >= 0 ? (pos + 1) + '번째 · 재생 중 ' + play.length + '개' : '재생이 꺼져 있어요', chev, ' data-act="wish-order"' + id) + '</div>' +
       (w.status !== 'done' ? '<button class="btn btn--gold" data-go="achieved">' + ic('sparkle', 'ic--s') + ' 이루어졌어요!</button>' : '<div class="card card--gold"><div class="label" style="color:var(--gold-ink)">달성 인증</div><p class="body">' + w.doneAt + ' 달성 · 소원클럽에 공개됨</p></div>') +
       '<div class="btn-row"><button class="btn btn--outline btn--sm" style="flex:1" data-act="rerecord"' + id + '>' + ic('mic', 'ic--s') + ' 다시 녹음</button><button class="btn btn--danger btn--sm" style="flex:1" data-act="delete-ask" data-id="' + w.id + '">' + ic('trash', 'ic--s') + ' 삭제</button></div></main></div>';
@@ -815,16 +845,10 @@ window.AT = (function () {
   };
 
   S.unlock = function (st) {
-    const a = st.ads, left = a.need - a.watched;
-    const dots = '<div class="dots" style="justify-content:flex-start" aria-label="광고 ' + a.watched + '/' + a.need + '">' + [0, 1, 2].map(i => '<i class="' + (i < a.watched ? 'is-on' : '') + '"></i>').join('') + '</div>';
-    return '<div class="screen">' + appbar({ back: true, title: '소원 슬롯 열기', right: closeBtn }) +
-      '<main class="content" style="gap:12px">' +
-      '<div class="genie-row">' + genie('coach') + '<div class="bubble bubble--left">슬롯이 가득 찼어요. 셋 중 편한 걸로 열어요. <b>어떤 방법이든 전달 횟수는 똑같아요.</b></div></div>' +
-      '<div class="card card--selected"><div class="card-head"><span class="row-ic">' + ic('ad') + '</span><div class="row-main"><div class="row-title">광고 3개 보고 1개 무료</div><div class="row-sub">15초 광고 · 하루 1개까지</div></div><span class="pill pill--accent">' + a.watched + '/' + a.need + '</span></div>' + dots +
-      '<button class="btn btn--primary btn--sm" style="width:100%" data-act="watch-ad">' + ic('play', 'ic--xs') + ' 광고 보기 · ' + left + '개 남음</button></div>' +
-      '<div class="card card--tap" data-go="paywall"><div class="card-head"><span class="row-ic" style="background:var(--accent);color:#fff">' + ic('sparkle') + '</span><div class="row-main"><div class="row-title">프리미엄 · 슬롯 무제한</div><div class="row-sub">배경음 · 수면 재생 · 광고 없음</div></div><span class="row-val">월 9,900원 ' + ic('chevR', 'ic--s') + '</span></div></div>' +
-      '<div class="card card--tap" data-act="buy-single"><div class="card-head"><span class="row-ic" style="background:var(--gold-soft);color:var(--gold-ink)">' + ic('gift') + '</span><div class="row-main"><div class="row-title">단품 · 소원 20개 50,000원</div><div class="row-sub">구독 없이 평생 보관 · 개당 2,500원 · 토스 일시불</div></div>' + chev + '</div></div>' +
-      '<p class="cap">18세 미만은 본인인증 후 체험 소원 1개가 무료예요. <button class="link" data-go="verify18">인증하기</button></p></main></div>';
+    return '<div class="screen">' + appbar({ back: true, title: '소원 슬롯', right: closeBtn }) +
+      '<main class="content content--center" style="gap:12px"><div class="genie-wrap genie-wrap--sm">' + genie('idle') + '</div>' +
+      '<h1 class="h1">준비 중입니다</h1><p class="lead">지금은 슬롯 제한 없이 모든 기능을 무료로 쓸 수 있어요.</p></main>' +
+      '<div class="cta"><button class="btn btn--primary" data-act="back">돌아가기</button></div></div>';
   };
 
   /* 성장 화면의 광장 미리보기 한 줄. 글이 하나도 없을 수 있고(운영자가 모두 지움·숨김), 남이 쓴 글이므로 글자로만 넣는다.
@@ -899,17 +923,10 @@ window.AT = (function () {
   };
 
   S.paywall = function (st) {
-    const c = '<span style="color:var(--green-ink)">' + ic('check', 'ic--s') + '</span>', pro = c;
-    const rows = [['소원 슬롯', '광고·단품으로 추가', '무제한'], ['무가청 재생', c, pro], ['배경음 (빗소리·파도·우주)', '–', pro], ['수면 재생 · 자동 종료', '–', pro], ['66일 챌린지', c, pro], ['성취 보관함', '1개', '무제한'], ['광고', '있음', '없음']];
     return '<div class="screen">' + appbar({ back: true, title: '알지톡 프리미엄', right: closeBtn }) +
-      '<main class="content" style="gap:12px">' +
-      '<div class="genie-wrap genie-wrap--sm"><div class="bubble">슬롯 걱정 없이, 잠들 때까지. 프리미엄은 <b>7일 무료</b>로 시작해요.</div>' + genie('cheer') + '</div>' +
-      '<div class="card ' + (st.plan === 'year' ? 'card--selected' : 'card--tap') + '" data-set="plan" data-val="year"><div class="card-head"><div class="row-main"><div class="row-title">연간 79,000원</div><div class="row-sub">월 6,583원 · 33% 절약</div></div><span class="pill pill--accent">인기</span></div></div>' +
-      '<div class="card ' + (st.plan === 'month' ? 'card--selected' : 'card--tap') + '" data-set="plan" data-val="month"><div class="card-head"><div class="row-main"><div class="row-title">월간 9,900원</div><div class="row-sub">언제든 해지</div></div></div></div>' +
-      '<div class="card" style="padding:0;overflow:hidden"><div class="table"><div class="th">기능</div><div class="th">무료</div><div class="th pro">프리미엄</div>' + rows.map(r => '<div>' + r[0] + '</div><div class="muted">' + r[1] + '</div><div class="pro">' + r[2] + '</div>').join('') + '</div></div>' +
-      '<div class="card card--soft card--tap" data-act="buy-single"><div class="card-head"><span class="row-ic" style="background:var(--gold-soft);color:var(--gold-ink)">' + ic('gift') + '</span><div class="row-main"><div class="row-title">구독 대신 단품으로</div><div class="row-sub">소원 20개 50,000원 · 평생 보관 · 배경음·수면 재생은 미포함</div></div>' + chev + '</div></div>' +
-      '<p class="cap">무료 체험 종료 1일 전에 알려드려요. 체험 후 토스페이먼츠 자동결제(빌링)로 청구되고, 해지는 설정 › 구독 관리에서 언제든.</p></main>' +
-      '<div class="cta"><button class="btn btn--primary" data-act="subscribe">' + ic('card', 'ic--s') + ' 7일 무료로 시작 · 카드 등록</button></div></div>';
+      '<main class="content content--center" style="gap:12px"><div class="genie-wrap genie-wrap--sm">' + genie('idle') + '</div>' +
+      '<h1 class="h1">준비 중입니다</h1><p class="lead">구독·결제 기능은 준비 중입니다. 지금은 모든 기능을 무료로 쓸 수 있어요.</p></main>' +
+      '<div class="cta"><button class="btn btn--primary" data-act="back">돌아가기</button></div></div>';
   };
 
   S.settings = function (st) {
@@ -918,16 +935,16 @@ window.AT = (function () {
     return '<div class="screen">' + appbar({ back: true, title: '설정' }) +
       '<main class="content" style="gap:14px">' +
       '<div class="card" style="flex-direction:row;align-items:center;gap:12px"><span class="row-ic" style="width:48px;height:48px;border-radius:50%">' + ic('user') + '</span><div class="row-main"><div class="row-title">' + st.user.name + ' <span class="pill ' + (st.user.premium ? 'pill--accent' : 'pill--muted') + '" style="height:20px;font-size:10.5px;padding:0 6px">' + (st.user.premium ? '프리미엄' : '무료') + '</span></div><div class="row-sub">' + st.user.joined + ' 가입 · 소원 ' + st.wishes.length + '개 · 스트릭 ' + st.streak + '일</div></div>' + (st.user.premium ? '' : '<button class="btn btn--xs btn--secondary" data-go="paywall">프리미엄</button>') + '</div>' +
-      sec('재생', row('volx', '기본 무가청 모드', '새 소원에 기본 적용', toggle(s.silent, 'data-set="settings.silent"', '기본 무가청')) + row('waves', '볼륨 · 주파수', (volInfo(s.volume).res ? '지구 공명 구간' : '공명 구간 밖'), '<span class="row-val">' + s.volume + ' · ' + volInfo(s.volume).hzText + ' Hz ' + ic('chevR', 'ic--s') + '</span>', ' data-go="volume"') + row('clock', '재생 시간대', '새 소원 기본값', '<span class="row-val">' + (s.window === 'day' ? '07–23시' : '하루 종일') + ' ' + ic('chevR', 'ic--s') + '</span>', ' data-act="set-window"') + row('music', '배경음', st.user.premium ? '소원마다 따로 고르지 않으면 이 소리' : '프리미엄', '<span class="row-val">' + (BGM_LABEL[s.bgm] || '없음') + ' ' + ic('chevR', 'ic--s') + '</span>', ' data-act="set-bgm"') + row('sun', '재생 시작 알림', '', '<span class="row-val">' + s.reminder + ' ' + ic('chevR', 'ic--s') + '</span>', ' data-go="reminder"')) +
+      sec('재생', row('volx', '기본 무가청 모드', '새 소원에 기본 적용', toggle(s.silent, 'data-set="settings.silent"', '기본 무가청')) + row('waves', '볼륨 · 주파수', (volInfo(s.volume).res ? '지구 공명 구간' : '공명 구간 밖'), '<span class="row-val">' + s.volume + ' · ' + volInfo(s.volume).hzText + ' Hz ' + ic('chevR', 'ic--s') + '</span>', ' data-go="volume"') + row('clock', '재생 시간대', '새 소원 기본값', '<span class="row-val">' + (s.window === 'day' ? '07–23시' : '하루 종일') + ' ' + ic('chevR', 'ic--s') + '</span>', ' data-act="set-window"') + row('music', '배경음', '소원마다 따로 고르지 않으면 이 소리', '<span class="row-val">' + (BGM_LABEL[s.bgm] || '없음') + ' ' + ic('chevR', 'ic--s') + '</span>', ' data-act="set-bgm"') + row('sun', '재생 시작 알림', '', '<span class="row-val">' + s.reminder + ' ' + ic('chevR', 'ic--s') + '</span>', ' data-go="reminder"')) +
       sec('알림', row('bell', '스트릭 위험 알림', '21:00까지 450번 미만이면 알려요', toggle(s.streakAlert, 'data-set="settings.streakAlert"', '스트릭 위험 알림')) + row('trophy', '챌린지 리마인더', '', toggle(s.challengeAlert, 'data-set="settings.challengeAlert"', '챌린지 리마인더'))) +
       sec('언어', row('globe', '앱 언어', st.user.autoLang ? '기기 언어 자동 적용' : '직접 선택', '<span class="row-val">' + lang[1] + ' ' + ic('chevR', 'ic--s') + '</span>', ' data-go="language"')) +
-      sec('결제', row('card', '구독 관리', st.user.premium ? ((st.orders || []).find(o => o.kind === 'sub') ? '다음 결제 ' + (st.orders || []).find(o => o.kind === 'sub').next : '프리미엄 이용 중') : '무료 플랜', chev, ' data-go="paywall"') + row('gift', '단품 소원권', '', '<span class="row-val">' + Math.max(0, st.slots.owned - st.slots.used) + '개 남음</span>') + (st.orders && st.orders.length ? row('clock', '결제 이력', '최근 ' + st.orders[0].name + ' · ' + fmt(st.orders[0].amount) + '원', chev, ' data-go="paydone"') : row('clock', '결제 이력', '아직 결제 내역이 없어요', ''))) +
+      sec('결제', row('card', '구독 관리', '구독·결제 기능 준비 중 · 지금은 모든 기능 무료', chev, ' data-go="paywall"')) +
       sec('소원 도구', row('edit', '꿈 로드맵', '씨앗 → 자아 → 의지 → 행동, 녹음 전에 정리', chev, ' data-go="roadmap"') + row('phone', '행운의 전화번호', '생년월일 수리로 번호 추천 · 내 번호 검사', chev, ' data-go="numbers"') + row('waves', '볼륨 · 주파수', '7.83 Hz 공명 구간 맞추기', chev, ' data-go="volume"')) +
       sec('스토어', row('book', '전자책', (st.library || []).length ? '구매한 책 ' + st.library.length + '권 · 내 서재' : '알지톡 출판사 전자책', '<span class="row-val">' + ((st.library || []).length ? '서재' : '책방') + ' ' + ic('chevR', 'ic--s') + '</span>', ' data-go="' + ((st.library || []).length ? 'library' : 'store') + '"')) +
       sec('지원', row('info', '알지톡의 원리 · FAQ', '왜 7.83 Hz인지, 10,800번은 어떻게 나오는지', chev, ' data-go="faq"') + linkRow('headset', '문의하기', COMPANY.supportEmail, COMPANY.supportEmail && 'mailto:' + COMPANY.supportEmail + '?subject=' + encodeURIComponent('알지톡 문의')) + linkRow('video', '유튜브 채널', COMPANY.youtubeUrl && '알지톡 채널', COMPANY.youtubeUrl)) +
-      sec('가족 · 매니저', row('users', '가족 응원', st.family.linked.length ? st.family.linked[0].name + ' 연결됨 · 응원 소원 ' + st.family.cheers.length + '개 재생 중' : '자녀·가족에게 응원 소원 보내기', chev, ' data-go="family"') + row('wallet', '알지 매니저', st.user.manager ? '활성 구독자 ' + st.manager.active + '명 · 이번 달 정산 ' + fmt(st.manager.payout) + '원' : '구독자를 늘리면 매달 정산 · 신청하기', chev, ' data-go="' + (st.user.manager ? 'manager' : 'managerapply') + '"')) +
+      sec('가족 · 매니저', row('users', '가족 응원', st.family.linked.length ? st.family.linked[0].name + ' 연결됨 · 응원 소원 ' + st.family.cheers.length + '개 재생 중' : '자녀·가족에게 응원 소원 보내기', chev, ' data-go="family"') + row('wallet', '알지 매니저', st.user.manager ? '활성 구독자 ' + st.manager.active + '명 · 이번 달 정산 ' + fmt(st.manager.payout) + '원' : '알지 매니저 신청 준비 중', chev, ' data-go="' + (st.user.manager ? 'manager' : 'managerapply') + '"')) +
       sec('정보', '<div class="row"><span class="row-ic" style="background:var(--cosmos);color:#fff">' + logo('logo--row') + '</span><div class="row-main"><div class="row-title">(주)알라딘톡 · 빅토리악수</div><div class="row-sub">전세계인 모두가 자신이 하는 일에서 승리하라 · aladintalk.com</div></div></div>' + (COMPANY.biz && COMPANY.biz.length ? row('building', '사업자정보', '', chev, ' data-act="biz-info"') : soonRow('building', '사업자정보')) +
-      (COMPANY.termsUrl || COMPANY.privacyUrl ? row('info', '이용약관 · 개인정보처리방침', '', chev, ' data-act="terms"') : soonRow('info', '이용약관 · 개인정보처리방침')) + row('sparkle', '버전', '', '<span class="row-val">' + escHtml(window.AT_VERSION || '0.12.0') + '</span>') + (window.ATSync ? row('refresh', '서버 동기화', escHtml(window.ATSync.label()), '') : '')) +
+      (COMPANY.termsUrl || COMPANY.privacyUrl ? row('info', '이용약관 · 개인정보처리방침', '', chev, ' data-act="terms"') : soonRow('info', '이용약관 · 개인정보처리방침')) + row('sparkle', '버전', '', '<span class="row-val">' + escHtml(window.AT_VERSION || '0.13.6') + '</span>') + (window.ATSync ? row('refresh', '서버 동기화', escHtml(window.ATSync.label()), '') : '')) +
       '<button class="btn btn--danger" data-act="reset">' + (window.AT_APP ? '모든 데이터 지우기' : '프로토타입 데이터 초기화') + '</button><div style="height:8px"></div></main></div>';
   };
 
@@ -949,21 +966,11 @@ window.AT = (function () {
 
   /* 23 매니저 신청 — 구 앱 '매니저신청'을 추천 수익 프로그램 신청으로 */
   S.managerapply = function (st) {
-    const m = st.manager, ch = st.mgrChannel || 'youtube';
-    const chip = (k, l, i) => '<button class="chip' + (ch === k ? ' is-on' : '') + '" data-set="mgrChannel" data-val="' + k + '">' + ic(i) + ' ' + l + '</button>';
-    return '<div class="screen">' + appbar({ back: true, title: '알지 매니저 신청', eyebrow: '구독자를 늘리면 매달 정산' }) +
-      '<main class="content" style="gap:12px">' +
-      '<div class="card card--cosmos"><div class="label" style="color:var(--cosmos-muted)">추천한 구독자가 구독을 유지하는 동안, 매달</div><div class="section-head"><span class="num num--lg" style="color:#fff">' + fmt(m.perMonth) + '원<span style="font-size:14px;font-weight:500;color:var(--cosmos-muted)"> / 구독자 · 월</span></span><span class="pill pill--cosmos">가칭</span></div><p class="cap" style="color:var(--cosmos-muted)">월 9,900원 구독 → 스토어 수수료 제외 순매출 6,930원 × 30%. 일회성이 아니라 <b style="color:#fff">유지되는 동안 계속</b> 쌓여요.</p></div>' +
-      '<div class="card"><div class="section-head"><h3 class="h3">등급별 정산율</h3><span class="cap">활성 구독자 기준</span></div>' +
-      '<div class="tiers"><div class="tier"><b>Lv.1</b><span>1–29명</span><em>25%</em></div><div class="tier is-on"><b>Lv.2</b><span>30–99명</span><em>30%</em></div><div class="tier"><b>Lv.3</b><span>100명+</span><em>35%</em></div></div>' +
-      '<p class="cap">예: 활성 구독자 50명 × ' + fmt(m.perMonth) + '원 = 월 ' + fmt(m.perMonth * 50) + '원. 평균 8개월 유지 가정 시 구독자 1명당 ' + fmt(m.perMonth * 8) + '원.</p></div>' +
-      '<div class="list list--card">' + row('check', '직접 추천 1단계만 정산', '하위 매니저 모집 수당 없음 (다단계 해당 안 됨)', '') + row('calendar', '매월 10일 정산', '최소 정산액 30,000원 · 세금계산서/원천징수', '') + row('link', '전용 추천 코드 · 링크', '가입 즉시 발급, 유튜브·블로그·강의에 붙여요', '') + '</div>' +
-      '<div class="field"><label for="mgrName">이름</label><input class="input" id="mgrName" placeholder="홍길동"></div>' +
-      '<div class="field"><label for="mgrPhone">연락처</label><input class="input" id="mgrPhone" inputmode="tel" placeholder="010-0000-0000"></div>' +
-      '<div class="field"><label>주요 활동 채널</label><div class="chips">' + chip('youtube', '유튜브', 'video') + chip('insta', '인스타·블로그', 'image') + chip('class', '오프라인 강의', 'users') + chip('etc', '기타', 'edit') + '</div></div>' +
-      '<p class="cap">신청 후 1–2일 안에 심사 결과를 알려드려요. 이용약관의 매니저 조항에 동의하게 돼요.</p></main>' +
-      '<div class="cta"><button class="btn btn--primary" data-act="mgr-apply">매니저 신청하기</button></div></div>';
-  };
+    return '<div class="screen">' + appbar({ back: true, title: '알지 매니저', right: closeBtn }) +
+      '<main class="content content--center" style="gap:12px"><div class="genie-wrap genie-wrap--sm">' + genie('idle') + '</div>' +
+      '<h1 class="h1">준비 중입니다</h1><p class="lead">알지 매니저 신청은 준비 중입니다.</p></main>' +
+      '<div class="cta"><button class="btn btn--primary" data-act="back">돌아가기</button></div></div>';
+  };;
 
   /* 24 알지 매니저 대시보드 — LTV 구조: 월 구독 유지 × 정산율 */
   S.manager = function (st) {
@@ -998,6 +1005,10 @@ window.AT = (function () {
       '<div class="stepper"><button class="btn btn--outline" data-act="vol-dec" aria-label="볼륨 내리기"' + (vi.v <= VOL_MIN ? ' disabled' : '') + '>−</button><div class="stepper-val"><b>' + vi.v + '</b><span>' + vi.hzText + ' Hz</span></div><button class="btn btn--outline" data-act="vol-inc" aria-label="볼륨 올리기"' + (vi.v >= VOL_MAX ? ' disabled' : '') + '>+</button></div>' +
       '<div class="volscale" role="img" aria-label="볼륨 눈금 0부터 -20, 공명 구간 -12에서 -13">' + ticks.join('') + '</div><div class="section-head"><span class="cap">0 · 19.9 Hz</span><span class="cap" style="color:var(--accent);font-weight:600">-12 ~ -13 · 7.83 Hz</span><span class="cap">-20</span></div></div>' +
       '<div class="chips chips--scroll">' + preset(0, '0 기준') + preset(-6, '-6') + preset(-12, '-12 공명') + preset(-13, '-13 공명') + preset(-20, '-20 최저') + '</div>' +
+      '<div class="list list--card">' +
+      row('moon', '기기 볼륨과 분리', (st.settings.muted ? '소리 없이 전달만 해요 · 스피커로 나가지 않아요' : '폰 볼륨을 올리고 내려도 알지톡 소리는 그대로'), toggle(!!st.settings.muted, 'data-act="output-mode"', '기기 볼륨과 분리')) +
+      (st.settings.muted ? '' : '<div class="row"><span class="row-ic">' + ic('volx') + '</span><div class="row-main"><div class="row-title">지금 폰 볼륨</div><div class="row-sub">' + (st._devVol != null ? Math.round(st._devVol * 100) + '% · 앱 볼륨 보정 ×' + (st._devComp ? (+st._devComp).toFixed(1) : '1.0') : '재생하면 확인해요') + '</div></div></div>') +
+      '</div>' +
       '<div class="genie-row">' + genie(vi.res ? 'cheer' : 'coach') + '<div class="bubble bubble--left">' + (vi.res ? '딱 맞았어요. 이 볼륨이면 제가 <b>7.83 Hz</b>로 우주에 보내요. 들리지 않아도 전달 횟수는 똑같이 쌓여요.' : '소리를 줄이는 게 아니라 <b>주파수를 맞추는</b> 거예요. -12에 두면 지구 공명 구간이에요.') + '</div></div>' +
       '<div class="card" style="padding:0;overflow:hidden"><div class="table table--3"><div class="th">알지톡 볼륨</div><div class="th">일반 단위</div><div class="th">주파수</div>' + rows + '</div></div>' +
       '<p class="cap">환산표는 알지톡 기준이에요. 기기 볼륨과 별개로 앱 안에서만 적용되고, 새 소원과 재생 중인 소원 모두에 바로 반영돼요. <button class="link" data-go="faq">왜 7.83 Hz인가요?</button></p></main>' +
@@ -1046,10 +1057,10 @@ window.AT = (function () {
   /* 28 알지톡 책방 — 자사 전자책 판매. 관리자(admin.html)에서 등록한 도서가 st.catalog로 들어온다 */
   S.store = function (st) {
     const books = catalog(st).filter(b => b.status !== 'private'), main = books.find(b => b.status === 'sale') || books[0];
-    const cards = books.map(b => '<div class="book" data-go="bookdetail" data-book="' + b.id + '" role="button" tabindex="0">' + bookCover(b, 'cover--sm') + '<div class="row-main"><div class="row-title">' + b.title + '</div><div class="row-sub">' + b.author + ' · ' + b.format.split(' · ')[0] + (b.pages ? ' · ' + b.pages + '쪽' : '') + '</div><div class="book-price">' + (b.status === 'soon' ? '<span class="pill pill--muted">입고 예정</span>' : ownedBook(st, b.id) ? '<span class="pill pill--accent">' + ic('check', 'ic--xs') + ' 구매함</span>' : '<b>' + won(b.price) + '</b>' + (b.listPrice > b.price ? '<s>' + won(b.listPrice) + '</s>' : '')) + '</div></div>' + ic('chevR', 'ic--s') + '</div>').join('');
+    const cards = books.map(b => '<div class="book" data-go="bookdetail" data-book="' + b.id + '" role="button" tabindex="0">' + bookCover(b, 'cover--sm') + '<div class="row-main"><div class="row-title">' + b.title + '</div><div class="row-sub">' + b.author + ' · ' + b.format.split(' · ')[0] + (b.pages ? ' · ' + b.pages + '쪽' : '') + '</div><div class="book-price">' + (b.status === 'soon' ? '<span class="pill pill--muted">입고 예정</span>' : ownedBook(st, b.id) ? '<span class="pill pill--accent">' + ic('check', 'ic--xs') + ' 구매함</span>' : '<b>미리보기 무료</b>') + '</div></div>' + ic('chevR', 'ic--s') + '</div>').join('');
     return '<div class="screen">' + appbar({ back: true, title: '책방', eyebrow: '전자책 스토어', right: '<button class="iconbtn" data-go="library" aria-label="내 서재">' + ic('book') + '</button>' }) +
       '<main class="content" style="gap:12px">' +
-      '<div class="card card--cosmos card--tap" style="flex-direction:row;gap:14px;align-items:center" data-go="bookdetail" data-book="' + main.id + '">' + bookCover(main, 'cover--md') + '<div class="row-main" style="gap:6px"><span class="label" style="color:var(--cosmos-muted)">신간 전자책</span><div class="h3" style="color:#fff">' + main.title + '</div><p class="cap" style="color:var(--cosmos-muted)">' + main.sub + '</p><span class="pill pill--cosmos" style="align-self:flex-start">' + (ownedBook(st, main.id) ? '구매함 · 내 서재' : won(main.price) + ' · 전자책') + '</span></div></div>' +
+      '<div class="card card--cosmos card--tap" style="flex-direction:row;gap:14px;align-items:center" data-go="bookdetail" data-book="' + main.id + '">' + bookCover(main, 'cover--md') + '<div class="row-main" style="gap:6px"><span class="label" style="color:var(--cosmos-muted)">신간 전자책</span><div class="h3" style="color:#fff">' + main.title + '</div><p class="cap" style="color:var(--cosmos-muted)">' + main.sub + '</p><span class="pill pill--cosmos" style="align-self:flex-start">' + (ownedBook(st, main.id) ? '구매함 · 내 서재' : '미리보기 무료 · 전자책') + '</span></div></div>' +
       '<div class="genie-row">' + genie('idle') + '<div class="bubble bubble--left">읽고 싶은 책을 골라요. 결제하면 <b>내 서재</b>에서 바로 읽을 수 있어요.</div></div>' +
       '<div class="section-head"><h3 class="h3">전체 도서</h3><span class="cap">' + books.length + '권</span></div><div class="list list--card">' + cards + '</div>' +
       '<p class="cap">알지톡 출판사의 전자책이에요. 결제는 토스페이먼츠, 구매한 책은 앱·웹 서재에서 기기 3대까지 읽을 수 있어요.</p>' +
@@ -1060,10 +1071,10 @@ window.AT = (function () {
   S.bookdetail = function (st) {
     const b = catalog(st).find(x => x.id === st.bookId) || catalog(st)[0], owned = ownedBook(st, b.id), A = window.AT_ASSETS || {};
     const toc = (b.toc || []).map((t, i) => '<div class="row" style="padding:9px 0"><span class="cap" style="width:20px;flex:none;font-weight:600;color:var(--accent)">' + (i + 1) + '</span><div class="row-main"><div class="row-title" style="font-size:14px">' + t + '</div></div>' + (owned ? '' : i < b.preview ? '<span class="pill pill--green" style="height:22px;font-size:11px">미리보기</span>' : '<span style="color:var(--ink-3)">' + ic('lock', 'ic--xs') + '</span>') + '</div>').join('');
-    const cta = owned ? '<button class="btn btn--primary" data-go="reader" data-book="' + b.id + '">' + ic('book', 'ic--s') + ' 내 서재에서 읽기</button>' : b.status === 'soon' ? ((st.restock || {})[b.id] ? '<button class="btn btn--secondary" data-act="restock" data-book="' + b.id + '" aria-pressed="true">' + ic('check', 'ic--s') + ' 입고 알림 켜짐</button>' : '<button class="btn btn--outline" data-act="restock" data-book="' + b.id + '" aria-pressed="false">' + ic('bell', 'ic--s') + ' 입고되면 알려주기</button>') : '<button class="btn btn--primary" data-act="buy-book" data-book="' + b.id + '">' + ic('card', 'ic--s') + ' 전자책 ' + won(b.price) + ' 결제</button>';
+    const cta = owned ? '<button class="btn btn--primary" data-go="reader" data-book="' + b.id + '">' + ic('book', 'ic--s') + ' 내 서재에서 읽기</button>' : b.status === 'soon' ? ((st.restock || {})[b.id] ? '<button class="btn btn--secondary" data-act="restock" data-book="' + b.id + '" aria-pressed="true">' + ic('check', 'ic--s') + ' 입고 알림 켜짐</button>' : '<button class="btn btn--outline" data-act="restock" data-book="' + b.id + '" aria-pressed="false">' + ic('bell', 'ic--s') + ' 입고되면 알려주기</button>') : '<button class="btn btn--primary" data-act="buy-book" data-book="' + b.id + '">' + ic('book', 'ic--s') + ' 결제 준비 중 · 미리보기 읽기</button>';
     return '<div class="screen">' + appbar({ back: true, title: '도서', right: closeBtn }) +
       '<main class="content" style="gap:12px">' +
-      '<div style="display:flex;gap:14px;align-items:flex-start">' + bookCover(b, 'cover--lg') + '<div class="row-main" style="gap:6px"><h1 class="h2">' + b.title + '</h1><p class="cap">' + b.sub + '</p><div class="chips" style="gap:6px">' + bookStatus(b) + '<span class="pill pill--outline">' + b.format + '</span>' + (b.pages ? '<span class="pill pill--outline">' + b.pages + '쪽</span>' : '') + '</div>' + (b.status === 'sale' ? '<div class="book-price" style="margin-top:4px"><b style="font-size:20px">' + won(b.price) + '</b>' + (b.listPrice > b.price ? '<s>' + won(b.listPrice) + '</s><span class="pill pill--red" style="height:20px;font-size:11px;padding:0 6px">' + Math.round((1 - b.price / b.listPrice) * 100) + '%</span>' : '') + '</div>' : '') + '</div></div>' +
+      '<div style="display:flex;gap:14px;align-items:flex-start">' + bookCover(b, 'cover--lg') + '<div class="row-main" style="gap:6px"><h1 class="h2">' + b.title + '</h1><p class="cap">' + b.sub + '</p><div class="chips" style="gap:6px">' + bookStatus(b) + '<span class="pill pill--outline">' + b.format + '</span>' + (b.pages ? '<span class="pill pill--outline">' + b.pages + '쪽</span>' : '') + '</div>' + '<div class="book-price" style="margin-top:4px"><b style="font-size:20px">미리보기 무료</b><span class="cap"> 결제 준비 중</span></div>' + '</div></div>' +
       (b.note ? '<div class="card card--gold" style="flex-direction:row;gap:10px;align-items:flex-start"><span class="row-ic" style="background:#fff;color:var(--gold-ink)">' + ic('lock') + '</span><p class="cap" style="color:var(--gold-ink)">' + b.note + '</p></div>' : '') +
       '<div class="card" style="flex-direction:row;gap:12px;align-items:center">' + (A.author ? '<img src="' + A.author + '" alt="저자 사진" style="width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none">' : '<span class="row-ic" style="border-radius:50%">' + ic('user') + '</span>') + '<div class="row-main"><div class="row-title">' + b.author + '</div><div class="row-sub">인생상담가 · 작명가 · (주)알라딘톡 창업가 · 알지톡 출판사</div></div></div>' +
       '<p class="body" style="color:var(--ink-2)">' + (b.desc || '') + '</p>' +
@@ -1091,7 +1102,7 @@ window.AT = (function () {
     const b = catalog(st).find(x => x.id === st.bookId) || catalog(st)[0], ch = +(st.chapter || 0), owned = ownedBook(st, b.id);
     const chips = (b.toc || []).map((t, i) => '<button class="chip' + (ch === i ? ' is-on' : '') + '" data-set="chapter" data-val="' + i + '">' + (i + 1) + '. ' + (t.length > 12 ? t.slice(0, 12) + '…' : t) + (!owned && i >= b.preview ? ' ' + ic('lock', 'ic--xs') : '') + '</button>').join('');
     const locked = !owned && ch >= b.preview, ex = EXCERPT[b.id + ':' + ch];
-    const body = locked ? '<div class="card card--soft" style="align-items:center;text-align:center;gap:8px;padding:24px 16px">' + ic('lock') + '<div class="h3">여기부터는 구매 후 읽을 수 있어요</div><p class="cap">미리보기는 ' + b.preview + '장까지</p><button class="btn btn--sm btn--primary" data-act="buy-book" data-book="' + b.id + '">전자책 ' + won(b.price) + ' 결제</button></div>'
+    const body = locked ? '<div class="card card--soft" style="align-items:center;text-align:center;gap:8px;padding:24px 16px">' + ic('lock') + '<div class="h3">여기부터는 결제 기능이 열리면 읽을 수 있어요</div><p class="cap">미리보기는 ' + b.preview + '장까지</p><button class="btn btn--sm btn--primary" data-act="buy-book" data-book="' + b.id + '">결제 준비 중</button></div>'
       : (ex ? ex.map(p => '<p class="read-p">' + p + '</p>').join('') : '<p class="read-p" style="color:var(--ink-3)">본문은 전자책 파일(EPUB)에서 렌더링돼요. 프로토타입에는 1장과 8장만 샘플로 들어 있어요.</p>');
     return '<div class="screen">' + appbar({ back: true, title: b.title, eyebrow: (b.toc || [])[ch] || '', right: '<button class="iconbtn" aria-label="글자 크기 · ' + ['보통', '크게', '아주 크게'][st.readerSize || 0] + '" data-act="font-size">Aa</button>' }) +
       '<main class="content" style="gap:12px"><div class="chips chips--scroll">' + chips + '</div>' +
@@ -1100,63 +1111,30 @@ window.AT = (function () {
       '<div class="section-head"><button class="btn btn--sm btn--outline" data-set="chapter" data-val="' + Math.max(0, ch - 1) + '"' + (ch === 0 ? ' disabled' : '') + '>' + ic('chevL', 'ic--s') + ' 이전</button><span class="cap">' + (ch + 1) + ' / ' + (b.toc || []).length + '</span><button class="btn btn--sm btn--outline" data-set="chapter" data-val="' + Math.min((b.toc || []).length - 1, ch + 1) + '">다음 ' + ic('chevR', 'ic--s') + '</button></div></main></div>';
   };
 
-  /* ---- 토스페이먼츠 결제위젯 UI 목업 — 실제 앱은 widgets.renderPaymentMethods()/renderAgreement()가 이 자리를 그린다 ---- */
-  const TOSS_METHODS = [['card', '신용 · 체크카드'], ['tosspay', '토스페이'], ['naverpay', '네이버페이'], ['kakaopay', '카카오페이'], ['transfer', '계좌이체'], ['phone', '휴대폰']];
-  const CARD_COS = [['kb', 'KB국민'], ['shinhan', '신한'], ['samsung', '삼성'], ['hyundai', '현대'], ['lotte', '롯데'], ['woori', '우리'], ['hana', '하나'], ['nh', 'NH농협']];
-  function cartInfo(st) {
-    const c = st.cart || { type: 'book', id: 'b1' };
-    if (X.cart[c.type]) return X.cart[c.type](st, c);       // 기능 모듈이 넣은 상품 (부적 묶음 등)
-    if (c.type === 'book') { const b = catalog(st).find(x => x.id === c.id) || BOOKS[0]; return { kind: 'once', name: b.title + ' (전자책)', sub: b.author + ' · ' + b.format, amount: b.price, icon: 'book', book: b, go: 'library' }; }
-    if (c.type === 'single') { const p = PRODUCTS.single; return { kind: 'once', name: p.name, sub: p.desc, amount: p.price, icon: 'gift', go: 'record' }; }
-    const p = PRODUCTS[c.plan || st.plan || 'year']; return { kind: 'sub', name: p.name, sub: '7일 무료 체험 후 ' + p.cycle + ' ' + won(p.price), amount: p.price, icon: 'sparkle', plan: p, go: 'home' };
-  }
-  function tossWidget(st, agreeLabel) {
-    const m = st.pay.method;
-    return '<div class="toss" role="group" aria-label="토스페이먼츠 결제위젯">' +
-      '<div class="toss-head"><span class="toss-logo">toss <b>payments</b></span><span class="cap">결제위젯 · UI 목업</span></div>' +
-      '<div class="toss-sec"><div class="toss-title">결제수단</div><div class="toss-grid">' + TOSS_METHODS.map(x => '<button class="toss-m' + (m === x[0] ? ' is-on' : '') + '" data-set="pay.method" data-val="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
-      (m === 'card' ? '<div class="toss-cards">' + CARD_COS.map(c => '<button class="toss-c' + (st.pay.cardCo === c[0] ? ' is-on' : '') + '" data-set="pay.cardCo" data-val="' + c[0] + '">' + c[1] + '</button>').join('') + '</div><div class="toss-row"><span>할부</span><span>일시불 ▾</span></div>' : '<div class="toss-row"><span>' + (m === 'tosspay' ? '토스 앱으로 이동해 결제' : m === 'transfer' ? '실시간 계좌이체 · 은행 선택' : m === 'phone' ? '통신사 소액결제' : '간편결제 앱에서 인증') + '</span></div>') + '</div>' +
-      '<div class="toss-sec"><label class="toss-agree"><input type="checkbox"' + (st.pay.agree ? ' checked' : '') + ' data-set="pay.agree"><span>' + (agreeLabel || '[필수] 결제 서비스 이용 약관, 개인정보 처리 동의') + '</span></label></div></div>';
-  }
+  /* 결제 — 연동 전 준비 중 안내 */
 
-  /* 32 결제 — 일시불 (도서 · 단품). 토스 결제위젯 → requestPayment → 서버 confirm */
+  
   S.checkout = function (st) {
-    const ci = cartInfo(st);
-    return '<div class="screen">' + appbar({ back: true, title: '결제', eyebrow: '토스페이먼츠 · 일시불', right: closeBtn }) +
-      '<main class="content" style="gap:12px">' +
-      '<div class="card"><div class="card-head"><span class="row-ic">' + ic(ci.icon) + '</span><div class="row-main"><div class="row-title">' + ci.name + '</div><div class="row-sub">' + ci.sub + '</div></div><span class="row-val" style="font-weight:700;color:var(--ink);font-size:15px">' + won(ci.amount) + '</span></div></div>' +
-      tossWidget(st) +
-      '<div class="card card--soft" style="gap:6px"><div class="section-head"><span class="cap">상품 금액</span><span class="cap">' + won(ci.amount) + '</span></div><div class="section-head"><span class="cap">부가세</span><span class="cap">포함</span></div><div class="section-head" style="border-top:1px solid var(--line);padding-top:8px"><b>총 결제 금액</b><b style="color:var(--accent);font-size:17px">' + won(ci.amount) + '</b></div></div>' +
-      '<p class="cap">결제는 토스페이먼츠가 처리하고 카드 정보는 알지톡 서버에 저장되지 않아요. ' + (ci.note || (ci.kind === 'once' && ci.book ? '전자책은 결제 즉시 내 서재에서 열리며, 열람 전에는 7일 안에 환불할 수 있어요.' : '단품 소원권은 구독 없이 평생 보관돼요.')) + '</p></main>' +
-      '<div class="cta"><button class="btn btn--toss" data-act="pay"' + (st.pay.agree ? '' : ' disabled') + '>' + won(ci.amount) + ' 결제하기</button></div></div>';
+    return '<div class="screen">' + appbar({ back: true, title: '결제', right: closeBtn }) +
+      '<main class="content content--center" style="gap:12px"><div class="genie-wrap genie-wrap--sm">' + genie('idle') + '</div>' +
+      '<h1 class="h1">준비 중입니다</h1><p class="lead">결제 기능은 준비 중입니다. 지금은 무료 기능만 쓸 수 있어요.</p></main>' +
+      '<div class="cta"><button class="btn btn--primary" data-act="back">돌아가기</button></div></div>';
   };
 
-  /* 33 구독 자동결제 — 토스 빌링: requestBillingAuth(카드 등록) → 서버가 billingKey 발급 → 체험 종료일부터 매월 청구 */
+  
   S.billing = function (st) {
-    const p = PRODUCTS[(st.cart && st.cart.plan) || st.plan || 'year'], first = dotDay(7);   // 7일 무료 체험 뒤 첫 결제
-    return '<div class="screen">' + appbar({ back: true, title: '자동결제 카드 등록', eyebrow: '토스페이먼츠 빌링 · 구독', right: closeBtn }) +
-      '<main class="content" style="gap:12px">' +
-      '<div class="card card--cosmos"><div class="label" style="color:var(--cosmos-muted)">' + p.name + '</div><div class="section-head"><span class="num num--lg" style="color:#fff">' + won(p.price) + '<span style="font-size:14px;font-weight:500;color:var(--cosmos-muted)"> / ' + (p.id === 'year' ? '년' : '월') + '</span></span><span class="pill pill--cosmos">오늘 0원 · 7일 무료</span></div><p class="cap" style="color:var(--cosmos-muted)">첫 결제 ' + first + ' · 이후 ' + p.cycle + ' 같은 날 자동결제 · 언제든 해지</p></div>' +
-      '<div class="toss"><div class="toss-head"><span class="toss-logo">toss <b>payments</b></span><span class="cap">카드 등록 창 · UI 목업</span></div>' +
-      '<div class="toss-sec" style="gap:10px"><div class="toss-title">자동결제 카드</div><div class="field"><label for="cardNo">카드번호</label><input class="input" id="cardNo" inputmode="numeric" placeholder="0000 0000 0000 0000" value="5310 **** **** 1234"></div>' +
-      '<div class="btn-row"><div class="field" style="flex:1"><label for="cardExp">유효기간</label><input class="input" id="cardExp" placeholder="MM/YY" value="08/29"></div><div class="field" style="flex:1"><label for="cardBirth">생년월일 6자리</label><input class="input" id="cardBirth" inputmode="numeric" placeholder="YYMMDD" value="921120"></div></div>' +
-      '<div class="field"><label for="cardPw">비밀번호 앞 2자리</label><input class="input" id="cardPw" type="password" value="12" style="width:120px"></div></div>' +
-      '<div class="toss-sec"><label class="toss-agree"><input type="checkbox"' + (st.pay.agree ? ' checked' : '') + ' data-set="pay.agree"><span>[필수] 자동결제(정기과금) 약관 · 개인정보 처리 동의</span></label></div></div>' +
-      '<div class="list list--card">' + row('shield', '카드 정보는 토스에만 저장', '알지톡은 빌링키만 보관해요', '') + row('bell', '체험 종료 1일 전 알림', dotDay(6) + ' · 그때 해지하면 0원', '') + row('refresh', '해지 즉시 자동결제 중단', '설정 › 구독 관리', '') + '</div></main>' +
-      '<div class="cta"><button class="btn btn--toss" data-act="billing-auth"' + (st.pay.agree ? '' : ' disabled') + '>카드 등록하고 7일 무료 시작</button></div></div>';
+    return '<div class="screen">' + appbar({ back: true, title: '구독', right: closeBtn }) +
+      '<main class="content content--center" style="gap:12px"><div class="genie-wrap genie-wrap--sm">' + genie('idle') + '</div>' +
+      '<h1 class="h1">준비 중입니다</h1><p class="lead">구독·카드 등록 기능은 준비 중입니다.</p></main>' +
+      '<div class="cta"><button class="btn btn--primary" data-act="back">돌아가기</button></div></div>';
   };
 
-  /* 34 결제 완료 · 영수증 */
+  /* 결제 내역 — 연동 전 준비 중 안내 */
   S.paydone = function (st) {
-    const o = (st.orders && st.orders[0]) || { id: 'AT-20261015-0412', name: '주인님 소원을 녹음하세요 (전자책)', amount: 9800, method: '신용카드 · KB국민 5310****1234', at: '2026.10.15 14:02', kind: 'once', next: '', go: 'library' };
-    const rows = [['상품', o.name], ['결제 금액', o.kind === 'sub' ? '0원 (체험) · 이후 ' + won(o.amount) : won(o.amount)], ['결제수단', o.method], ['승인 시각', o.at], ['주문번호', o.id]].concat(o.next ? [['다음 결제일', o.next]] : []);
-    return '<div class="screen">' + appbar({ title: o.kind === 'sub' ? '구독 시작' : '결제 완료', right: closeBtn }) +
-      '<main class="content content--center" style="gap:12px">' +
-      '<div class="genie-wrap genie-wrap--sm"><div class="bubble">' + (o.kind === 'sub' ? '7일 동안은 0원이에요. 슬롯 무제한, 광고 없음!' : '결제됐어요, 주인님. ' + (o.msg ? escHtml(o.msg) : o.go === 'library' ? '바로 읽어볼까요?' : '슬롯이 20개 늘었어요.')) + '</div>' + genie('cheer') + '</div>' +
-      '<h1 class="h1">' + (o.kind === 'sub' ? '프리미엄이 시작됐어요' : '결제가 완료됐어요') + '</h1>' +
-      '<div class="card receipt" style="width:100%;text-align:left">' + rows.map(r => '<div class="rc"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') + '<div class="section-head" style="margin-top:4px"><span class="cap">토스페이먼츠 매출전표</span>' + (o.receiptUrl ? '<button class="link" data-act="open-url" data-url="' + attr(o.receiptUrl) + '">영수증 보기 ' + ic('chevR', 'ic--xs') + '</button>' : '<span class="cap">결제 연동 후 열려요</span>') + '</div></div>' +
-      '<p class="cap">영수증은 이메일로도 보내드려요. 환불·해지는 설정 › 결제 이력에서.</p></main>' +
-      '<div class="cta"><button class="btn btn--primary" data-go="' + (o.go === 'record' ? 'playsetup' : o.go) + '">' + (o.cta ? escHtml(o.cta) : o.go === 'library' ? ic('book', 'ic--s') + ' 내 서재에서 읽기' : o.go === 'home' ? '홈으로' : ic('mic', 'ic--s') + ' 소원 보내기') + '</button></div></div>';
+    return '<div class="screen">' + appbar({ back: true, title: '결제 내역', right: closeBtn }) +
+      '<main class="content content--center" style="gap:12px"><div class="genie-wrap genie-wrap--sm">' + genie('idle') + '</div>' +
+      '<h1 class="h1">준비 중입니다</h1><p class="lead">결제 기능은 준비 중입니다. 결제 내역이 없어요.</p></main>' +
+      '<div class="cta"><button class="btn btn--primary" data-act="back">돌아가기</button></div></div>';
   };
 
   /* 35 행운의 전화번호 — 생년월일 수리(8진법) → 목적별 괘 → 추천 번호. 계산은 책의 방법 그대로 */

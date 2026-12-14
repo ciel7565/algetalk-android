@@ -2,9 +2,13 @@ package com.museedle.algetalk;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
@@ -17,6 +21,7 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
@@ -44,6 +49,92 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private PermissionRequest pendingMic;
+    private AudioManager audioManager;
+    private Object focusRequest;                 // AudioFocusRequest (API 26+) — 이전 버전은 null
+
+    /* 오디오 포커스 — 유튜브·음악 앱이 소리를 내기 시작하면 우리 앱은 포커스를 잃고
+       재생을 스스로 멈춘다. 그래서 알지톡 녹음이 다른 앱 소리와 겹쳐 흐르지 않는다.
+       (앱이 소리를 낼 때 포커스를 요청하고, 잃으면 즉시 stopAll + 재생 정지) */
+    private final AudioManager.OnAudioFocusChangeListener focusListener =
+        new AudioManager.OnAudioFocusChangeListener() {
+            @Override public void onAudioFocusChange(int change) {
+                if (change == AudioManager.AUDIOFOCUS_LOSS
+                        || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
+                        || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
+                    stopPlaybackFromNative();
+                }
+            }
+        };
+
+    private void stopPlaybackFromNative() {
+        if (web == null) return;
+        web.post(new Runnable() {
+            @Override public void run() {
+                web.evaluateJavascript(
+                    "(function(){try{if(window.ATNativeAudioLost)ATNativeAudioLost();" +
+                    "if(window.ATEngine){ATEngine.stopAll&&ATEngine.stopAll();ATEngine.stopBgm&&ATEngine.stopBgm();}" +
+                    "if(window.ATApp&&ATApp.state){var s=ATApp.state();s.playing=false;ATApp.save&&ATApp.save();}" +
+                    "if(window.ATApp&&ATApp.refresh)ATApp.refresh();}catch(e){}})()", null);
+            }
+        });
+    }
+
+    /** 웹에서 부르는 네이티브 다리 — 오디오 포커스 + 기기 볼륨 읽기/감시. */
+    public class NativeBridge {
+        /* 기기 미디어 볼륨을 0~1 로 돌려준다. 웹은 이 값으로 앱 볼륨을 보정해서
+           폰 볼륨을 올리고 내려도 알지톡 소리 크기가 따라 변하지 않게 만든다. */
+        @JavascriptInterface
+        public float getDeviceVolume() {
+            if (audioManager == null) audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (audioManager == null) return 1f;
+            int cur = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC);
+            int max = Math.max(1, audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+            return Math.max(0f, Math.min(1f, (float) cur / (float) max));
+        }
+
+        @JavascriptInterface
+        public void requestAudioFocus() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() { grabFocus(); }
+            });
+        }
+        @JavascriptInterface
+        public void abandonAudioFocus() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() { dropFocus(); }
+            });
+        }
+    }
+
+    private void grabFocus() {
+        if (audioManager == null) audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (audioManager == null) return;
+        if (Build.VERSION.SDK_INT >= 26) {
+            if (focusRequest == null) {
+                AudioAttributes attrs = new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build();
+                focusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                        .setAudioAttributes(attrs)
+                        .setOnAudioFocusChangeListener(focusListener)
+                        .build();
+            }
+            audioManager.requestAudioFocus((AudioFocusRequest) focusRequest);
+        } else {
+            audioManager.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC,
+                    AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
+        }
+    }
+
+    private void dropFocus() {
+        if (audioManager == null) return;
+        if (Build.VERSION.SDK_INT >= 26) {
+            if (focusRequest != null) audioManager.abandonAudioFocusRequest((AudioFocusRequest) focusRequest);
+        } else {
+            audioManager.abandonAudioFocus(focusListener);
+        }
+    }
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -125,6 +216,7 @@ public class MainActivity extends Activity {
             }
         });
 
+        web.addJavascriptInterface(new NativeBridge(), "ATNativeAudio");
         setContentView(web);
         if (saved != null) web.restoreState(saved);
         else web.loadUrl(START);
@@ -143,12 +235,39 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        // 1) 웹이 화면 히스토리를 처리할 수 있으면 넘긴다. 2) 아니면 소리를 모두 끊고 앱을 닫는다.
+        //    (홈에서 뒤로가기 = 앱 종료. 백그라운드에 재생이 남지 않도록 먼저 멈춘다.)
         web.evaluateJavascript("(window.ATApp && ATApp.handleBack()) ? '1' : '0'", new ValueCallback<String>() {
             @Override
             public void onReceiveValue(String v) {
-                if (!"\"1\"".equals(v)) MainActivity.super.onBackPressed();
+                if ("\"1\"".equals(v)) return;
+                web.evaluateJavascript(
+                    "(function(){try{if(window.ATEngine){ATEngine.stopAll&&ATEngine.stopAll();ATEngine.stopBgm&&ATEngine.stopBgm();}" +
+                    "if(window.ATApp&&ATApp.pause)ATApp.pause();}catch(e){}return '1';})()", null);
+                moveTaskToBack(false);   // 홈 화면으로 내리고
+                finish();                // 액티비티 종료 → 재생 중단
             }
         });
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        // 앱이 화면에서 벗어나면 소리를 끊는다 — 백그라운드 재생 방지
+        dropFocus();
+        if (web != null) {
+            web.onPause();
+            web.pauseTimers();
+            web.evaluateJavascript(
+                "(function(){try{if(window.ATEngine){ATEngine.stopAll&&ATEngine.stopAll();ATEngine.stopBgm&&ATEngine.stopBgm();}" +
+                "if(window.ATApp&&ATApp.pause)ATApp.pause();}catch(e){}})()", null);
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) { web.onResume(); web.resumeTimers(); }
     }
 
     @Override
@@ -157,14 +276,10 @@ public class MainActivity extends Activity {
         web.saveState(out);
     }
 
-    @Override
-    protected void onResume() { super.onResume(); web.onResume(); }
-
-    @Override
-    protected void onPause() { web.onPause(); super.onPause(); }
 
     @Override
     protected void onDestroy() {
+        dropFocus();
         if (web != null) { web.stopLoading(); web.destroy(); }
         super.onDestroy();
     }

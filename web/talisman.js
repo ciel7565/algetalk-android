@@ -101,7 +101,7 @@
       (doneN ? '<div class="card card--gold"><div class="section-head"><h3 class="h3">회향한 묶음 ' + doneN + '개</h3>' + ic('sparkle') + '</div><p class="cap" style="color:var(--gold-ink)">부적을 모두 태워 올렸어요. 새 묶음으로 다시 시작할 수 있어요.</p></div>' : '') +
       '<button class="link" data-go="tallist" style="align-self:center">100일 차례 미리 보기 ' + ic('chevR', 'ic--xs') + '</button>' +
       '</main><div class="cta"><button class="btn btn--primary" data-go="talshop">' + ic('talis', 'ic--s') + ' 부적 묶음 고르기</button>' +
-      (canTrial ? '<button class="btn btn--gold" data-act="tal-trial">제1일 부적 무료로 올려 보기</button>' : '') + '</div>' + tabbar('tal') + '</div>';
+      (canTrial ? '<button class="btn btn--gold" data-act="tal-trial">제1일 부적 무료로 올려 보기</button>' : '') + '<button class="btn btn--ghost" data-act="tal-burn-preview">' + ic('flame', 'ic--s') + ' 부적 타는 효과 미리보기</button></div>' + tabbar('tal') + '</div>';
   }
 
   S.tal = function (st) {
@@ -200,18 +200,18 @@
       return '<div class="card tal-prod' + (best ? ' is-best' : '') + '">' + (best ? '<span class="ribbon">가장 많이 선택</span>' : '') +
         '<div class="section-head"><h3 class="h3">' + esc(p.name) + '</h3><span class="pill pill--muted">' + p.total + '일</span></div>' +
         '<p class="cap">' + esc(p.desc) + '</p>' +
-        '<div class="price"><b>' + won(p.price) + '</b><span class="cap">하루 ' + won(per) + ' · 한 번 결제</span></div>' +
-        (have ? '<div class="pill pill--gold" style="align-self:flex-start">' + ic('flame', 'ic--xs') + ' 진행 중 · 남은 ' + left(have) + '장</div><button class="btn btn--outline btn--sm" disabled style="width:100%">남은 부적을 모두 올리면 다시 살 수 있어요</button>'
+        '<div class="price"><b>결제 준비 중</b><span class="cap">지금은 무료 체험만 열려 있어요</span></div>' +
+        (have ? '<div class="pill pill--gold" style="align-self:flex-start">' + ic('flame', 'ic--xs') + ' 진행 중 · 남은 ' + left(have) + '장</div><button class="btn btn--outline btn--sm" disabled style="width:100%">남은 부적을 모두 올리면 다시 시작할 수 있어요</button>'
           : '<button class="btn ' + (best ? 'btn--primary' : 'btn--secondary') + ' btn--sm" style="width:100%" data-act="tal-buy" data-code="' + code + '">이 묶음으로 시작하기</button>') + '</div>';
     };
     const one = P.tal1 && P.tal1.active !== false ? '<div class="card tal-prod"><div class="section-head"><h3 class="h3">' + esc(P.tal1.name) + '</h3><span class="pill pill--muted">1일</span></div><p class="cap">' + esc(P.tal1.desc) + ' · 오늘 필요한 기도만 골라 올릴 수 있어요.</p>' +
-      '<div class="price"><b>' + won(P.tal1.price) + '</b><span class="cap">한 장</span></div><button class="btn btn--outline btn--sm" style="width:100%" data-go="tallist">차례에서 고르기</button></div>' : '';
+      '<div class="price"><b>결제 준비 중</b><span class="cap">한 장</span></div><button class="btn btn--outline btn--sm" style="width:100%" data-go="tallist">차례에서 고르기</button></div>' : '';
     const trial = CFG.trial && !t.trial ? '<div class="card card--gold"><div class="section-head"><h3 class="h3">제1일 부적 무료 체험</h3><span class="pill pill--gold">0원</span></div><p class="cap" style="color:var(--gold-ink)">28숙 각성부를 열어 기도하고 태워 올리는 과정을 먼저 해 볼 수 있어요. 기기마다 한 번.</p><button class="btn btn--dark btn--sm" style="width:100%" data-act="tal-trial">무료로 올려 보기</button></div>' : '';
     return '<div class="screen">' + appbar({ back: true, title: '부적 묶음', eyebrow: '지극정성 100일 기도부적' }) +
       '<main class="content" style="gap:14px">' +
-      dosa('묶음을 고르면 <b>하루에 한 장씩</b> 열리네. 남은 부적을 모두 태워 올려야 같은 묶음을 다시 살 수 있으니, 정성껏 이어 가게.') +
+      dosa('묶음을 고르면 <b>하루에 한 장씩</b> 열리네. 남은 부적을 모두 태워 올려야 같은 묶음을 다시 시작할 수 있으니, 정성껏 이어 가게.') +
       trial + prod('tal100', true) + prod('tal28') + prod('tal72') + one +
-      '<p class="cap">결제는 토스페이먼츠가 처리해요. 부적은 이 기기에 열리며, 기도 끝을 누른 부적은 되돌릴 수 없어요. 환불·문의는 설정 › 문의하기로 연락해 주세요.</p>' +
+      '<p class="cap">결제 기능은 준비 중이에요. 지금은 무료 체험 부적만 열 수 있고, 기도 끝을 누른 부적은 되돌릴 수 없어요.</p>' +
       '</main></div>';
   };
 
@@ -244,7 +244,7 @@
       '<div class="card"><h3 class="h3">효험</h3>' + bul(r.e) + '</div>' +
       '<p class="cap">부적 그림과 기도 문구는 부적을 연 날에 또렷이 볼 수 있어요.</p></main>' +
       '<div class="cta">' + (mine ? '<button class="btn btn--primary" data-go="talday">오늘의 부적 열기</button>'
-        : P.tal1 && P.tal1.active !== false ? '<button class="btn btn--primary" data-act="tal-buy1" data-d="' + d + '"' + (why ? ' disabled' : '') + '>이 부적 한 장 구매 · ' + won(P.tal1.price) + '</button>' + (why ? '<p class="cap" style="text-align:center">' + esc(why) + '</p>' : '') : '') +
+        : P.tal1 && P.tal1.active !== false ? '<button class="btn btn--primary" data-act="tal-buy1" data-d="' + d + '"' + (why ? ' disabled' : '') + '>이 부적 한 장 시작하기</button>' + (why ? '<p class="cap" style="text-align:center">' + esc(why) + '</p>' : '') : '') +
       '</div></div>';
   };
 
@@ -282,10 +282,7 @@
     return o;
   };
   function addPack(st, pack) { const t = T(st); t.packs.unshift(pack); t.sel = pack.id; return pack; }
-  X.pay.talisman = function (st, c, order) {
-    const code = String(order.ref).split(':')[0], p = P[code];
-    addPack(st, { id: order.id, code: code, from: code === 'tal1' ? +String(order.ref).split(':')[1] || 1 : p.from, total: p.total, used: 0, last: '', bought: today(), pray: null });
-  };
+  X.pay.talisman = function () { /* 결제 연동 전: 지급 없음 */ };
 
   /* ---------- 동작 ---------- */
   const tick = { iv: 0 };
@@ -323,12 +320,12 @@
     'tal-buy': el => {
       const st = A().state(), why = blocked(T(st), el.dataset.code, 0);
       if (why) { A().toast(why, 'info'); return; }
-      st.cart = { type: 'talisman', code: el.dataset.code }; A().go('checkout');
+      A().toast('결제 기능은 준비 중입니다 · 지금은 무료 기능만 쓸 수 있어요', 'info');
     },
     'tal-buy1': el => {
       const st = A().state(), d = +el.dataset.d || 1, why = blocked(T(st), 'tal1', d);
       if (why) { A().toast(why, 'info'); return; }
-      st.cart = { type: 'talisman', code: 'tal1', day: d }; A().go('checkout');
+      A().toast('결제 기능은 준비 중입니다 · 지금은 무료 기능만 쓸 수 있어요', 'info');
     },
     'tal-trial': () => {
       const st = A().state(), t = T(st);
@@ -345,6 +342,7 @@
       const d = dayOf(p), r = info(d);
       A().sheet('기도를 마치고 부적을 태울까요?', '제' + d + '일 부적 「' + esc(r.n) + '」이 불에 타 사라져요. 태운 부적은 다시 열 수 없고, 남은 부적은 ' + (left(p) - 1) + '장이 돼요.', '태워 올리기', () => burnNow(p.id), true);
     },
+    'tal-burn-preview': () => { burnOverlay({ day: 1, preview: true }, () => { A().render(); }); },
     'tal-share': () => {
       const st = A().state(), rec = T(st).last; if (!rec) return;
       const p = T(st).packs.find(x => x.id === rec.pack), txt = '지극정성 기도 제' + rec.day + '일, 「' + info(rec.day).n + '」을 태워 올렸어요.' + (p && p.total > 1 ? ' 남은 부적 ' + left(p) + '장.' : '');
@@ -381,14 +379,17 @@
   function burnOverlay(rec, done) {
     const phone = A().phone, r = info(rec.day), fast = !!window.AT_FAST_BURN;
     const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const W = 240, H = Math.round(W * hOf(rec.day) / D.w), FW = Math.round(W * 2.2), FH = Math.round(H * 1.7), X0 = Math.round(W * 0.6), Y0 = Math.round(H * 0.45);
+    const W = 260, H = Math.round(W * hOf(rec.day) / D.w), FW = Math.round(W * 2.4), FH = Math.round(H * 1.8), X0 = Math.round(W * 0.7), Y0 = Math.round(H * 0.5);
     const ov = document.createElement('div');
     ov.className = 'burn-ov ov-hold'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '부적을 태워 올리는 중');
-    ov.innerHTML = '<div class="burn-stage"><canvas class="paper" width="' + W + '" height="' + H + '"></canvas><canvas class="fx" width="' + FW + '" height="' + FH + '"></canvas></div>' +
-      '<div class="burn-msg" aria-live="polite"><div class="h2">제' + rec.day + '일 기도가 하늘에 올랐습니다</div><div class="cap">' + esc(r.n) + ' · 태운 부적은 다시 열리지 않습니다</div></div>' +
+    ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:radial-gradient(130% 85% at 50% 105%,#5A2408 0%,#2A0E12 42%,#07050F 78%);color:#F8EBD2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px 16px;text-align:center;overflow:hidden';
+    ov.innerHTML = '<div class="burn-glow"></div><div class="burn-rays"></div><div class="burn-phase" aria-live="polite" style="position:relative;z-index:2;font-size:24px;font-weight:900;color:#FFE1A8;min-height:32px;text-shadow:0 2px 14px rgba(0,0,0,.8)">🔥 불을 붙이고 있어요…</div><div class="burn-stage" style="position:relative;width:min(82vw,360px);max-height:62vh;flex:none"><canvas class="paper" width="' + W + '" height="' + H + '" style="display:block;width:100%;height:auto;max-height:62vh;object-fit:contain"></canvas><canvas class="fx" width="' + FW + '" height="' + FH + '" style="position:absolute;left:-70%;top:-50%;width:240%;height:180%;pointer-events:none"></canvas></div>' +
+      '<div style="position:relative;z-index:2;width:min(82vw,360px);height:12px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden"><i data-burn-bar style="display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#FF5A1F,#FFB02E,#FFE29A)"></i></div><div data-burn-pct style="position:relative;z-index:2;font-size:16px;font-weight:800;color:#FFD9A0">0%</div>' +
+      '<div class="burn-msg" aria-live="polite"><div class="h2">' + (rec.preview ? '당신의 정성이 하늘에 올라갔습니다' : '제' + rec.day + '일 기도가 하늘에 올랐습니다') + '</div><div class="cap">' + esc(r.n) + (rec.preview ? '' : ' · 태운 부적은 다시 열리지 않습니다') + '</div></div>' +
       '<button class="btn btn--gold" data-burn-ok>확인</button>';
-    phone.appendChild(ov);
+    document.body.appendChild(ov);
     const msg = ov.querySelector('.burn-msg'), okBtn = ov.querySelector('[data-burn-ok]');
+    const phaseEl = ov.querySelector('.burn-phase'), raysEl = ov.querySelector('.burn-rays'), stageEl = ov.querySelector('.burn-stage');
     let closed = false, raf = 0;
     const close = () => { if (closed) return; closed = true; if (raf) cancelAnimationFrame(raf); ov.remove(); done(); };
     okBtn.addEventListener('click', close);
@@ -397,21 +398,23 @@
     const pc = ov.querySelector('canvas.paper'), ctx = pc.getContext && pc.getContext('2d', { willReadFrequently: true });
     const fc = ov.querySelector('canvas.fx'), fx = fc.getContext && fc.getContext('2d');
     const img = new Image();
+    let begun = false;
     const begin = ok => {
-      if (closed) return;
+      if (closed || begun) return; begun = true;
       if (!ctx || !fx) { finish(); return; }
       if (ok) ctx.drawImage(img, 0, 0, W, H);
       else { ctx.fillStyle = '#F5D352'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#D4322A'; ctx.font = '700 22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('제' + rec.day + '일', W / 2, H / 2); }
       let frame0;
       try { frame0 = ctx.getImageData(0, 0, W, H); } catch (e) { frame0 = null; }
-      if (calm || !frame0) {                                    // 움직임 줄이기 설정 · 픽셀을 읽을 수 없는 환경: 서서히 사라지게만
-        pc.style.transition = 'opacity 1.4s ease, filter 1.4s ease'; pc.style.filter = 'grayscale(1) brightness(.4)'; pc.style.opacity = '0';
-        setTimeout(finish, fast ? 60 : 1500); return;
+      if (!frame0) {                                            // 픽셀을 읽을 수 없는 환경에서도 불꽃 오버레이는 보이게
+        pc.style.transition = 'opacity 3s ease, filter 3s ease'; pc.style.filter = 'sepia(1) brightness(.55)'; pc.style.opacity = '0.15';
+        setTimeout(finish, fast ? 60 : 3400); return;
       }
-      run(frame0);
+      run(frame0);   // 움직임 줄이기(calm)여도 연소 진행은 그대로 보인다 — 파티클만 줄인다
     };
     img.onload = () => begin(true); img.onerror = () => begin(false);
     img.src = IMG + pad3(rec.day) + '.webp';
+    setTimeout(() => begin(!!(img.complete && img.naturalWidth)), 900);   // 이미지 로드가 늦어도 효과는 시작한다
 
     function run(frame0) {
       const N = W * H, src = frame0.data, out = ctx.createImageData(W, H), o = out.data;
@@ -419,11 +422,14 @@
       const map = new Float32Array(N), gw = 9, gh = 17, g1 = new Float32Array(gw * gh), g2 = new Float32Array(gw * gh);
       for (let i = 0; i < gw * gh; i++) { g1[i] = Math.random(); g2[i] = Math.random(); }
       const lerp = (g, u, v) => { const x = u * (gw - 1), y = v * (gh - 1), xi = Math.min(gw - 2, x | 0), yi = Math.min(gh - 2, y | 0), fxx = x - xi, fy = y - yi, a = g[yi * gw + xi], b = g[yi * gw + xi + 1], c = g[(yi + 1) * gw + xi], d = g[(yi + 1) * gw + xi + 1]; return (a + (b - a) * fxx) * (1 - fy) + (c + (d - c) * fxx) * fy; };
-      const side = 0.3 + Math.random() * 0.4;                   // 불이 붙는 자리 (아래쪽 어딘가)
+      const ignite = [0.18 + Math.random() * 0.2, 0.45 + Math.random() * 0.2, 0.72 + Math.random() * 0.2];   // 불이 붙는 자리 세 곳
       let mn = 9, mx = -9;
       for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
         const u = x / (W - 1), v = y / (H - 1);
-        const m = (1 - v) * 0.74 + Math.abs(u - side) * 0.22 + lerp(g1, u, v) * 0.2 + lerp(g2, (u * 3.1) % 1, (v * 3.7) % 1) * 0.07;
+        const near = Math.min(Math.abs(u - ignite[0]), Math.abs(u - ignite[1]), Math.abs(u - ignite[2]));
+        /* 하나의 불꽃 경계선이 아치 모양으로 종이를 가로지른다 — 가운데가 먼저 타고, 경계는 잡음으로 일렁인다 */
+        const arc = Math.sin(u * Math.PI) * 0.13;
+        const m = (1 - v) * 0.86 - arc + near * 0.1 + lerp(g1, u, v) * 0.11 + lerp(g2, (u * 3.1) % 1, (v * 3.7) % 1) * 0.045;
         map[i] = m; if (m < mn) mn = m; if (m > mx) mx = m;
       }
       const BINS = 160, bins = Array.from({ length: BINS }, () => []);
@@ -433,8 +439,11 @@
       const sFlame = glow([[0, 'rgba(255,244,190,.95)'], [0.25, 'rgba(255,190,70,.8)'], [0.6, 'rgba(240,90,30,.38)'], [1, 'rgba(200,40,10,0)']]);
       const sRed = glow([[0, 'rgba(255,150,60,.7)'], [0.5, 'rgba(210,50,20,.35)'], [1, 'rgba(120,20,10,0)']]);
       const sSmoke = glow([[0, 'rgba(120,112,108,.5)'], [0.6, 'rgba(90,84,82,.22)'], [1, 'rgba(60,56,56,0)']]);
+      const sCore = glow([[0, 'rgba(255,255,240,1)'], [0.3, 'rgba(255,230,150,.95)'], [0.65, 'rgba(255,170,60,.45)'], [1, 'rgba(255,120,30,0)']]);
+      const sOuter = glow([[0, 'rgba(255,110,40,.55)'], [0.45, 'rgba(220,55,15,.34)'], [0.8, 'rgba(140,25,8,.14)'], [1, 'rgba(90,10,5,0)']]);
+      const glowEl = ov.querySelector('.burn-glow');
       const flames = [], embers = [], smokes = [], ashes = [];
-      const PRE = 0.07, EDGE = 0.032, CHAR = 0.11, DUR = fast ? 420 : 4300, TAIL = fast ? 120 : 1500, SPAN = 1 + CHAR + 0.02;
+      const PRE = 0.09, EDGE = 0.075, CHAR = 0.11, DUR = fast ? 420 : 9000, TAIL = fast ? 120 : 2600, SPAN = 1 + CHAR + 0.02;
       let t0 = 0, last = 0, shown = false;
 
       function paint(T) {
@@ -442,9 +451,21 @@
           const dl = T - map[i];
           if (dl <= -PRE) { o[j] = src[j]; o[j + 1] = src[j + 1]; o[j + 2] = src[j + 2]; o[j + 3] = 255; }
           else if (dl < 0) { const k = 1 + dl / PRE, m = 1 - 0.66 * k; o[j] = src[j] * m; o[j + 1] = src[j + 1] * m * (1 - 0.3 * k); o[j + 2] = src[j + 2] * m * (1 - 0.45 * k); o[j + 3] = 255; }
-          else if (dl < EDGE) { const k = dl / EDGE; o[j] = 255; o[j + 1] = 238 - 150 * k; o[j + 2] = 150 - 135 * k; o[j + 3] = 255; }
-          else if (dl < CHAR) { const k = (dl - EDGE) / (CHAR - EDGE); o[j] = 46 * (1 - k) + 8; o[j + 1] = 16 * (1 - k) + 5; o[j + 2] = 6; o[j + 3] = 225 * (1 - k * k); }
-          else o[j + 3] = 0;
+          else if (dl < EDGE) { const k = dl / EDGE; o[j] = 255; o[j + 1] = 250 - 162 * k; o[j + 2] = 205 - 190 * k; o[j + 3] = 255; }
+          else {
+            /* 경계 아래는 검게 그을린 재 영역으로 오래 남는다 — 식으면서 붉은 기가 빠지고,
+               오래된 아래쪽부터 부스러져 사라진다. 원본 명암을 남겨 재 질감을 만든다. */
+            const cool = Math.min(1, (dl - EDGE) / 0.09);
+            const lum = (src[j] * 0.3 + src[j + 1] * 0.59 + src[j + 2] * 0.11) / 255;
+            const tex = 0.55 + lum * 0.7 + ((map[i] * 7919) % 1) * 0.35;
+            o[j] = (120 * (1 - cool) + 26 * tex) | 0;
+            o[j + 1] = (34 * (1 - cool) + 21 * tex) | 0;
+            o[j + 2] = (8 * (1 - cool) + 18 * tex) | 0;
+            let a = 255;
+            if (dl > 0.5) a *= Math.max(0, 1 - (dl - 0.5) / 0.42);
+            if (T > 0.94) a *= Math.max(0, 1 - (T - 0.94) / 0.18);
+            o[j + 3] = a;
+          }
         }
         ctx.putImageData(out, 0, 0);
       }
@@ -452,10 +473,14 @@
         const b = bins[Math.min(BINS - 1, Math.max(0, (T * BINS) | 0))];
         if (!b || !b.length || T >= 1) return;
         const pick = () => { const i = b[(Math.random() * b.length) | 0]; return [X0 + (i % W), Y0 + ((i / W) | 0)]; };
-        for (let n = Math.round(13 * k); n > 0; n--) { const q = pick(); flames.push({ x: q[0], y: q[1], vx: (Math.random() - 0.5) * 0.5, vy: -(1 + Math.random() * 2), a: 0, m: 280 + Math.random() * 380, s: 6 + Math.random() * 10 }); }
-        if (Math.random() < 0.8 * k) { const q = pick(); embers.push({ x: q[0], y: q[1], vx: (Math.random() - 0.5) * 1.6, vy: -(1.2 + Math.random() * 2.2), a: 0, m: 900 + Math.random() * 900, s: 1.2 + Math.random() * 1.8, w: Math.random() * 6.28 }); }
-        if (Math.random() < 0.3 * k) { const q = pick(); smokes.push({ x: q[0], y: q[1] - 8, vx: (Math.random() - 0.5) * 0.3, vy: -(0.5 + Math.random() * 0.6), a: 0, m: 1500 + Math.random() * 900, s: 14 + Math.random() * 10 }); }
-        if (Math.random() < 0.22 * k) { const q = pick(); ashes.push({ x: q[0], y: q[1], vx: (Math.random() - 0.5) * 0.8, vy: 0.3 + Math.random() * 0.8, a: 0, m: 1300 + Math.random() * 900, s: 1.5 + Math.random() * 2.5, w: Math.random() * 6.28 }); }
+        for (let n = Math.round((calm ? 22 : 58) * k); n > 0; n--) { const q = pick(), layer = Math.random() < 0.34 ? 0 : Math.random() < 0.62 ? 1 : 2; flames.push({ x: q[0], y: q[1], vx: (Math.random() - 0.5) * 0.6, vy: -(1.3 + Math.random() * 3.0), a: 0, m: 340 + Math.random() * 560, s: 8 + Math.random() * 17, layer: layer }); }
+        for (let n = Math.round((calm ? 2.4 : 6.5) * k); n > 0; n--) { const q = pick(); embers.push({ x: q[0], y: q[1], px: q[0], py: q[1], vx: (Math.random() - 0.5) * 1.9, vy: -(1.3 + Math.random() * 2.6), a: 0, m: 1000 + Math.random() * 1100, s: 1.2 + Math.random() * 2.0, w: Math.random() * 6.28 }); }
+        if (Math.random() < 0.92 * k) { const q = pick(); smokes.push({ x: q[0], y: q[1] - 10, vx: (Math.random() - 0.5) * 0.35, vy: -(0.55 + Math.random() * 0.7), a: 0, m: 1700 + Math.random() * 1100, s: 17 + Math.random() * 14 }); }
+        if (Math.random() < 0.9 * k) { const q = pick(); ashes.push({ x: q[0], y: q[1], vx: (Math.random() - 0.5) * 0.9, vy: 0.3 + Math.random() * 0.9, a: 0, m: 1400 + Math.random() * 1000, s: 1.5 + Math.random() * 2.8, w: Math.random() * 6.28 }); }
+        if (flames.length > 950) flames.splice(0, flames.length - 950);
+        if (embers.length > 560) embers.splice(0, embers.length - 560);
+        if (smokes.length > 130) smokes.splice(0, smokes.length - 130);
+        if (ashes.length > 220) ashes.splice(0, ashes.length - 220);
       }
       function step(list, dt, k, fn) {
         for (let i = list.length - 1; i >= 0; i--) {
@@ -464,23 +489,75 @@
           p.x += p.vx * k; p.y += p.vy * k; fn(p, p.a / p.m);
         }
       }
+      /* 타닥거리는 불 소리 (합성 노이즈) — 실패하면 조용히 */
+      let crackle = null;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC && !fast) {
+          const ac = new AC(), len = ac.sampleRate * 2, buf = ac.createBuffer(1, len, ac.sampleRate), ch = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * (Math.random() < 0.012 ? 1 : 0.12);
+          const srcN = ac.createBufferSource(); srcN.buffer = buf; srcN.loop = true;
+          const flt = ac.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = 1250;
+          const gn = ac.createGain(); gn.gain.value = 0.0;
+          gn.gain.linearRampToValueAtTime(0.075, ac.currentTime + 0.8);
+          srcN.connect(flt); flt.connect(gn); gn.connect(ac.destination); srcN.start();
+          crackle = { ac: ac, gn: gn };
+        }
+      } catch (e) { crackle = null; }
+      let phase = -1, burst = false;
       function loop(now) {
         if (closed) return;
         if (!ov.isConnected) { close(); return; }               // 화면이 통째로 다시 그려졌다 — 기록은 이미 남았으니 다음으로
         if (!t0) { t0 = now; last = now; }
         const el = now - t0, dt = Math.min(50, now - last), k = dt / 16.67; last = now;
         const lin = Math.min(1, el / DUR), T = (lin * lin * (3 - 2 * lin) * 0.35 + lin * 0.65) * SPAN;
+        const bar = ov.querySelector('[data-burn-bar]'), pct = ov.querySelector('[data-burn-pct]');
+        if (bar) bar.style.width = Math.round(lin * 100) + '%';
+        if (pct) pct.textContent = Math.round(lin * 100) + '% 타올랐어요';
         paint(T); spawn(T, k);
+        if (stageEl && !fast) { const wob = Math.sin(now / 90) * (0.25 + lin * 0.75); stageEl.style.transform = 'skewX(' + (wob * 0.55).toFixed(3) + 'deg) rotate(' + (wob * 0.22).toFixed(3) + 'deg) translateY(' + (-Math.abs(wob)).toFixed(2) + 'px)'; }
+        if (glowEl) glowEl.style.filter = 'brightness(' + (1 + lin * 1.15).toFixed(2) + ') saturate(' + (1 + lin * 0.5).toFixed(2) + ')';
         fx.clearRect(0, 0, FW, FH);
         fx.globalCompositeOperation = 'source-over';
         step(smokes, dt, k, (p, q) => { const s = p.s * (1 + q * 2.4); fx.globalAlpha = 0.5 * Math.sin(Math.PI * q); fx.drawImage(sSmoke, p.x - s, p.y - s, s * 2, s * 2); });
         step(ashes, dt, k, (p, q) => { p.vx += Math.sin(p.w + q * 9) * 0.03 * k; fx.globalAlpha = 0.8 * (1 - q); fx.fillStyle = '#1d1a18'; fx.fillRect(p.x, p.y, p.s, p.s * 0.6); });
         fx.globalCompositeOperation = 'lighter';
-        step(flames, dt, k, (p, q) => { p.vx += (Math.random() - 0.5) * 0.12 * k; const s = p.s * (0.7 + Math.sin(Math.PI * q) * 0.6); fx.globalAlpha = Math.sin(Math.PI * q) * 0.85; fx.drawImage(q < 0.5 ? sFlame : sRed, p.x - s * 0.8, p.y - s * 2.2, s * 1.6, s * 3.2); });
-        step(embers, dt, k, (p, q) => { p.vx += Math.sin(p.w + q * 12) * 0.05 * k; fx.globalAlpha = (1 - q) * (0.6 + 0.4 * Math.sin(q * 40 + p.w)); fx.fillStyle = q < 0.5 ? '#FFD27A' : '#FF7A2E'; fx.fillRect(p.x, p.y, p.s, p.s); });
+        step(flames, dt, k, (p, q) => {
+          p.vx += (Math.random() - 0.5) * 0.13 * k + Math.sin(now / 130 + p.y / 26) * 0.035 * k;
+          const base = p.s * (0.7 + Math.sin(Math.PI * q) * 0.65), fade = Math.sin(Math.PI * q);
+          const so = base * 1.9; fx.globalAlpha = fade * 0.42; fx.drawImage(sOuter, p.x - so * 0.85, p.y - so * 2.5, so * 1.7, so * 3.6);
+          fx.globalAlpha = fade * 0.9; fx.drawImage(q < 0.5 ? sFlame : sRed, p.x - base * 0.8, p.y - base * 2.3, base * 1.6, base * 3.4);
+          if (p.layer === 2) { const sc2 = base * 0.55; fx.globalAlpha = fade; fx.drawImage(sCore, p.x - sc2 * 0.8, p.y - sc2 * 2.6, sc2 * 1.6, sc2 * 3.8); }
+        });
+        step(embers, dt, k, (p, q) => {
+          p.vx += Math.sin(p.w + q * 12) * 0.05 * k;
+          fx.globalAlpha = (1 - q) * (0.65 + 0.35 * Math.sin(q * 40 + p.w));
+          fx.strokeStyle = q < 0.5 ? '#FFE29A' : '#FF7A2E'; fx.lineWidth = p.s * 0.8;
+          fx.beginPath(); fx.moveTo(p.px != null ? p.px : p.x, p.py != null ? p.py : p.y); fx.lineTo(p.x, p.y); fx.stroke();
+          fx.fillStyle = '#FFF3C4'; fx.fillRect(p.x, p.y, p.s, p.s);
+          p.px = p.x - p.vx * 2.4; p.py = p.y - p.vy * 2.4;
+        });
         fx.globalAlpha = 1;
+        const ph = lin < 0.12 ? 0 : lin < 0.55 ? 1 : lin < 0.88 ? 2 : 3;
+        if (ph !== phase) {
+          phase = ph;
+          if (phaseEl) phaseEl.textContent = ['🔥 불이 붙었어요…', '🔥 활활 타오르고 있어요', '🌫 재가 되어 하늘로 올라가요', '✨ 기도가 하늘에 닿았어요'][ph];
+          if (stageEl) stageEl.classList.toggle('is-shaking', ph === 1 || ph === 2);
+          if (ph === 3 && raysEl) raysEl.classList.add('is-on');
+        }
+        if (!burst && lin > 0.9) {                              // 마무리 황금 불티 폭발
+          burst = true;
+          for (let i = 0; i < 190; i++) { const bx = X0 + W / 2 + (Math.random() - 0.5) * W * 0.85, by = Y0 + H * (0.15 + Math.random() * 0.65); embers.push({ x: bx, y: by, px: bx, py: by, vx: (Math.random() - 0.5) * 3.2, vy: -(1.8 + Math.random() * 3.6), a: 0, m: 1200 + Math.random() * 1300, s: 1.6 + Math.random() * 2.8, w: Math.random() * 6.28 }); }
+          for (let i = 0; i < 70; i++) flames.push({ x: X0 + Math.random() * W, y: Y0 + H * (0.35 + Math.random() * 0.6), vx: (Math.random() - 0.5) * 1.4, vy: -(2.2 + Math.random() * 3.2), a: 0, m: 500 + Math.random() * 700, s: 12 + Math.random() * 20, layer: 2 });
+        }
         if (!shown && lin > 0.8) { shown = true; msg.classList.add('is-on'); }
-        if (el < DUR + TAIL || flames.length || embers.length) raf = requestAnimationFrame(loop); else { fx.clearRect(0, 0, FW, FH); finish(); }
+        if (el < DUR + TAIL || flames.length || embers.length) raf = requestAnimationFrame(loop);
+        else {
+          fx.clearRect(0, 0, FW, FH);
+          if (stageEl) { stageEl.classList.remove('is-shaking'); stageEl.style.transform = ''; }
+          if (crackle) { try { crackle.gn.gain.linearRampToValueAtTime(0.0001, crackle.ac.currentTime + 0.6); setTimeout(() => { try { crackle.ac.close(); } catch (e) { /* 이미 닫힘 */ } }, 800); } catch (e) { /* 무시 */ } }
+          finish();
+        }
       }
       raf = requestAnimationFrame(loop);
     }
