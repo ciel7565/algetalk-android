@@ -13,6 +13,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.view.Window;
 import android.webkit.ConsoleMessage;
 import android.webkit.PermissionRequest;
@@ -140,6 +142,13 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         Window w = getWindow();
+        // 전체화면(edge-to-edge): 상태바·내비게이션바 뒤까지 화면을 쓰고, 여백은 웹 safe-area가 맡는다
+        if (Build.VERSION.SDK_INT >= 30) w.setDecorFitsSystemWindows(false);
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams lp = w.getAttributes();
+            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            w.setAttributes(lp);
+        }
         w.setStatusBarColor(BG);
         w.setNavigationBarColor(BG);
         int flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
@@ -218,6 +227,14 @@ public class MainActivity extends Activity {
 
         web.addJavascriptInterface(new NativeBridge(), "ATNativeAudio");
         setContentView(web);
+        // 예측형 뒤로가기(Android 13+)도 웹 히스토리로 연동한다
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                new android.window.OnBackInvokedCallback() {
+                    @Override public void onBackInvoked() { onBackPressed(); }
+                });
+        }
         if (saved != null) web.restoreState(saved);
         else web.loadUrl(START);
     }
