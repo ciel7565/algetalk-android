@@ -174,3 +174,7 @@
   .tal-cell.is-today,.tal-paper--pray,.pg-tile.is-hint>i,.pg-tile.sp-bomb>i,.pg-tile.sp-bomb svg,.burn-ov{animation:none!important}
   .pg-tile{transition:none}
 }
+
+/* 첫 실행 동의 — 약관·개인정보 수집·이용 체크박스 줄 (둘 다 체크해야 시작 버튼이 열린다) */
+.consent{display:flex;align-items:center;gap:10px;flex:1;min-height:44px;font-size:15px;color:var(--ink);cursor:pointer}
+.consent input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--accent)}

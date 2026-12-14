@@ -1,7 +1,7 @@
 /* 알지톡 서버 동기화 — app.js 다음에 읽는다. 앱(index.html · AT_APP)에서만 동작한다.
-   올리는 것   소원 목록(문장·상태·횟수) · 전달 횟수(하루·누적) · 연속 기록 · 결제 기록 · 소원클럽 후기 · 응원
+   올리는 것   소원 목록(문장·상태·횟수) · 전달 횟수(하루·누적) · 연속 기록 · 소원클럽 후기 · 응원 · (지난 버전에서 산 부적 묶음의 이용 기록)
    올리지 않음 녹음한 목소리 — 기기에만 있다
-   받는 것     회사 정보 · 상품 가격 · 도서 목록 · 소원클럽 글 · 공지 · 앱 버전 안내 · 내 프리미엄 · 내 서재
+   받는 것     회사 정보(문의 메일·약관 주소) · 소원클럽 글 · 공지 · 앱 버전 안내 · 내 부적 묶음
    인터넷이 없으면 그대로 쓰다가 다시 연결되면 밀린 것을 올린다 (같은 전달 묶음은 batch 번호로 한 번만 센다).
    0.12  올리는 것: 부적 무료 체험·태워 올린 기록 · 알지팡 점수 · 저장한 이름 · 광장 이름·글 종류
          받는 것: 부적 상품 판매 여부·무료 체험 여부 · 내 부적 묶음(환불·지급) · 글의 종류·댓글 수
@@ -103,7 +103,8 @@
   function applyConfig(cfg) {
     if (!cfg) return;
     const s = st();
-    Object.assign(AT.COMPANY, cfg.company);
+    Object.keys(cfg.company || {}).forEach(k => { const v = cfg.company[k];           // 빈 값이면 앱의 기본값(약관 주소 등)을 지우지 않는다
+      if (k === 'biz' ? (v && v.length) : v) AT.COMPANY[k] = v; });
     Object.keys(cfg.products || {}).forEach(k => {
       const p = AT.PRODUCTS[k], q = cfg.products[k];
       if (!p || !q.name || !q.price) return;
@@ -135,8 +136,6 @@
     let changed = false;
     if (!Array.isArray(s.library)) s.library = [];
     (Array.isArray(me.library) ? me.library : []).forEach(id => { id = clean(id, 24); if (id && s.library.indexOf(id) < 0) { s.library.push(id); changed = true; } });
-    const unsentSub = (s.orders || []).some(o => o.type === 'sub' && (meta.sentOrders || []).indexOf(o.id) < 0);
-    if (!unsentSub && !!me.premium !== !!s.user.premium) { s.user.premium = !!me.premium; changed = true; }   // 관리자가 켜고 끈 프리미엄·환불이 앱에 반영된다
     if (me.uid) meta.uid = int(me.uid);
     if (window.ATTal && Array.isArray(me.tal) && window.ATTal.applyServer(s, me.tal.slice(0, 40))) changed = true;   // 환불된 묶음은 닫고, 관리자가 넣어 준 묶음은 연다
     if (changed) { APP.save(); refreshSafe(); }
@@ -366,7 +365,7 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') syncNow('hide'); });
   window.addEventListener('online', () => syncNow('online'));
   document.addEventListener('click', e => {                   // 결제·인증·응원·초기화 직후에는 바로 올린다
-    if (!e.target.closest || !e.target.closest('[data-act="pay"],[data-act="billing-auth"],[data-act="achieve"],[data-act="cheer"],[data-sheet="ok"],[data-act="tal-trial"],[data-burn-ok],[data-act="sn-post"],[data-act="nm-save"],[data-act="nm-unsave"]')) return;
+    if (!e.target.closest || !e.target.closest('[data-act="achieve"],[data-act="cheer"],[data-sheet="ok"],[data-act="tal-trial"],[data-burn-ok],[data-act="sn-post"],[data-act="nm-save"],[data-act="nm-unsave"]')) return;
     clearTimeout(soon); soon = setTimeout(() => syncNow('act'), 900);
   }, true);
 })();

@@ -30,16 +30,17 @@ done
 [ -f "$WWW/index.html" ] || { echo "mobile/www 가 없습니다. 먼저 'cd mobile && npm ci && npm run copy-web' 을 실행하세요." >&2; exit 1; }
 
 OUT="${OUT_DIR:-$ROOT/build/aab-$(date +%Y%m%d-%H%M%S)}"
-AAB_OUT="${1:-$ROOT/build/algetalk-0.12.0.aab}"
+AAB_OUT="${1:-$ROOT/build/algetalk-0.13.0.aab}"
 [ -e "$OUT" ] && { echo "OUT exists: $OUT (다른 이름을 주세요)" >&2; exit 1; }
 mkdir -p "$OUT/gen" "$OUT/cls" "$OUT/dex" "$OUT/assets" "$OUT/stage" "$(dirname "$AAB_OUT")"
 cp -r "$WWW" "$OUT/assets/www"
 cp -r "$SRC/res" "$OUT/res"
 cp -r "$SRC/src" "$OUT/src"
 cp "$SRC/AndroidManifest.xml" "$OUT/AndroidManifest.xml"
-# 리포의 매니페스트는 이미 0.12.0/code 5/targetSdk 36/minSdk 25 + INTERNET이다. 혹시 옛값이 남아 있으면 올린다.
-sed -i 's/android:versionCode="2"/android:versionCode="5"/' "$OUT/AndroidManifest.xml" || true
-sed -i 's/android:versionCode="4"/android:versionCode="5"/' "$OUT/AndroidManifest.xml" || true
+# 리포의 매니페스트는 이미 0.13.0/code 7/targetSdk 36/minSdk 25 + INTERNET이다. 혹시 옛값이 남아 있으면 올린다.
+sed -i 's/android:versionCode="2"/android:versionCode="7"/' "$OUT/AndroidManifest.xml" || true
+sed -i 's/android:versionCode="4"/android:versionCode="7"/' "$OUT/AndroidManifest.xml" || true
+sed -i 's/android:versionCode="5"/android:versionCode="7"/' "$OUT/AndroidManifest.xml" || true
 sed -i 's/android:minSdkVersion="23"/android:minSdkVersion="25"/' "$OUT/AndroidManifest.xml" || true
 sed -i 's/android:versionName="0.10.0-demo"/android:versionName="0.12.0"/' "$OUT/AndroidManifest.xml" || true
 sed -i 's/android:targetSdkVersion="34"/android:targetSdkVersion="36"/' "$OUT/AndroidManifest.xml" || true

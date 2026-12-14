@@ -5,7 +5,7 @@
    · 4개 한 줄 → 줄 폭탄(가로로 맞추면 가로줄, 세로로 맞추면 세로줄을 지운다) · 5개 이상 또는 ㄱ·ㅜ 모양 → 별 폭탄(둘레 3×3)
    · 터지면 위에서 새 그림이 떨어지고, 이어서 터지면 연쇄(콤보)마다 점수가 곱으로 오른다. 마지막 10초는 점수 2배.
    · 움직일 곳이 없으면 알아서 섞는다. 5초 동안 손을 대지 않으면 맞출 수 있는 곳을 알려 준다.
-   · 하트 5개(20분에 1개 회복 · 광고로 1개 · 프리미엄은 무제한). 한 판에 하트 1개.
+   · 하트 제한 없이 무료로 몇 판이든 할 수 있다 (결제·광고 없음).
 
    상태  st.pang = { best, plays, h, hAt, last:{score,combo,at}, q:[서버로 올릴 점수] }
    판은 이 파일 안(G)에만 있다 — 게임 중에는 화면을 다시 그리지 않게 ATX.hold 로 막는다. */
@@ -45,8 +45,6 @@
     }
     return p;
   }
-  const premium = st => !!(st.user && st.user.premium);
-  const nextHeart = p => { const s = Math.max(0, Math.ceil((p.hAt + HEART_MS - Date.now()) / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
   /* ---------- 판 계산 (화면과 무관 — 시험하기 쉽게 따로 둔다) ---------- */
   let uid = 1;
@@ -285,11 +283,6 @@
   function start() {
     const st = A().state(), p = P(st);
     if (playing()) return;
-    if (!premium(st)) {
-      if (p.h <= 0) { A().toast('하트가 없어요 · ' + nextHeart(p) + ' 뒤에 1개가 채워져요', 'heart'); return; }
-      if (p.h >= HEART_MAX) p.hAt = Date.now();
-      p.h--;
-    }
     stopGame();
     G = { g: newBoard(), score: 0, combo: 0, maxCombo: 0, cleared: 0, moves: 0, left: TIME, state: 'play', busy: false, sel: null, els: new Map(), last: Date.now(), hintT: 0, iv: 0 };
     A().save(); A().render();                                  // 판을 그릴 자리(덮개 없는 화면)를 만든 뒤 X.after.pang 이 mount 한다
@@ -299,7 +292,7 @@
   function tick() {
     if (!playing()) return;
     const now = Date.now(), dt = Math.min(1000, Math.max(0, now - G.last)); G.last = now;
-    if (document.hidden || A().phone.querySelector('.sheet-backdrop, .ad')) return;             // 앱이 뒤로 갔거나 창이 떠 있으면 시간을 멈춘다
+    if (document.hidden || A().phone.querySelector('.sheet-backdrop')) return;                 // 앱이 뒤로 갔거나 창이 떠 있으면 시간을 멈춘다
     G.left -= dt; hud();
     if (G.left <= 0 && !G.busy) finish();
   }
@@ -318,8 +311,7 @@
   }
 
   /* ---------- 화면 ---------- */
-  const hearts = (st, p) => premium(st) ? '<span class="pill pill--gold pill--xs">' + ic('heart', 'ic--xs') + ' 무제한</span>'
-    : '<span class="pg-hearts" role="img" aria-label="하트 ' + p.h + '개">' + Array.from({ length: HEART_MAX }, (_, i) => '<span class="' + (i < p.h ? '' : 'off') + '">' + ic('heart', 'ic--s') + '</span>').join('') + '</span>';
+  const hearts = () => '<span class="pill pill--gold pill--xs">' + ic('heart', 'ic--xs') + ' 무제한</span>';
   S.pang = function (st) {
     const p = P(st), play = playing(), over = !!G && G.state === 'over';
     let cover = '';
@@ -330,11 +322,9 @@
         '<button class="btn btn--primary" data-act="pg-start">' + ic('refresh', 'ic--s') + ' 다시 하기</button>' +
         '<div class="btn-row" style="width:100%;max-width:240px"><button class="btn btn--cosmos btn--sm" data-go="pangrank">랭킹</button><button class="btn btn--cosmos btn--sm" data-act="pg-share">자랑하기</button></div></div>';
     } else if (!play) {
-      const empty = !premium(st) && p.h <= 0;
       cover = '<div class="pg-cover" id="pgCover"><div class="h2">알지팡</div><div class="cap">같은 그림 3개 이상을 한 줄로!<br>60초 동안 가장 높은 점수에 도전해요.</div>' +
         '<div class="pill pill--cosmos">' + ic('trophy', 'ic--xs') + ' 내 최고 ' + fmt(p.best) + '점</div>' +
-        (empty ? '<div class="cap">하트가 없어요 · <b id="pgNext">' + nextHeart(p) + '</b> 뒤에 1개가 채워져요</div><button class="btn btn--gold" data-act="pg-ad">' + ic('ad', 'ic--s') + ' 광고 보고 하트 받기</button>'
-          : '<button class="btn btn--primary" data-act="pg-start">' + ic('play', 'ic--s') + ' 시작 (하트 1개)</button>') +
+        '<button class="btn btn--primary" data-act="pg-start">' + ic('play', 'ic--s') + ' 시작</button>' +
         '<button class="btn btn--cosmos btn--sm" data-go="pangrank">이번 주 랭킹</button></div>';
     }
     return '<div class="screen">' + appbar({ title: '알지팡', eyebrow: '60초 그림 맞추기', right: play ? '<button class="iconbtn" data-act="pg-quit" aria-label="게임 그만두기">' + ic('x') + '</button>' : '<button class="iconbtn" data-go="pangrank" aria-label="랭킹">' + ic('trophy') + '</button>' }) +
@@ -353,11 +343,6 @@
     if (G) mount();
     else { const g = newBoard(); g.forEach((row, r) => row.forEach((t, c) => { const el = tileEl(t); place(el, r, c); b.appendChild(el); })); }   // 덮개 뒤에 보이는 꾸밈 판
     clearInterval(nextIv);
-    if (phone.querySelector('#pgNext')) nextIv = setInterval(() => {
-      const el = A().phone.querySelector('#pgNext'), p = P(A().state());
-      if (!el) { clearInterval(nextIv); return; }
-      if (p.h > 0) { clearInterval(nextIv); if (A().canRedraw()) A().render(); } else el.textContent = nextHeart(p);
-    }, 1000);
   };
   X.leave.pang = function () { clearInterval(nextIv); stopGame(); };          // 다른 화면으로 가면 그 판은 끝난다 (점수 없음)
   X.back.push(function (st) {
@@ -385,8 +370,7 @@
 
   Object.assign(X.acts, {
     'pg-start': start,
-    'pg-quit': () => A().sheet('게임을 그만둘까요?', '지금 점수는 기록되지 않고, 쓴 하트는 돌아오지 않아요.', '그만두기', () => { stopGame(); A().render(); }, true),
-    'pg-ad': () => A().showAd(() => { const p = P(A().state()); p.h = Math.min(HEART_MAX, p.h + 1); if (p.h >= HEART_MAX) p.hAt = 0; A().save(); A().render(); A().toast('하트 1개를 받았어요', 'heart'); }, '광고를 끝까지 보면 하트 1개를 받아요'),
+    'pg-quit': () => A().sheet('게임을 그만둘까요?', '지금 점수는 기록되지 않아요.', '그만두기', () => { stopGame(); A().render(); }, true),
     'pg-share': () => {
       const p = P(A().state()); if (!p.last) return;
       const txt = '알지팡 ' + fmt(p.last.score) + '점! 가장 긴 연쇄 ' + p.last.combo + '. 내 최고 기록은 ' + fmt(p.best) + '점이에요.';

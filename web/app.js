@@ -37,30 +37,16 @@
     return true;
   }
 
-  /* ---------- 배경음: 재생 중이고 프리미엄이면 켠다 (현재 소원의 배경음 → 없으면 설정의 배경음) ----------
-     무료 사용자는 고른 배경음을 10초 미리 듣고 끝나면 '없음'으로 돌아간다.
-     목소리 루프처럼 WebView 가 살아 있는 동안 이어진다 (화면 꺼짐 재생은 네이티브 작업 — HANDOFF 05 E). */
-  const BGM_PREVIEW_MS = 10000;
-  let bgmPreviewUntil = 0;
+  /* ---------- 배경음: 재생 중이면 켠다 (현재 소원의 배경음 → 없으면 설정의 배경음). 결제 없이 모두 쓸 수 있다 ---------- */
   function wantBgm() {
-    if (!st.playing || st.route === 'homeidle' || st.route === 'splash' || !st.user.premium) return 'none';
+    if (!st.playing || st.route === 'homeidle' || st.route === 'splash') return 'none';
     const w = st.wishes.find(x => x.id === st.currentWish);
     return (w && w.bgm && w.bgm !== 'none' ? w.bgm : st.settings.bgm) || 'none';
   }
   function syncBgm() {
-    if (!EN || Date.now() < bgmPreviewUntil) return;
+    if (!EN) return;
     const b = wantBgm();
     if (b === 'none') EN.stopBgm(); else EN.startBgm(b);
-  }
-  function previewBgm(name) {
-    if (!EN) return;
-    bgmPreviewUntil = Date.now() + BGM_PREVIEW_MS; EN.startBgm(name);
-    toast('미리듣기 10초 · 계속 들으려면 프리미엄 (7일 무료)', 'music');
-    setTimeout(() => {
-      bgmPreviewUntil = 0;
-      if (!st.user.premium && st.settings.bgm === name) { st.settings.bgm = 'none'; render(); }
-      syncBgm();
-    }, BGM_PREVIEW_MS);
   }
 
   /* ---------- 렌더 ---------- */
@@ -86,7 +72,7 @@
     if (X.after[st.route]) X.after[st.route](st, phone);
     if (st.route === 'splash') {
       clearTimeout(splashTimer);
-      splashTimer = setTimeout(() => { if (st.route === 'splash') go(st.onboarded ? 'home' : 'onboarding1'); }, 2600);
+      splashTimer = setTimeout(() => { if (st.route === 'splash') go(startRoute()); }, 2600);
     }
     if (st.route === 'record1') {
       const ta = phone.querySelector('#wishText'), len = phone.querySelector('#wishLen'), btn = phone.querySelector('[data-go="record2"]');
@@ -110,7 +96,11 @@
       const ph = phone.querySelector('#phoneIn'); if (ph) ph.addEventListener('keydown', e => { if (e.key === 'Enter') acts['num-check'](); });
     }
     if (st.route === 'roadmap') phone.querySelectorAll('.rm-ta').forEach(ta => ta.addEventListener('input', () => { st.roadmap[ta.id.replace('rm-', '')] = clean(ta.value); save(); }));
-    if (st.route === 'reader') { const b = st.bookId || 'b1'; st.readPct = st.readPct || {}; st.readPct[b] = Math.max(st.readPct[b] || 0, Math.round(((+st.chapter || 0) + 1) / 13 * 100)); }
+  }
+  /* 시작 화면: 약관 동의 기록이 없으면 언제나 동의 화면부터 (동의 없이는 앱을 쓰지 않는다) */
+  function startRoute() {
+    if (!st.onboarded) return 'onboarding1';        // 첫 실행: 소개 → 동의
+    return st.consent ? 'home' : 'consent';         // 이미 쓰던 기기라도 동의 기록이 없으면 동의부터
   }
   function go(route, extra, how) {                           // how === 'tab': 아래 탭 — 맨 위 화면이라 뒤로가기 기록을 비운다
     if (!AT.screens[route]) return;
@@ -124,8 +114,7 @@
     st.route = route;
     if (route === 'record3' && st.rec.phase !== 'done') st.rec = { phase: 'ready', t: 0 };
     if (route === 'language') st.langQuery = '';
-    if (st.rerecordId && ['record3', 'playsetup', 'volume', 'faq', 'unlock'].indexOf(route) < 0) st.rerecordId = null;   // 다시 녹음 흐름을 벗어남
-    if (route === 'reader' && st.route !== 'reader' && extra && extra.bookId && extra.bookId !== st.lastBook) { st.chapter = 0; st.lastBook = extra.bookId; }
+    if (st.rerecordId && ['record3', 'playsetup', 'volume', 'faq'].indexOf(route) < 0) st.rerecordId = null;   // 다시 녹음 흐름을 벗어남
     stopRecTimer();
     render();
     if (changed && contentEl()) contentEl().scrollTop = 0;
@@ -167,8 +156,15 @@
     });
     phone.appendChild(bd);
   }
-  function openUrl(url) { if (/^mailto:|^tel:/.test(url) || window.Capacitor) location.href = url; else window.open(url, '_blank', 'noopener'); }
-  const BGM_OPTS = () => Object.keys(AT.BGM_LABEL).map(k => [k, AT.BGM_LABEL[k], k === 'none' ? '' : st.user.premium ? '' : '10초 미리듣기 · 프리미엄']);
+  /* 약관·문의 링크: 앱(WebView)에서는 location 이동으로 넘겨 네이티브 셸이 외부 브라우저를 연다.
+     window.open 은 이 셸에서 아무 반응이 없어 '약관 보기 버튼이 눌리지 않는' 원인이었다. */
+  function openUrl(url) {
+    url = String(url || '');
+    if (!/^(https?:|mailto:|tel:)/i.test(url)) { toast('열 수 없는 주소예요', 'info'); return; }
+    if (window.AT_APP || window.Capacitor) { location.href = url; return; }
+    window.open(url, '_blank', 'noopener');
+  }
+  const BGM_OPTS = () => Object.keys(AT.BGM_LABEL).map(k => [k, AT.BGM_LABEL[k], '']);
   /* 사진을 긴 변 640px JPEG 로 줄여 data URL 로 — 저장 공간(localStorage)을 아낀다 */
   function shrinkPhoto(file) {
     return new Promise((res, rej) => {
@@ -182,21 +178,10 @@
     st.genieState = 'cheer'; render(); clearTimeout(cheerTimer);
     cheerTimer = setTimeout(() => { st.genieState = st.playing ? 'idle' : 'sleep'; if (st.route === 'home') render(); }, ms || 1800);
   }
-  function showAd(done, note) {
-    const ad = document.createElement('div'); ad.className = 'ad'; let n = 5;
-    const draw = () => { ad.innerHTML = '<div class="ad-box">광고 영역 (시뮬레이션)</div><div class="h3" style="color:#fff">' + (n > 0 ? n + '초 후 보상' : '보상 준비 완료') + '</div>' + (n > 0 ? '<div class="ad-skip">' + (note || '광고 3개를 모두 보면 소원 슬롯 1개가 열려요') + '</div>' : '<button class="btn btn--primary" style="width:auto;padding:0 28px" data-ad-done>보상 받고 닫기</button>'); };
-    draw(); phone.appendChild(ad);
-    const iv = setInterval(() => { n--; draw(); if (n <= 0) clearInterval(iv); }, 1000);
-    ad.addEventListener('click', e => { if (e.target.closest('[data-ad-done]')) { ad.remove(); done(); } });
-  }
-  function afterUnlock() { if (st.rec.phase === 'done') go('playsetup'); else go('wishes'); }
-
   /* ---------- 상태 변경 ---------- */
   function setPath(path, val) {
-    if (path === 'sleep') {                                  // 수면 타이머: 고른 순간부터 m분 뒤 재생을 멈춘다 (프리미엄)
-      const m = +val;
-      if (m > 0 && !st.user.premium) { toast('수면 재생은 프리미엄 기능이에요 · 7일 무료로 열 수 있어요', 'sparkle'); return; }
-      startSleep(m); return;
+    if (path === 'sleep') {                                  // 수면 타이머: 고른 순간부터 m분 뒤 재생을 멈춘다
+      startSleep(+val); return;
     }
     const parts = path.split('.'); let o = st; for (let i = 0; i < parts.length - 1; i++) o = o[parts[i]];
     const k = parts[parts.length - 1];
@@ -205,8 +190,6 @@
     else if (val === '1' || val === '0') o[k] = val === '1';
     else o[k] = val;
     if (path === 'settings.reminder' && val === 'custom') toast('시간 선택기는 실제 앱에서 열려요', 'clock');
-    if (!st.user.premium && (path === 'draft.bgm' || path === 'settings.bgm')) { if (val !== 'none') previewBgm(val); else { bgmPreviewUntil = 0; if (EN) EN.stopBgm(); } }
-    else if (!st.user.premium && path === 'draft.sleep' && st.draft.sleep) { st.draft.sleep = false; toast('프리미엄 기능이에요 · 7일 무료 체험으로 열 수 있어요', 'sparkle'); }
     if (path === 'user.autoLang' && st.user.autoLang) st.user.lang = 'ko';
   }
   function playingWishes() { return st.wishes.filter(w => w.status === 'playing'); }
@@ -229,16 +212,16 @@
     w.dur = st.draft.dur || w.dur; w.silent = st.draft.silent; w.bgm = st.draft.bgm; w.window = st.draft.window === 'day' ? 'day' : 'all';
     w.audio = !!(EN && st.draft.real);
     if (w.audio) EN.commitDraft(w.id).then(ok => { if (!ok) w.audio = false; save(); }).catch(() => { });
-    if (st.draft.sleep && st.user.premium) startSleep(30);
+    if (st.draft.sleep) startSleep(30);
     st.rec = { phase: 'ready', t: 0 }; st.draft = freshDraft();
     while (st.history.length && ['record3', 'playsetup', 'volume', 'faq', 'wishdetail'].indexOf(st.history[st.history.length - 1]) >= 0) st.history.pop();
     st.detailId = w.id; st.route = 'wishdetail'; navDir = 'back'; render();
     toast('"' + w.title + '" 목소리를 바꿨어요 · 기록은 그대로예요', 'check');
   }
   function askDelete(w) {
-    sheet('"' + w.title + '" 삭제', '녹음과 누적 ' + AT.fmt(w.total) + '번 기록이 함께 지워져요. 슬롯은 다시 쓸 수 있어요.', '삭제', () => {
+    sheet('"' + w.title + '" 삭제', '녹음과 누적 ' + AT.fmt(w.total) + '번 기록이 함께 지워져요. 되돌릴 수 없어요.', '삭제', () => {
       if (EN) EN.removeWish(w.id).catch(() => { });
-      st.wishes = st.wishes.filter(x => x.id !== w.id); if (!st.user.premium) st.slots.used = Math.max(0, st.slots.used - 1);
+      st.wishes = st.wishes.filter(x => x.id !== w.id);
       ensureCurrent(); st.history = st.history.filter(r => r !== 'wishdetail'); st.route = 'wishes'; navDir = 'back'; render(); toast('삭제했어요', 'trash');
     }, true);
   }
@@ -304,8 +287,7 @@
     const cat = st.draft.cat === 'free' ? 'etc' : st.draft.cat;
     const title = st.draft.text.replace(/^나는\s*/, '').split(/\s/).slice(0, 3).join(' ').replace(/[을를이가은는에]$/, '') || '새 소원';
     st.wishes.unshift({ id, title: title.length > 12 ? title.slice(0, 12) + '…' : title, text: st.draft.text, cat, status: 'playing', total: 0, days: 1, today: 0, dur: st.draft.dur || 6.4, started: AT.dayKey().replace(/-/g, '.'), silent: st.draft.silent, bgm: st.draft.bgm, window: st.draft.window === 'day' ? 'day' : 'all', week: [0, 0, 0, 0, 0, 0, 0] });
-    if (st.draft.sleep && st.user.premium) startSleep(30);   // 재생 설정의 "수면 재생" = 지금부터 30분 뒤 자동 종료
-    if (!st.user.premium) st.slots.used++;
+    if (st.draft.sleep) startSleep(30);                     // 재생 설정의 "수면 재생" = 지금부터 30분 뒤 자동 종료
     st.wishes[0].audio = !!(EN && st.draft.real);
     if (st.wishes[0].audio) EN.commitDraft(id).then(ok => {
       if (!ok) st.wishes.forEach(w => { if (w.id === id) w.audio = false; });
@@ -320,9 +302,15 @@
 
   const acts = {
     back, noop: () => toast('이 동작은 실제 앱에서 이어져요', 'info'),
-    login: () => { st.onboarded = true; toast('환영해요, 주인님', 'sparkle'); go('reminder'); },
-    verify: () => { st.user.minor = true; st.onboarded = true; st.slots.owned += 1; toast('본인인증 완료 · 체험 소원 1개가 열렸어요', 'shield'); go('reminder'); },
-    'splash-skip': () => go(st.onboarded ? 'home' : 'onboarding1'),
+    /* 첫 실행 동의 — 두 항목을 모두 체크해야 버튼이 눌린다. 동의 시각·약관 버전을 기기에 남긴다. */
+    'consent-start': () => {
+      const c = st.consentDraft || {};
+      if (!(c.terms && c.privacy)) { toast('이용약관과 개인정보 수집·이용에 모두 동의해야 시작할 수 있어요', 'info'); return; }
+      st.consent = { at: new Date().toISOString(), version: '2026-12-14' };
+      st.onboarded = true; st.history = []; st.route = 'reminder'; navDir = null; render();
+      toast('동의했어요 · 환영해요, 주인님', 'sparkle');
+    },
+    'splash-skip': () => go(startRoute()),
     relight: () => { st.idleDays = 0; st.playing = true; st.genieState = 'idle'; st.history = st.history.filter(r => r !== 'homeidle'); st.route = 'home'; render();
       toast(st.lostStreak > 0 && st.challenge.restoreLeft > 0 ? '램프를 켰어요 · 오늘 ' + AT.fmt(RESTORE_GOAL) + '번을 넘기면 ' + st.lostStreak + '일 스트릭이 복구돼요' : '램프를 켰어요 · 다시 8초마다 전달해요', 'lamp'); cheerBurst(2000); },
     campaign: (el) => { const c = AT.CAMPAIGNS[el.dataset.key || st.campaign]; if (!c) return; st.draft.cat = c.cat; st.draft.text = AT.TEMPLATES[c.cat]; go('record1'); toast(c.eyebrow + ' 템플릿을 가져왔어요', 'sparkle'); },
@@ -332,7 +320,6 @@
     'vol-inc': () => { st.settings.volume = Math.min(0, st.settings.volume + 1); render(); },
     'vol-apply': () => { const vi = AT.volInfo(st.settings.volume); st.settings.silent = vi.silent; st.draft.silent = vi.silent; st.wishes.forEach(w => { w.silent = vi.silent; }); back(); toast('볼륨 ' + vi.v + ' · ' + vi.hzText + ' Hz로 재생해요' + (vi.res ? ' · 지구 공명 구간' : ''), 'waves'); },
     'faq-toggle': (el) => { const i = +el.dataset.i; st.faqOpen = st.faqOpen === i ? -1 : i; render(); },
-    'mgr-apply': () => { st.user.manager = true; st.history = st.history.filter(r => r !== 'managerapply'); go('manager'); toast('신청 완료 · 실제 앱은 1–2일 심사 후 열려요', 'check'); },
     'toggle-play': () => { if (EN && st.playing) EN.stop(); st.playing = !st.playing; st.genieState = st.playing ? 'idle' : 'sleep'; render(); toast(st.playing ? '재생을 이어가요' : '일시정지 · 스트릭은 오늘 자정까지 유지돼요', st.playing ? 'play' : 'pause'); },
     'genie-tap': () => { st.genieMsg = (st.genieMsg + 1) % 5; cheerBurst(1400); },
     'rec-start': () => {
@@ -361,7 +348,7 @@
       if (!EN || !st.draft.real) { toast('미리듣기 · 시뮬레이션 녹음이라 소리가 없어요', 'play'); return; }
       EN.preview().then(ok => toast(ok ? '들어보는 중 · 원래 볼륨으로 재생해요' : '들을 녹음이 없어요', ok ? 'play' : 'info'), () => toast('재생하지 못했어요', 'info'));
     },
-    send: () => { if (st.rerecordId || st.user.premium || st.slots.used < st.slots.owned) addWish(); else go('unlock'); },
+    send: () => addWish(),
     listen: (el) => {                                        // 무가청 소원도 확인용으로 한 번은 들리게
       const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return;
       if (!EN || !w.audio) { toast('녹음이 없는 소원이에요 · 다시 녹음하면 들을 수 있어요', 'mic'); return; }
@@ -380,7 +367,7 @@
     },
     'wish-bgm': (el) => {
       const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return;
-      choiceSheet('배경음', BGM_OPTS(), w.bgm || 'none', v => { w.bgm = v; render(); if (!st.user.premium && v !== 'none') previewBgm(v); }, '이 소원이 재생될 때 함께 흘러요');
+      choiceSheet('배경음', BGM_OPTS(), w.bgm || 'none', v => { w.bgm = v; render(); }, '이 소원이 재생될 때 함께 흘러요');
     },
     'wish-order': (el) => {
       const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return;
@@ -400,50 +387,11 @@
     'open-url': (el) => openUrl(el.dataset.url),
     'biz-info': () => infoSheet('사업자정보', '<div class="card" style="gap:6px">' + (AT.COMPANY.biz || []).map(r => '<div class="rc"><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>').join('') + '</div>'),
     terms: () => infoSheet('이용약관 · 개인정보처리방침', '<div class="list list--card">' + [['이용약관', AT.COMPANY.termsUrl], ['개인정보처리방침', AT.COMPANY.privacyUrl]].filter(r => r[1]).map(r => '<button class="pick" data-url="' + esc(r[1]) + '"><span class="row-main"><span class="row-title">' + r[0] + '</span></span>' + AT.ic('chevR', 'ic--s') + '</button>').join('') + '</div>'),
-    restock: (el) => { const id = el.dataset.book; st.restock = st.restock || {}; st.restock[id] = !st.restock[id]; render(); toast(st.restock[id] ? '입고되면 알려드릴게요' : '입고 알림을 껐어요', 'bell'); },
-    'font-size': () => { st.readerSize = ((st.readerSize || 0) + 1) % 3; render(); toast('글자 크기 · ' + ['보통', '크게', '아주 크게'][st.readerSize], 'edit'); },
     'cheer-toggle': (el) => {
       const c = st.family.cheers[+el.dataset.i]; if (!c) return;
       c.status = c.status === 'paused' ? 'playing' : 'paused'; render(); toast(c.status === 'paused' ? '응원 소원을 잠시 멈췄어요' : '응원 소원을 다시 켰어요', c.status === 'paused' ? 'pause' : 'play');
     },
-    payouts: () => { const m = st.manager; infoSheet('정산 내역', '<div class="card" style="gap:6px"><div class="rc"><span>다음 정산</span><b>' + esc(m.nextPayout) + '</b></div><div class="rc"><span>정산 예정 금액</span><b>' + AT.fmt(m.payout) + '원</b></div><div class="rc"><span>정산율</span><b>' + m.rate + '%</b></div></div><p class="cap" style="margin:0">지난 정산은 첫 정산이 끝나면 여기에 쌓여요.</p>'); },
-    'watch-ad': () => showAd(() => {
-      st.ads.watched++;
-      if (st.ads.watched >= st.ads.need) { st.ads.watched = 0; st.slots.owned++; toast('광고 3개 완료 · 소원 슬롯 1개가 열렸어요', 'gift'); afterUnlock(); }
-      else { render(); toast('광고 ' + st.ads.watched + '/3 · ' + (st.ads.need - st.ads.watched) + '개 더 보면 슬롯이 열려요', 'ad'); }
-    }),
-    /* 결제 — 토스페이먼츠 (프로토타입은 승인 응답을 시뮬레이션) */
-    'buy-single': () => { st.cart = { type: 'single' }; go('checkout'); },
-    'buy-book': (el) => { st.cart = { type: 'book', id: el.dataset.book }; go('checkout'); },
-    subscribe: () => { st.cart = { type: 'sub', plan: st.plan }; go('billing'); },
-    pay: () => {
-      if (!st.pay.agree) { toast('약관에 동의해야 결제할 수 있어요', 'info'); return; }
-      const c = st.cart || { type: 'book', id: 'b1' };
-      if (X.pay[c.type]) {                                   // 기능 모듈 상품 (부적 묶음 등): 상품 정보는 cart 훅, 지급은 pay 훅
-        const ci = X.cart[c.type] ? X.cart[c.type](st, c) : null;
-        if (!ci || ci.blocked) { toast((ci && ci.blocked) || '지금은 살 수 없는 상품이에요', 'info'); return; }
-        const o = { id: 'AT-' + AT.dayKey().replace(/-/g, '') + '-' + String(1000 + st.orders.length * 37 + 412).slice(-4), name: ci.name, amount: ci.amount, method: payMethodLabel(), at: dotDate() + ' ' + nowHM(), kind: 'once', type: ci.orderType, ref: ci.ref, next: '', go: ci.go, msg: ci.msg || '', cta: ci.cta || '', paymentKey: 'tgen_' + Math.random().toString(36).slice(2, 10) };
-        X.pay[c.type](st, c, o);
-        st.orders.unshift(o); st.cart = null; st.history = st.history.filter(r => r !== 'checkout' && r !== 'paywall' && r !== 'talshop');
-        go('paydone'); toast('토스페이먼츠 승인 완료 · ' + AT.fmt(ci.amount) + '원', 'check');
-        return;
-      }
-      const name = c.type === 'book' ? (st.catalog.find(b => b.id === c.id) || AT.BOOKS[0]).title + ' (전자책)' : AT.PRODUCTS.single.name;
-      const amount = c.type === 'book' ? (st.catalog.find(b => b.id === c.id) || AT.BOOKS[0]).price : AT.PRODUCTS.single.price;
-      const order = { id: 'AT-' + AT.dayKey().replace(/-/g, '') + '-' + String(1000 + st.orders.length * 37 + 412).slice(-4), name, amount, method: payMethodLabel(), at: dotDate() + ' ' + nowHM(), kind: 'once', type: c.type === 'book' ? 'book' : 'single', ref: c.type === 'book' ? c.id : 'single', next: '', go: c.type === 'book' ? 'library' : 'record', paymentKey: 'tgen_' + Math.random().toString(36).slice(2, 10) };
-      if (c.type === 'book') { if (st.library.indexOf(c.id) < 0) st.library.push(c.id); const b = st.catalog.find(x => x.id === c.id); if (b) b.sales = (b.sales || 0) + 1; }
-      else st.slots.owned += 20;
-      st.orders.unshift(order); st.cart = null; st.history = st.history.filter(r => r !== 'checkout' && r !== 'bookdetail' && r !== 'unlock' && r !== 'paywall');
-      go('paydone'); toast('토스페이먼츠 승인 완료 · ' + AT.fmt(amount) + '원', 'check'); cheerBurst(2000);
-    },
-    'billing-auth': () => {
-      if (!st.pay.agree) { toast('자동결제 약관에 동의해야 해요', 'info'); return; }
-      const plan = (st.cart && st.cart.plan) || st.plan || 'year', p = AT.PRODUCTS[plan];
-      st.user.premium = true;
-      st.orders.unshift({ id: 'AT-' + AT.dayKey().replace(/-/g, '') + '-' + String(1000 + st.orders.length * 37 + 412).slice(-4), name: p.name + ' · 7일 무료 체험', amount: p.price, method: '자동결제 카드 · KB국민 5310****1234 (빌링키 발급)', at: dotDate() + ' ' + nowHM(), kind: 'sub', type: 'sub', ref: plan, next: dotDate(7) + ' (이후 ' + p.cycle + ')', go: 'home' });
-      st.cart = null; st.history = st.history.filter(r => r !== 'billing' && r !== 'paywall' && r !== 'unlock');
-      go('paydone'); toast('카드 등록 완료 · 빌링키 발급 · 10/22부터 청구', 'card'); cheerBurst(2000);
-    },
+
     /* 행운의 전화번호 */
     'num-calc': () => { const b = phone.querySelector('#birthIn'); if (b && b.value) st.num.birth = b.value; render(); const bs = AT.birthSuri(st.num.birth); if (bs) toast('생년월일 수리 ' + bs.key + ' · ' + bs.name.split('(')[0], 'sparkle'); else toast('생년월일 8자리를 넣어주세요', 'info'); },
     'num-purpose': (el) => { st.num.purpose = el.dataset.val; st.num.target = AT.PURPOSES[el.dataset.val][2][0]; render(); },
@@ -465,15 +413,12 @@
     'apply-fix': (el) => { st.draft.text = el.dataset.fixed; render(); toast('문장을 바꿨어요', 'check'); },
     'pick-lang': (el) => { const l = AT.LANGS.find(x => x[0] === el.dataset.val); st.user.lang = l[0]; st.user.autoLang = false; st.langQuery = ''; toast(l[1] + '로 설정했어요 · 프로토타입 UI는 한국어로 표시돼요', 'globe'); back(); },
     prev: () => rotate(-1), next: () => rotate(1),
-    share: () => toast(st.route === 'manager' ? '추천 링크를 카카오톡·메시지로 공유해요 (실제 앱)' : '이번 주 리포트를 이미지로 공유해요 (실제 앱)', 'share'),
-    reset: () => APP ? sheet('모든 데이터 지우기', '녹음한 목소리, 소원, 전달 기록과 설정이 이 기기에서 모두 지워지고, 서버에 올린 소원·기록도 함께 지워져요. 산 부적 묶음·저장한 이름·게임 기록도 사라져요. 되돌릴 수 없어요.', '모두 지우기', () => {
+    share: () => toast('이번 주 리포트를 이미지로 공유해요 (실제 앱)', 'share'),
+    reset: () => APP ? sheet('모든 데이터 지우기', '녹음한 목소리, 소원, 전달 기록과 설정이 이 기기에서 모두 지워지고, 서버에 올린 소원·기록도 함께 지워져요. 저장한 이름·게임 기록도 사라져요. 되돌릴 수 없어요.', '모두 지우기', () => {
       if (EN) { EN.stop(); EN.stopBgm(); EN.reset().catch(() => { }); }
       st = AT.firstRunState(); rendered = null; render(); toast('모두 지웠어요', 'trash');
     }, true) : sheet('프로토타입 초기화', '샘플 데이터와 진행 상태를 처음으로 되돌려요.', '초기화', () => { if (EN) { EN.stop(); EN.reset().catch(() => { }); } st = AT.defaultState(); st.route = 'home'; render(); toast('초기화했어요', 'refresh'); }, true)
   };
-  function payMethodLabel() { const m = st.pay.method, co = { kb: 'KB국민', shinhan: '신한', samsung: '삼성', hyundai: '현대', lotte: '롯데', woori: '우리', hana: '하나', nh: 'NH농협' }[st.pay.cardCo] || 'KB국민'; return m === 'card' ? '신용카드 · ' + co + ' 5310****1234' : m === 'tosspay' ? '토스페이' : m === 'naverpay' ? '네이버페이' : m === 'kakaopay' ? '카카오페이' : m === 'transfer' ? '계좌이체' : '휴대폰 결제'; }
-  function nowHM() { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
-  function dotDate(addDays) { const d = new Date(); d.setDate(d.getDate() + (addDays || 0)); return AT.dayKey(d).replace(/-/g, '.'); }   // 결제 기록용 오늘(+n일) 날짜
   function rotate(d) { const p = playingWishes(); if (p.length < 2) { toast('순환할 다른 소원이 없어요', 'info'); return; } let i = p.findIndex(w => w.id === st.currentWish); i = (i + d + p.length) % p.length; st.currentWish = p[i].id; st.loopPct = 0; render(); }
 
   /* ---------- 이벤트 ---------- */
@@ -481,12 +426,12 @@
     const t = e.target.closest('[data-go],[data-act],[data-tpl],[data-set]'); if (!t || !phone.contains(t)) return;
     if (t.dataset.tpl !== undefined) { st.draft.cat = t.dataset.tpl; st.draft.text = AT.TEMPLATES[t.dataset.tpl]; render(); if (t.dataset.tpl === 'free') { const ta = phone.querySelector('#wishText'); if (ta) ta.focus(); } return; }
     if (t.dataset.set) { setPath(t.dataset.set, t.dataset.val); render(); return; }
-    if (t.dataset.go) { const extra = {}; if (t.dataset.id) extra.detailId = +t.dataset.id; if (t.dataset.book) extra.bookId = t.dataset.book; go(t.dataset.go, extra, t.closest('.tabbar, .subnav') ? 'tab' : null); return; }
+    if (t.dataset.go) { const extra = {}; if (t.dataset.id) extra.detailId = +t.dataset.id; go(t.dataset.go, extra, t.closest('.tabbar, .subnav') ? 'tab' : null); return; }
     const fn = acts[t.dataset.act] || X.acts[t.dataset.act]; if (fn) fn(t);
   });
   phone.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[role="button"]')) e.target.click(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.target.matches('input,textarea')) back(); });
-  document.querySelectorAll('[data-jump]').forEach(b => b.addEventListener('click', () => { st.history = []; if (b.dataset.jump === 'wishdetail' || b.dataset.jump === 'achieved') st.detailId = 1; if (b.dataset.jump === 'bookdetail' || b.dataset.jump === 'reader') st.bookId = st.bookId || 'b1'; if (b.dataset.jump === 'checkout' && !st.cart) st.cart = { type: 'book', id: 'b1' }; go(b.dataset.jump); closeSide(); }));
+  document.querySelectorAll('[data-jump]').forEach(b => b.addEventListener('click', () => { st.history = []; if (b.dataset.jump === 'wishdetail' || b.dataset.jump === 'achieved') st.detailId = 1; go(b.dataset.jump); closeSide(); }));
   const resetBtn = document.getElementById('restart'); if (resetBtn) resetBtn.addEventListener('click', () => { if (EN) { EN.stop(); EN.reset().catch(() => { }); } st = AT.defaultState(); render(); closeSide(); });
   const side = document.getElementById('side'), sideBtn = document.getElementById('sideToggle');
   function closeSide() { if (side) side.classList.remove('is-open'); }
@@ -542,7 +487,7 @@
   /* ---------- 네이티브 셸 훅 (android-lite MainActivity, Capacitor backButton) ---------- */
   window.ATApp = {
     go: go, back: back, state: () => st, save: save, toast: toast,
-    sheet: sheet, choiceSheet: choiceSheet, render: render, cheerBurst: cheerBurst, showAd: showAd, openUrl: openUrl, canRedraw: canRedraw, phone: phone,
+    sheet: sheet, choiceSheet: choiceSheet, render: render, cheerBurst: cheerBurst, openUrl: openUrl, canRedraw: canRedraw, phone: phone,
     refresh: function () { if (canRedraw()) render(); },   // 서버 동기화(sync.js)가 새 값을 받은 뒤 다시 그린다
     handleBack: function () {
       if (phone.querySelector('.ov-hold')) return true;      // 부적을 태우는 중에는 뒤로가기를 받지 않는다
