@@ -27,7 +27,7 @@
   const dot = k => String(k || '').replace(/-/g, '.');
   const mmss = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
   const FACE = 'img/dosa-face.webp', HERO = 'img/dosa-hero.webp';
-  const dosa = (html, cls) => '<div class="dosa' + (cls ? ' ' + cls : '') + '"><img class="dosa-face" src="' + FACE + '" alt="일초도사" width="60" height="60"><div class="dosa-say"><span class="dosa-name">일초도사</span>' + html + '</div></div>';
+  const dosa = (html, cls) => '<div class="dosa' + (cls ? ' ' + cls : '') + '"><img class="dosa-face" src="' + FACE + '" alt="일초선생" width="60" height="60"><div class="dosa-say"><span class="dosa-name">일초선생</span>' + html + '</div></div>';
 
   /* ---------- 상품 (이름·가격·판매 여부는 관리자 › 부적에서 바꾸면 sync.js 가 여기를 덮어쓴다) ---------- */
   P.tal100 = { id: 'tal100', name: '지극정성 100일 기도부적 완전판', price: 99000, kind: 'once', from: 1, total: 100, desc: '북두칠성 28일 + 진택 72일 · 100일간 지니는 수호 부적 2종 포함', active: true };
@@ -182,7 +182,7 @@
     const rows = [['부적', '제' + rec.day + '일 · ' + r.n], ['기도 시간', rec.sec ? mmss(rec.sec) : '—'], ['남은 부적', rem + '장 / ' + (p ? p.total : 1) + '장']].concat(nx ? [['다음 부적', '내일 · 제' + dayOf(p) + '일 ' + nx.n]] : []);
     return '<div class="screen">' + appbar({ title: fin ? '회향' : '기도 완료', right: '<button class="iconbtn iconbtn--ghost" data-go="tal" aria-label="닫기">' + ic('x') + '</button>' }) +
       '<main class="content content--center" style="gap:12px">' +
-      '<img src="' + HERO + '" alt="일초도사" width="148" height="148" style="width:148px;height:148px;border-radius:50%;object-fit:cover;box-shadow:var(--shadow)">' +
+      '<img class="dosa-hero-img" src="' + HERO + '" alt="일초선생" width="148" height="148" style="width:148px;height:148px;border-radius:50%;object-fit:cover;box-shadow:var(--shadow)">' +
       '<h1 class="h1">' + (fin ? '모든 부적을 태워 올렸습니다' : '제' + rec.day + '일 기도가 하늘에 올랐습니다') + '</h1>' +
       '<p class="body" style="color:var(--ink-2)">' + (fin ? '달걀 위에 달걀을 올리는 정성으로 끝까지 오셨네. 지극정성이 하늘에 닿았을 걸세.' : '오늘 부적은 재가 되어 다시 열리지 않네. 내일 새 부적으로 다시 만나세.') + '</p>' +
       '<div class="card receipt" style="width:100%;text-align:left">' + rows.map(x => '<div class="rc"><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>').join('') + '</div>' +
