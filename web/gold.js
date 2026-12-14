@@ -34,6 +34,26 @@
     { n: 15, name: '복돼지 사업번창부', cat: 'wealth', desc: '복돼지의 넉넉한 복이 들어오고 사업이 번창하기를 기원하는 부적입니다.', kw: '복돼지 사업번창 재물 복 돈' }
   ];
   const item = n => ITEMS.find(i => i.n === n) || ITEMS[0];
+  /* 기도문 — 1번은 사용자가 제공한 문재신 발원 기도문 그대로, 나머지는 같은 문체로 각 부적 주제에 맞춰 작성 */
+  const PRAYERS = {
+    1: ['재물과 복록을 부르는 문재신(文財神) 발원 기도문', '천지의 맑은 기운과 만물의 풍요를 주관하시는 위대하신 문재신께 지극한 정성으로 머리 숙여 발원하옵나이다. 황금빛 서기 속에 거룩한 자태를 드러내시어 한 손에는 세상의 모든 재화를 품은 황금 원보를 받드시고, 다른 한 손에는 뜻하는 바를 막힘없이 이루게 하는 옥여의를 쥐셨으니, 그 크신 덕화와 자비로운 광명이 오늘 이 자리와 저의 가문에 가득 비추게 하옵소서. 붉은 보석처럼 찬란하게 새겨진 ‘재원광진(財源廣進)’의 글귀처럼, 저의 일터와 사업, 그리고 걸어가는 모든 길마다 마르지 않는 재물의 샘물이 사방팔방에서 넓고 깊게 흘러들어오게 하옵소서. ‘초재진보(招財進寶)’의 기운을 내리시어 귀한 인연과 복된 재물이 제 발걸음을 따라 스스로 찾아들게 하시고, 뜻밖의 손재와 막힘은 구름처럼 흩어지게 하옵소서. 나아가 ‘금옥만당(金玉滿堂)’의 축복으로 집안 가득 금과 옥 같은 풍요와 평안이 넘쳐나 자손 대대로 부족함 없이 베풀며 살아가게 하옵소서.'],
+    2: ['관우 여의 재원광진 발원 기도문', '충의와 신의를 지키시며 재물의 문을 여시는 관우 장군께 지극한 정성으로 발원하옵나이다. 여의의 기운으로 뜻하는 바가 막힘없이 이루어지고, ‘재원광진(財源廣進)’의 글귀처럼 재원의 샘물이 사방에서 넓게 흘러들어오게 하옵소서. 장사의 길에 귀한 손님과 복된 인연이 끊이지 않게 하시고, 속임과 손재는 멀리 물러가게 하옵소서. 쌓인 재물이 의로운 곳에 쓰여 가문과 이웃에 복이 되게 하옵소서.'],
+    3: ['황금노적가리 적갑 발원 기도문', '황금 노적가리처럼 재물이 산을 이루는 복을 주관하시는 신령께 발원하옵나이다. 붉은 갑옷의 호랑이 기운으로 재물을 지키고 불리게 하시어, 들어온 복이 새어 나가지 않고 차곡차곡 쌓이게 하옵소서. 일터마다 풍요의 기운이 가득하고, 가난과 궁핍의 그늘은 구름처럼 흩어지게 하옵소서. 쌓인 황금 같은 복을 베풀며 살아가는 넉넉한 삶이 되게 하옵소서.'],
+    4: ['장원급제 합격·승진·취업 발원 기도문', '학문과 벼슬의 길을 밝히시는 신령께 지극한 정성으로 발원하옵나이다. 장원급제의 기운을 내리시어 시험과 면접의 자리에서 머리가 맑아지고 아는 것이 막힘없이 떠오르게 하옵소서. 합격의 소식과 승진의 기쁨, 좋은 일터와의 인연이 제 발걸음을 따라 찾아오게 하옵소서. 노력이 헛되지 않고 그 결실이 가문의 영광이 되게 하옵소서.'],
+    5: ['팔만사천조왕성 가화만사성 발원 기도문', '부엌과 집안을 지키시는 조왕신께 지극한 정성으로 발원하옵나이다. 팔만사천 조왕의 기운으로 가정의 일체 탈이 소멸하고, ‘가화만사성(家和萬事成)’의 글귀처럼 집안이 화목하여 모든 일이 이루어지게 하옵소서. 가족의 마음이 서로 둥글게 맺어지고, 무량한 큰 복이 대문 안에 머물게 하옵소서. 웃음소리 끊이지 않는 따뜻한 가정이 되게 하옵소서.'],
+    6: ['대인관계 원만 발원 기도문', '사람과 사람 사이의 인연을 둥글게 맺어 주시는 신령께 발원하옵나이다. 호랑이의 당당함과 토끼의 온화함을 함께 내리시어, 만나는 사람마다 마음이 열리고 관계가 원만해지게 하옵소서. 오해와 다툼은 봄눈처럼 녹아 사라지고, 귀한 인연이 제 곁에 머물게 하옵소서. 베푼 정성이 배가 되어 돌아오는 복된 삶이 되게 하옵소서.'],
+    7: ['질병소멸 가내평안 발원 기도문', '건강과 평안을 주관하시는 신령께 지극한 정성으로 발원하옵나이다. ‘건강장수 가내평안(健康長壽 家內平安)’의 글귀처럼 질병은 물러가고 집안에는 평안이 깃들게 하옵소서. 아픈 곳은 치유의 기운으로 감싸 주시고, 가족 모두가 무탈하게 하루하루를 보내게 하옵소서. 거북의 긴 수명처럼 오래도록 건강한 삶이 이어지게 하옵소서.'],
+    8: ['수복강녕장수 발원 기도문', '수명과 복을 내리시는 신령께 지극한 정성으로 발원하옵나이다. ‘수복강녕(壽福康寧)’의 기운으로 오래도록 건강하고 복되게 살아가게 하옵소서. 학의 고고한 날갯짓처럼 근심은 멀리 날아가고, 몸과 마음에 맑은 기운이 가득하게 하옵소서. 자손의 번영을 보며 웃을 수 있는 장수의 복을 내리시옵소서.'],
+    9: ['가운번성번창 발원 기도문', '집안의 운세를 번성하게 하시는 신령께 발원하옵나이다. ‘가운만사여의(家運萬事如意)’의 글귀처럼 집안의 모든 일이 뜻대로 이루어지고, 살림이 날로 번창하게 하옵소서. 행복의 기운이 대문 안에 가득 차오르고, 가족의 앞길마다 빛이 비치게 하옵소서. 대대로 번성하는 복된 가문이 되게 하옵소서.'],
+    10: ['문서체결 인수 발원 기도문', '문서와 계약의 성사를 주관하시는 신령께 지극한 정성으로 발원하옵나이다. ‘문서계약성사(文書契約成事)’의 기운으로 계약과 문서의 일이 막힘없이 순조롭게 이루어지게 하옵소서. 도장을 찍는 자리마다 좋은 인연과 바른 조건이 함께하게 하시고, 속임과 분쟁은 멀리 물러가게 하옵소서. 맺은 약속이 모두에게 복이 되는 성사가 되게 하옵소서.'],
+    11: ['삼재액운 소멸 발원 기도문', '액운을 거두어 가시는 신령께 지극한 정성으로 발원하옵나이다. 삼재와 액운이 조용히 소멸하고, 무탈한 날들이 이어지게 하옵소서. 다가오는 화는 비켜 가게 하시고, 지나간 고난은 복으로 바뀌게 하옵소서. 맑은 기운이 저와 가족을 감싸 평안한 걸음이 되게 하옵소서.'],
+    12: ['관재구설 시비 소멸 발원 기도문', '시비와 구설을 잠재우시는 신령께 발원하옵나이다. ‘관재구설소멸(官災口舌消滅)’의 기운으로 관재와 구설, 다툼이 흔적 없이 사라지게 하옵소서. 억울한 일은 바르게 풀리고, 말로 인한 화는 봄바람에 흩어지게 하옵소서. 평온한 마음으로 본업에 집중하는 날들이 되게 하옵소서.'],
+    13: ['대중인기 구독자수 무량증가 발원 기도문', '많은 이들의 사랑과 관심을 모아 주시는 신령께 발원하옵나이다. ‘구독자수무량증가(購讀者數無量增加)’의 글귀처럼 저의 이야기가 널리 닿고, 구독의 인연이 무량히 늘어나게 하옵소서. 만인의 사랑을 받는 기운으로 창작의 길에 빛이 비치고, 악플과 시기는 멀리 물러가게 하옵소서. 함께 웃고 응원하는 복된 공동체가 되게 하옵소서.'],
+    14: ['학업성취 발원 기도문', '배움의 길을 밝히신 세종대왕의 기운을 빌어 지극한 정성으로 발원하옵나이다. 공부가 쉬워지고 이해가 깊어져 학업에서 빛나는 성과를 거두게 하옵소서. 집중의 기운이 머리에 가득하고, 배운 것이 삶에 쓰이는 지혜가 되게 하옵소서. 끊임없이 배우며 성장하는 복된 삶이 되게 하옵소서.'],
+    15: ['복돼지 사업번창 발원 기도문', '복을 몰고 오는 복돼지의 기운을 주관하시는 신령께 발원하옵나이다. ‘부귀영화 불로장생(富貴榮華 不老長生)’의 글귀처럼 사업이 번창하고 재물이 넉넉히 쌓이게 하옵소서. 복돼지가 물어 오는 복이 일터와 가정에 가득 차오르고, 손재와 막힘은 멀리 물러가게 하옵소서. 베풀며 살아가는 풍요로운 삶이 되게 하옵소서.']
+  };
+  const prayerOf = it => PRAYERS[it.n] || PRAYERS[1];
+
 
   function G(st) {
     if (!st.gold || typeof st.gold !== 'object') st.gold = {};
@@ -45,6 +65,8 @@
     if (typeof g.q !== 'string') g.q = '';
     if (!g.sel) g.sel = 1;
     if (!g.burned || typeof g.burned !== 'object') g.burned = {};
+    if (typeof g.prayWish !== 'string') g.prayWish = '';
+    if (!g.praySel) g.praySel = 0;
     return g;
   }
   /* 오늘의 부적: 날짜 해시로 매일 한 장 (같은 날엔 항상 같은 부적) */
@@ -77,7 +99,8 @@
       '<div style="flex:1;min-width:0"><span class="pill pill--gold">' + ic('sparkle', 'ic--xs') + ' 오늘의 부적</span>' +
       '<h2>' + esc(t.name) + '</h2><p class="cap">' + esc(t.desc) + '</p>' +
       '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn btn--gold btn--sm" data-act="gold-open" data-n="' + t.n + '">부적 열어 보기</button>' +
-      '<button class="btn btn--sm" style="background:rgba(255,255,255,.14);color:#FFEFC0" data-act="gold-random">' + ic('refresh', 'ic--xs') + ' 다른 부적 뽑기</button></div></div></div>' +
+      '<button class="btn btn--sm" style="background:rgba(255,255,255,.14);color:#FFEFC0" data-act="gold-random">' + ic('refresh', 'ic--xs') + ' 다른 부적 뽑기</button>' +
+      '<button class="btn btn--sm" style="background:rgba(255,255,255,.14);color:#FFEFC0" data-act="gold-today-pray">' + ic('flame', 'ic--xs') + ' 오늘의 기도 7분</button></div></div></div>' +
       '<div style="position:relative;z-index:1;margin-top:12px"><div class="section-head"><span class="cap" style="color:#FFEFC0;font-weight:800">컬렉션 진행도 ' + g.seen.length + ' / ' + ITEMS.length + '종</span><span class="cap" style="color:#E6D9FF">' + pct + '%</span></div>' +
       '<div class="gold-prog"><i style="width:' + pct + '%"></i></div>' +
       (pct >= 100 ? '<p class="cap" style="color:#FFE9A8;margin-top:6px">열다섯 종의 황금부적을 모두 만났습니다. 컬렉션이 완성되었어요.</p>' : '') + '</div></section>' +
@@ -108,6 +131,10 @@
       '<p class="cap" style="position:relative;z-index:1;text-align:center;color:#E6D9FF;margin-top:14px">부적을 눌러 뒤집고, 손가락으로 끌어 돌려 보세요. 빛이 따라 움직입니다</p></section>' +
       '<div class="card"><h3 class="h3">' + esc(it.name) + '</h3><p class="body" style="color:var(--ink-2)">' + esc(it.desc) + '</p>' +
       '<p class="cap" style="margin-top:6px">효능을 보장하는 부적이 아니라, 정성을 모아 기원하는 마음을 담는 부적입니다.</p></div>' +
+      '<div class="card gold-pray"><span class="pill pill--gold">' + ic('flame', 'ic--xs') + ' 기도문</span><h3 class="h3" style="margin-top:8px">' + esc(prayerOf(it)[0]) + '</h3>' +
+      '<p class="body gold-pray-text">' + esc(prayerOf(it)[1]) + '</p>' +
+      '<p class="cap" style="margin-top:8px">오늘의 기도문구에 자신의 기도내용을 더해, 화면을 보며 7분간 같은 내용을 반복해 읊조리면 기도가 완성됩니다.</p>' +
+      '<button class="btn btn--gold wide" style="margin-top:10px" data-act="gold-pray" data-n="' + it.n + '">' + ic('flame', 'ic--s') + ' 7분 기도 시작하기</button></div>' +
       '<div class="card gold-buy"><h3 class="h3">실물 부적 구입</h3><p class="body" style="color:var(--ink-2)">이 부적을 실물로 소장하고 싶으신 분들을 위한 구입 안내를 준비하고 있습니다.</p>' +
       '<button class="btn btn--gold wide" style="margin-top:10px" data-act="gold-buy" data-n="' + it.n + '">' + ic('sparkle', 'ic--s') + ' 구입 안내 보기</button></div>' +
       '<div class="gold-actions">' +
@@ -116,6 +143,28 @@
       '<button class="btn btn--secondary" data-act="gold-flipbtn">' + ic('refresh', 'ic--s') + ' 뒤집어 감상하기</button></div>' +
       (others.length ? '<div><div class="section-head"><h3 class="h3">같은 기원을 담은 부적</h3></div><div class="gold-recent">' +
         others.map(x => '<button data-act="gold-open" data-n="' + x.n + '"><img src="' + IMG(x.n) + '" alt="" loading="lazy" draggable="false"><span>' + esc(x.name) + '</span></button>').join('') + '</div></div>' : '') +
+      '</main>' + tabbar('tal') + '</div>';
+  };
+
+
+  /* 오늘의 기도 — 기도문구를 보며 7분간 반복 읊조리는 화면 */
+  S.goldpray = function (st) {
+    const g = G(st), it = g.praySel ? item(g.praySel) : todayItem(), pr = prayerOf(it);
+    return '<div class="screen gold-wrap">' + appbar({ back: true, eyebrow: '오늘의 기도 · ' + esc(it.name), title: '7분 기도' }) +
+      '<main class="content" style="gap:12px">' +
+      '<section class="gold-stage gold-pray-stage"><canvas class="gold-fx" data-gold-fx></canvas><div class="halo"></div><div class="ring"></div>' + sparks(14) +
+      '<img class="gold-pray-img" src="' + IMG(it.n) + '" alt="' + esc(it.name) + '" draggable="false">' +
+      '<div class="gold-pray-ring" aria-hidden="true"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" class="gp-track"/><circle cx="60" cy="60" r="54" class="gp-bar" id="gpBar"/></svg>' +
+      '<div class="gold-pray-time" id="gpTime">7:00</div></div>' +
+      '<p class="cap" style="position:relative;z-index:1;text-align:center;color:#E6D9FF">기도문구를 보며 같은 내용을 천천히 반복해 읊조려 보세요.<br>7분이 지나면 오늘의 기도가 완성됩니다.</p></section>' +
+      '<div class="card gold-pray"><span class="pill pill--gold">' + ic('flame', 'ic--xs') + ' 오늘의 기도문구</span><h3 class="h3" style="margin-top:8px">' + esc(pr[0]) + '</h3>' +
+      '<p class="body gold-pray-text gold-pray-text--big">' + esc(pr[1]) + '</p></div>' +
+      '<div class="card"><h3 class="h3">나의 기도내용 더하기</h3><p class="cap" style="margin:4px 0 8px">오늘의 기도문구에 자신의 기도내용을 추가해서 함께 기도해 보세요.</p>' +
+      '<textarea id="gpWish" class="gold-pray-wish" rows="3" placeholder="예: 우리 가족이 건강하고, 하는 일이 순조롭게 풀리기를 기원합니다" aria-label="나의 기도내용">' + esc(g.prayWish) + '</textarea></div>' +
+      '<div class="gold-pray-done" id="gpDone" style="display:none">' + ic('sparkle', 'ic--s') + ' 7분 기도가 완성되었습니다. 당신의 정성이 하늘에 올라갔습니다.</div>' +
+      '<div class="gold-actions"><button class="btn btn--gold wide" id="gpToggle">' + ic('flame', 'ic--s') + ' 기도 시작</button>' +
+      '<button class="btn btn--secondary" id="gpReset">처음부터</button>' +
+      '<button class="btn btn--secondary" data-act="gold-pray-back">부적으로 돌아가기</button></div>' +
       '</main>' + tabbar('tal') + '</div>';
   };
 
@@ -159,6 +208,10 @@
         window.ATTal.burnPreview(IMG(it.n), it.name, () => { A().render(); });
       } else A().toast('연소 효과를 불러오지 못했습니다', 'info');
     },
+    'gold-pray': el => { const st = A().state(), g = G(st); g.praySel = +el.dataset.n || 1; A().save(); A().go('goldpray'); },
+    'gold-today-pray': () => { const st = A().state(), g = G(st); g.praySel = todayItem().n; A().save(); A().go('goldpray'); },
+    'gold-back': () => { const st = A().state(); st.history = st.history.filter(r => r !== 'golddetail' && r !== 'goldpray'); st.route = 'gold'; A().render(); },
+    'gold-pray-back': () => { const st = A().state(); st.history = st.history.filter(r => r !== 'goldpray'); st.route = 'golddetail'; A().render(); },
     'gold-buy': () => {
       if (A().sheet) A().sheet('실물 부적 구입 안내', '실물 황금부적 구입은 아직 준비 중입니다. 실제 결제 연동이 완료되면 이곳에서 안내해 드리겠습니다. 지금은 컬렉션의 모든 부적을 무료로 감상하고 태워 올리실 수 있습니다.', '확인', () => {});
       else A().toast('구입 준비 중입니다', 'info');
@@ -327,6 +380,79 @@
   X.after.golddetail = after;
   X.leave.gold = () => cancelAnimationFrame(raf);
   X.leave.golddetail = () => cancelAnimationFrame(raf);
+
+
+  /* 뒤로가기: 부적 상세/기도에서 누르면 목록(상세)으로 — 앱 종료 아님 */
+  X.back.push(function (st) {
+    if (st.route === 'golddetail') { st.history = st.history.filter(r => r !== 'golddetail' && r !== 'goldpray'); st.route = 'gold'; A().render(); return true; }
+    if (st.route === 'goldpray') { st.history = st.history.filter(r => r !== 'goldpray'); st.route = 'golddetail'; A().render(); return true; }
+    return false;
+  });
+  /* 앱 내 뒤로 버튼도 같은 규칙으로 (appbar의 data-act 교체) */
+  function fixBackBtn(phone, act) {
+    const b = phone.querySelector('.appbar [data-act="back"]');
+    if (b) b.dataset.act = act;
+  }
+  /* 7분 기도 타이머 */
+  let prayInt = 0;
+  function prayTimer(phone, st) {
+    const timeEl = phone.querySelector('#gpTime'), bar = phone.querySelector('#gpBar'),
+      btn = phone.querySelector('#gpToggle'), reset = phone.querySelector('#gpReset'),
+      done = phone.querySelector('#gpDone'), wish = phone.querySelector('#gpWish');
+    if (!timeEl || !btn) return;
+    const TOTAL = 7 * 60, CIRC = 2 * Math.PI * 54;
+    let left = TOTAL, running = false, endAt = 0;
+    if (bar) { bar.style.strokeDasharray = CIRC; bar.style.strokeDashoffset = CIRC; }
+    const draw = () => {
+      const m = Math.floor(left / 60), sec = left % 60;
+      timeEl.textContent = m + ':' + String(sec).padStart(2, '0');
+      if (bar) bar.style.strokeDashoffset = CIRC * (left / TOTAL);
+    };
+    const stop = () => { running = false; clearInterval(prayInt); prayInt = 0; };
+    const finish = () => {
+      stop(); left = 0; draw();
+      btn.innerHTML = '다시 기도하기';
+      if (done) done.style.display = '';
+      A().toast('7분 기도가 완성되었습니다', 'sparkle');
+      if (A().cheerBurst) A().cheerBurst(2600);
+    };
+    btn.addEventListener('click', () => {
+      if (running) { stop(); btn.innerHTML = '이어서 기도하기'; return; }
+      if (left <= 0) { left = TOTAL; if (done) done.style.display = 'none'; }
+      running = true; endAt = Date.now() + left * 1000;
+      btn.innerHTML = '일시정지';
+      clearInterval(prayInt);
+      prayInt = setInterval(() => {
+        left = Math.max(0, Math.round((endAt - Date.now()) / 1000));
+        draw();
+        if (left <= 0) finish();
+      }, 250);
+    });
+    if (reset) reset.addEventListener('click', () => { stop(); left = TOTAL; draw(); btn.innerHTML = '기도 시작'; if (done) done.style.display = 'none'; });
+    if (wish) wish.addEventListener('input', () => { G(st).prayWish = wish.value; A().save(); });
+    draw();
+  }
+  const afterPray = (st, phone) => { particles(phone); fixBackBtn(phone, 'gold-pray-back'); prayTimer(phone, st); };
+  X.after.goldpray = afterPray;
+  X.leave.goldpray = () => { cancelAnimationFrame(raf); clearInterval(prayInt); prayInt = 0; };
+  const afterDetail = X.after.golddetail;
+  X.after.golddetail = (st, phone) => { afterDetail(st, phone); fixBackBtn(phone, 'gold-back'); };
+
+  /* 일초선생 프로필 클릭 시 전체사진 보기 */
+  if (!window.__dosaProfileBound) {
+    window.__dosaProfileBound = true;
+    document.addEventListener('click', e => {
+      const img = e.target.closest && e.target.closest('.dosa-face, .dosa-hero-img');
+      if (!img) return;
+      const phone = A().phone || document.body;
+      const old = phone.querySelector('.dosa-full-ov'); if (old) old.remove();
+      const ov = document.createElement('div');
+      ov.className = 'dosa-full-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', '일초선생 전체사진');
+      ov.innerHTML = '<img src="img/dosa-full.webp" alt="일초선생 전체사진"><div class="dosa-full-name">일초선생</div><button class="dosa-full-close" aria-label="닫기">닫기</button>';
+      ov.addEventListener('click', () => ov.remove());
+      phone.appendChild(ov);
+    });
+  }
 
   window.ATGOLD = { items: ITEMS, cats: CATS, today: todayItem, state: G };
 })();

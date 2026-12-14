@@ -74,3 +74,24 @@
 .gold-face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .gold-face--back{transform:rotateY(180deg);z-index:2}
 .gold-flip.is-flipped .gold-face--back{box-shadow:0 24px 50px rgba(0,0,0,.5),0 0 0 3px rgba(255,233,168,.9),0 0 54px rgba(233,185,73,.7)}
+
+/* 기도문 · 오늘의 기도 7분 */
+.gold-pray{background:linear-gradient(160deg,#FFF9E8,#FFF3D6);border:1px solid #EFD488}
+.gold-pray-text{color:#4A3200;line-height:1.85;margin-top:8px;white-space:pre-line}
+.gold-pray-text--big{font-size:16.5px;font-weight:600}
+.gold-pray-stage{text-align:center}
+.gold-pray-img{position:relative;z-index:1;width:min(62%,240px);border-radius:16px;box-shadow:0 20px 44px rgba(0,0,0,.5),0 0 0 3px rgba(255,233,168,.75),0 0 44px rgba(233,185,73,.55);animation:goldFloat 4.6s ease-in-out infinite}
+.gold-pray-ring{position:relative;z-index:1;width:150px;height:150px;margin:16px auto 6px}
+.gold-pray-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.gold-pray-ring circle{fill:none;stroke-width:7;stroke-linecap:round}
+.gp-track{stroke:rgba(255,255,255,.16)}
+.gp-bar{stroke:url(#gpGrad);stroke:#E9B949;filter:drop-shadow(0 0 8px rgba(233,185,73,.8));transition:stroke-dashoffset .3s linear}
+.gold-pray-time{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:900;color:#FFEFC0;text-shadow:0 2px 16px rgba(233,185,73,.6);font-variant-numeric:tabular-nums}
+.gold-pray-wish{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:12px;font-size:15px;line-height:1.6;background:var(--surface);color:var(--ink);resize:vertical;box-sizing:border-box}
+.gold-pray-done{display:flex;align-items:center;gap:8px;justify-content:center;background:linear-gradient(140deg,#E9B949,#B97F16);color:#FFF6DE;font-weight:800;border-radius:16px;padding:14px;text-align:center;box-shadow:0 12px 28px rgba(185,127,22,.45);animation:goldPop .5s cubic-bezier(.2,1.6,.4,1)}
+/* 일초선생 프로필 전체사진 */
+.dosa-face,.dosa-hero-img{cursor:pointer}
+.dosa-full-ov{position:absolute;inset:0;z-index:9998;background:rgba(10,6,26,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;animation:goldInSoft .35s ease}
+.dosa-full-ov img{max-width:100%;max-height:78%;object-fit:contain;border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.6),0 0 0 3px rgba(255,233,168,.7)}
+.dosa-full-name{color:#FFEFC0;font-size:20px;font-weight:900;letter-spacing:.04em}
+.dosa-full-close{background:linear-gradient(140deg,#E9B949,#B97F16);color:#FFF6DE;font-weight:800;border-radius:99px;padding:10px 28px}
