@@ -6,10 +6,10 @@ iOS 코드는 [algetalk-ios](https://github.com/ciel7565/algetalk-ios) 리포에
 ## 버전
 
 - 패키지: `com.museedle.algetalk`
-- 버전: **0.12.0** (versionCode **5**)
+- 버전: **0.13.0** (versionCode **7**)
 - minSdk **25** (Android 7.1) · targetSdk **36**
 - 권한: 마이크(`RECORD_AUDIO`), 인터넷(`INTERNET`), 오디오 설정 변경.
-- ⚠️ 스토어 스크린샷에는 옛 버전 표기(2.0.0)가 남아 있을 수 있습니다. 이 소스 기준 버전은 **0.12.0**입니다.
+- ⚠️ 스토어 스크린샷에는 옛 버전 표기(2.0.0)가 남아 있을 수 있습니다. 이 소스 기준 버전은 **0.13.0**입니다.
 
 ## 구성
 
@@ -46,7 +46,7 @@ ANDROID_JAR=$ANDROID_HOME/platforms/android-36/android.jar \
 BUNDLETOOL_JAR=/path/to/bundletool.jar \
 KEYSTORE=/path/to/release.keystore KS_PASS=... KEY_ALIAS=upload \
   ./build-algetalk-aab.sh
-# 결과: build/algetalk-0.12.0.aab
+# 결과: build/algetalk-0.13.0.aab
 ```
 
 ### Capacitor (정식 경로)
@@ -69,7 +69,21 @@ Capacitor 프로젝트(`mobile/android`)의 minSdk는 Capacitor 9 요구사항�
 
 기본 서버는 `https://aladintalk.com/algetalk` (`web/config.js`의 `DEFAULT_SERVER`).
 서버 코드(PHP)는 이 리포에 없습니다.
-프리미엄 결제는 앱 안에서 시뮬레이션만 됩니다 — Play Billing 연동 전에는 스토어 상품을 만들지 말 것.
+앱은 **무료 앱**입니다. 앱 안에 로그인·본인인증·결제·광고 화면이 없고, 유료 상품을 만들지 않습니다.
+(0.12.0까지 있던 가짜 로그인·가짜 결제·가짜 광고·전자책/부적 판매 화면은 0.13.0에서 걷어냈습니다.)
+
+## 원스토어 검증 반려 수정 (0.13.0)
+
+2026-12-14 원스토어 검증(요청 1061487)이 세 가지 사유로 반려되어, `fix/onestore-review-free` 브랜치에서 고쳤습니다.
+
+| 반려 사유 | 0.13.0에서 한 일 |
+| --- | --- |
+| ① 로그인·본인인증·결제가 실제 동작 없이 완료 화면으로 진입 | 소셜 로그인 4종·18세 미만 본인인증 화면과 `login`·`verify` 동작 삭제. 결제·자동결제·도서 구매 화면과 가짜 광고(`showAd`) 삭제 |
+| ② 외부결제 '사용안함'인데 앱에 결제 UI가 있음 | 설정 › 결제(구독 관리·단품·결제 이력), 프리미엄 페이월, 토스 결제위젯 목업, 전자책 책방/서재, 부적 묶음 판매, 매니저 정산 화면 삭제. 소원 슬롯 제한·하트 제한도 없애 모든 기능 무료 |
+| ③ 약관 고지·동의 절차 없음 | 첫 실행 동의 화면(`S.consent`): `[필수] 이용약관` / `[필수] 개인정보 수집·이용` 체크박스 2개 + '보기' 링크, 둘 다 체크해야 시작. 약관 주소는 `config.js`/`screens.js` 기본값으로 항상 채워짐 |
+
+- 이용약관: https://ciel7565.github.io/app-privacy/algetalk-terms.html · 개인정보처리방침: https://ciel7565.github.io/app-privacy/algetalk.html
+- 링크는 앱(WebView)에서 `location` 이동으로 넘겨 네이티브 셸이 외부 브라우저를 엽니다 (`window.open`은 이 셸에서 동작하지 않았음).
 
 ## Play 스토어
 

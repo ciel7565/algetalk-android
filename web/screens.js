@@ -140,9 +140,22 @@ window.AT = (function () {
   /* ---------------- 데이터 ---------------- */
   /* 분야: '돈'에 치우치지 않도록 합격·면접·다이어트·신년·응원을 같은 무게로 둔다. 순서가 곧 칩 순서. */
   const BGM_LABEL = { none: '없음', rain: '빗소리', waves: '파도', cosmos: '우주' };
-  /* 회사·지원 정보 — 비어 있는 항목은 설정에 "준비 중"으로 보이고 눌리지 않는다.
-     index.html 에서 window.AT_COMPANY = { supportEmail, youtubeUrl, termsUrl, privacyUrl, biz: [['상호', '…'], …] } 로 채운다 (HANDOFF 07) */
-  const COMPANY = Object.assign({ supportEmail: '', youtubeUrl: '', termsUrl: '', privacyUrl: '', biz: null }, window.AT_COMPANY || {});
+  /* 회사·지원 정보 — index.html·config.js·서버가 넣은 값이 비어 있으면 아래 기본값을 쓴다.
+     약관·개인정보처리방침 주소는 앱에 항상 들어 있어야 한다 (스토어 검증: '약관 보기'가 반응해야 함).
+     window.AT_COMPANY = { supportEmail, youtubeUrl, termsUrl, privacyUrl, biz: [['상호', '…'], …] } */
+  const COMPANY_DEFAULT = {
+    supportEmail: 'jcw7565@gmail.com',
+    termsUrl: 'https://ciel7565.github.io/app-privacy/algetalk-terms.html',
+    privacyUrl: 'https://ciel7565.github.io/app-privacy/algetalk.html',
+    youtubeUrl: '', biz: null
+  };
+  const COMPANY = (function () {
+    const c = window.AT_COMPANY || {}, out = {};
+    Object.keys(COMPANY_DEFAULT).forEach(function (k) {
+      out[k] = k === 'biz' ? (Array.isArray(c.biz) && c.biz.length ? c.biz : null) : (c[k] || COMPANY_DEFAULT[k]);
+    });
+    return out;
+  })();
   const CATS = { exam: ['합격', 'cap'], interview: ['면접', 'briefcase'], diet: ['다이어트', 'activity'], money: ['돈', 'coin'], health: ['건강', 'activity'], love: ['사랑', 'heart'], career: ['커리어', 'briefcase'], home: ['집', 'home'], newyear: ['신년', 'sparkle'], cheer: ['응원', 'heart'], etc: ['기타', 'edit'] };
   const TEMPLATES = {
     exam: '나는 2026년 11월 19일 수능에서 목표한 1등급을 받고 있다',
@@ -197,34 +210,16 @@ window.AT = (function () {
     idle3: ['지니가 기다리고 있어요', '램프가 3일째 꺼져 있어요. 켜기만 하면 이어가요'],
     day7: ['7일째예요, 주인님', '일주일을 채운 사람은 10명 중 3명뿐이에요'],
     day21: ['21일, 습관의 문턱을 넘었어요', '이제부터는 제가 매일 깨워드릴게요'],
-    done66: ['66일 완주! 프리미엄 1개월을 열어뒀어요', '소원클럽에 자랑하러 가요'],
+    done66: ['66일 완주! 습관 배지를 받았어요', '소원클럽에 자랑하러 가요'],
     family: ['엄마의 응원 소원이 도착했어요', '오늘부터 플레이리스트에서 함께 재생돼요'],
-    trial: ['무료 체험이 내일 끝나요', '계속 쓸지 지금 정해도 늦지 않아요'],
     newyear: ['2027년 소원, 아직 안 적었어요?', '1월 1일 전에 녹음하면 신년 배지를 드려요']
   };
 
-  /* ---------------- 책방 · 결제 상품 ----------------
-     도서는 관리자(admin.html)에서 등록·수정한다. 아래는 저자 원고(첨부 HWP·PPTX)에서 옮긴 기본 카탈로그.
-     전자책 가격은 국내 자기계발 전자책 시세(종이책 정가의 60~70%)로 잡은 가칭. */
-  const BOOKS = [
-    { id: 'b1', title: '주인님 소원을 녹음하세요', sub: '꿈을 이루기 위해 기본적으로 알아야 할 지침과 실행방법', author: '안해수 (일초도사)', publisher: '알지톡 출판사', format: '전자책 · EPUB/PDF', pages: 93, listPrice: 14000, price: 9800, status: 'sale', cover: 'cover1', added: '2026.10.15', sales: 312, preview: 2,
-      desc: '꿈을 찾고, 목표를 정하고, 녹음으로 우주에 전달하기까지. 7.83 Hz와 하루 10,800번의 원리, ANSWER 법칙, 녹음하기 좋은 시간, 로드맵과 APPLE TREE까지 소원 녹음을 제대로 하는 법을 담은 안해수 저자의 가이드.',
-      toc: ['주인님, 소원을 녹음하세요', 'STEP 1. 꿈을 꾸다 · 꿈을 찾아내는 방법', 'STEP 2. 목표를 설정한다', '사람은 영과 육체와 이름과 숫자의 범주에서 살아간다', 'STEP 3. 목표를 녹음하다', '꿈을 이루는 녹음기 알지톡이란?', 'STEP 4. ANSWER 법칙으로 녹음하는 방법', '녹음하기 좋은 시간과 재생방법', 'STEP 5. 성공하는 사람과 실패하는 사람', 'STEP 6. 메모장에 꿈과 목표를 작성하는 조언', 'STEP 7. 꿈과 목표를 이루기 위해 기록하는 로드맵', 'STEP 8. APPLE TREE SYSTEM', '일초도사 안해수의 어록'],
-      features: ['roadmap', 'volume', 'numbers'] },
-    { id: 'b2', title: '실사구시 생활역학비급서', sub: 'I CHING 64 · 이름으로 알아보는 건강법 · 재복있는 전화번호 구성법', author: '일초도사 안해수', publisher: '알지톡 출판사', format: '전자책 · PDF', pages: 163, listPrice: 0, price: 0, status: 'private', added: '2026.10.15', sales: 0, preview: 0,
-      desc: '8진법 수리로 전화번호·비밀번호·번지의 길흉을 보는 법과 64괘 풀이.',
-      note: '저자 지침: "제자 분들만을 위해 집필 · 타인에게 배포하지 마시고". 판매 여부와 가격은 저자 확정 전까지 비공개.',
-      toc: ['당신은 어떤 숫자와 함께 세상을 살고 있나요', '8진법의 구성 원리', '운명을 예측하는 숫자로 전환하는 방법', '숫자로 운명을 보는 방법 · 새로운 전화번호를 구성하는 방법', '숫자의 의미 1부터 8까지', '64괘 풀이 (전화번호 · 소원 · 재물 · 사업 · 직장)'],
-      features: ['numbers'] },
-    { id: 'b3', title: '꿈을 이루는 녹음의 비밀', sub: '꿈을 이루기 위한 알지톡 녹음방법', author: '안해수', publisher: '알지톡 출판사', format: '전자책 · EPUB', pages: 0, listPrice: 0, price: 0, status: 'soon', added: '—', sales: 0, preview: 0, desc: '종이책으로 출간된 전작. 전자책 변환 후 입고 예정.', toc: [], features: [] },
-    { id: 'b4', title: 'I CHING 64', sub: '숫자로 운명을 알아보는 생활속의 역경학', author: '안해수', publisher: '알지톡 출판사', format: '전자책 · PDF', pages: 0, listPrice: 0, price: 0, status: 'soon', added: '—', sales: 0, preview: 0, desc: '64괘 전체 풀이. 숫자로 운명을 보는 생활 역경학.', toc: [], features: ['numbers'] }
-  ];
-  /* 토스페이먼츠로 받는 상품. sub = 빌링키 자동결제(구독), once = 결제위젯 일시불 */
-  const PRODUCTS = {
-    month: { id: 'month', name: '알지톡 프리미엄 · 월간', price: 9900, kind: 'sub', cycle: '매월', trial: 7 },
-    year: { id: 'year', name: '알지톡 프리미엄 · 연간', price: 79000, kind: 'sub', cycle: '매년', trial: 7 },
-    single: { id: 'single', name: '단품 소원권 20개', price: 50000, kind: 'once', desc: '구독 없이 평생 보관 · 개당 2,500원' }
-  };
+  /* ---------------- 상품 ----------------
+     앱은 무료로 제공하며 앱 안에서 파는 상품이 없다. 예전 상품 목록과 도서 판매 화면은
+     스토어 검증(외부결제 '사용안함')에 맞춰 걷어냈다. 서버가 config 의 products 를 보내도
+     목록이 비어 있어 sync.js 가 아무것도 켜지 않는다. */
+  const PRODUCTS = {};
 
   /* ---------------- 생년월일 → 전화번호 수리 (8진법) ----------------
      출처: 《실사구시 생활역학비급서》(일초도사 안해수) "운명을 예측하는 숫자로 전환하는 방법".
@@ -375,12 +370,11 @@ window.AT = (function () {
   function defaultState() {
     return {
       route: 'splash', history: [],
-      user: { name: '주인님', premium: false, minor: false, manager: false, lang: 'ko', autoLang: true, joined: '2026.09' },
+      user: { name: '주인님', lang: 'ko', autoLang: true, joined: '2026.09' },
       streak: 21, bestStreak: 21, todayPlays: 4812, goal: 10800, playing: true, loopPct: 0.42, totalPlays: 29175, achievedCount: 1,
       idleDays: 0, campaign: 'csat',
       currentWish: 1, genieState: 'idle', genieMsg: 0,
       family: { code: 'FAM-2K7Q', linked: [{ name: '하늘', role: '자녀', since: '2026.10.02', plays: 3120 }], cheers: [{ text: TEMPLATES.cheer, total: 8420, days: 12, status: 'playing' }] },
-      manager: { level: 2, rate: 30, active: 48, newThisMonth: 9, churned: 4, retention: 91, code: 'ALGE-7182', perMonth: 2079, perYear: 1382, payout: 99800, nextPayout: '11월 10일', recent: [['김*', '월간', '2일 전'], ['이*', '연간', '4일 전'], ['박*', '월간', '6일 전']] },
       week: { labels: ['목', '금', '토', '일', '월', '화', '수'], values: [3120, 3610, 2980, 4150, 3420, 3700, 4812], today: 6 },
       wishes: [
         { id: 1, title: '현금 1억', text: '나는 2027년 3월 안에 현금 1억을 갖고 있다', cat: 'money', status: 'playing', total: 14203, days: 21, today: 4812, dur: 6.4, started: '2026.09.24', silent: true, bgm: 'none', week: [2900, 3100, 2600, 3500, 2900, 3200, 4812] },
@@ -389,16 +383,13 @@ window.AT = (function () {
         { id: 4, title: '시험 합격', text: '나는 2027년 1월 시험에 합격해 축하를 받고 있다', cat: 'exam', status: 'playing', total: 5102, days: 7, today: 1900, dur: 6.9, started: '2026.10.08', silent: true, bgm: 'none', week: [0, 0, 500, 900, 800, 1000, 1900] },
         { id: 5, title: '새 노트북', text: '나는 새 노트북으로 매일 곡을 만들고 있다', cat: 'etc', status: 'done', total: 11060, days: 34, today: 0, dur: 5.2, started: '2026.07.10', doneAt: '2026.08', silent: true, bgm: 'none', week: [0, 0, 0, 0, 0, 0, 0] }
       ],
-      slots: { owned: 5, used: 5 },
       draft: { cat: 'exam', text: TEMPLATES.exam, dur: 0, silent: true, bgm: 'none', sleep: false, window: 'all' },
       rec: { phase: 'ready', t: 0 },
-      ads: { watched: 1, need: 3 },
       challenge: { day: 21, total: 66, restored: [9], restoreLeft: 1 },
       settings: { silent: true, volume: -12, bgm: 'none', sleep: false, sleepMin: 30, window: 'all', reminder: '07:00', streakAlert: true, challengeAlert: true },
       volUnit: 'hz', faqOpen: 0,
-      plan: 'year',
-      catalog: BOOKS.map(b => Object.assign({}, b)), library: [], orders: [], cart: null,
-      pay: { method: 'card', cardCo: 'kb', agree: true },
+      consent: null, consentDraft: {},
+      catalog: [], library: [], orders: [],          // 서버 동기화(sync.js)가 쓰는 자리 — 앱 안에서는 도서를 팔지 않는다
       num: { birth: '1992-11-20', purpose: 'money', target: '3-1', myPhone: '', keepFront: false, seed: 1 },
       roadmap: { seed: '', ego: '', will: '', action: '' },
       // 아래 5개는 화면을 채우려고 지어낸 보기 글이다(실제 회원 후기가 아님). sample 표시가 있으면 앱이 「예시」라고 밝힌다. 실제 운영 전에 관리자 › 광장에서 지운다.
@@ -419,7 +410,6 @@ window.AT = (function () {
   function todayLabel(d) { d = d || new Date(); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DOW[d.getDay()] + '요일'; }
   function weekLabels(d) { const out = []; for (let i = 6; i >= 0; i--) out.push(DOW[(d.getDay() - i + 7) % 7]); return out; }
   const hhmm = t => { const d = new Date(t); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
-  const dotDay = n => { const d = new Date(); d.setDate(d.getDate() + (n || 0)); return dayKey(d).replace(/-/g, '.'); };   // 오늘(+n일) 2026.12.15 꼴
   /* 조사: 마지막 글자의 받침으로 고른다 — josa('합격', '이/가') → '이'. 끝의 문장부호·말줄임표는 건너뛰고,
      숫자는 읽는 소리(영·일·이·삼…)로 본다. '으로/로' 는 ㄹ 받침이면 '로'. 한글·숫자로 끝나지 않으면 '이(가)' 겹표기 */
   function josa(word, pair) {
@@ -436,12 +426,13 @@ window.AT = (function () {
   function inPlayWindow(w, d) { if (!w || w.window !== 'day') return true; const h = (d || new Date()).getHours(); return h >= DAY_WINDOW[0] && h < DAY_WINDOW[1]; }
 
   /* 앱 첫 실행 상태 — 샘플 소원·숫자 없이 시작한다. 설계서·프로토타입(prototype.html)은 defaultState 의 샘플을 그대로 쓴다.
-     무료 소원 슬롯은 1개로 시작(첫 소원은 광고 없이 보낼 수 있게) — 이후 광고 3개·단품·구독으로 늘린다. */
+     소원은 개수 제한 없이 보낼 수 있다 (광고·단품·구독 없음). */
   function firstRunState() {
     const s = defaultState(), now = new Date();
     Object.assign(s, {
       streak: 0, bestStreak: 0, todayPlays: 0, totalPlays: 0, playing: false, loopPct: 0, achievedCount: 0,
-      currentWish: null, genieState: 'idle', wishes: [], slots: { owned: 1, used: 0 }, ads: { watched: 0, need: 3 },
+      currentWish: null, genieState: 'idle', wishes: [],
+      consent: null, consentDraft: {},
       challenge: { day: 0, total: 66, restored: [], restoreLeft: 1 },
       family: { code: s.family.code, linked: [], cheers: [] },
       week: { labels: weekLabels(now), values: [0, 0, 0, 0, 0, 0, 0], today: 6 },
@@ -566,7 +557,7 @@ window.AT = (function () {
       '<h1 class="h1">말한 소원은<br>하루 10,800번 우주로 가요</h1>' +
       '<p class="lead">8초 녹음 한 번이면 알지가 하루 종일, 소리 없이 반복해요. 남은 건 매일 켜두는 것뿐이에요.</p>' +
       '<div class="dots" aria-label="1/3"><i class="is-on"></i><i></i><i></i></div></main>' +
-      '<div class="cta"><button class="btn btn--primary" data-go="onboarding2">시작하기</button><button class="btn btn--ghost" data-go="signin">이미 계정이 있어요</button></div></div>';
+      '<div class="cta"><button class="btn btn--primary" data-go="onboarding2">시작하기</button></div></div>';
   };
 
   S.onboarding2 = function (st) {
@@ -575,38 +566,29 @@ window.AT = (function () {
       '<main class="content" style="gap:12px"><h1 class="h1">이렇게 작동해요</h1>' +
       step('mic', '1. 내 목소리로 소원을 녹음해요', '알지가 문장을 함께 다듬어요. 8초면 충분해요.') +
       step('volx', '2. 소리 0 이하, 7.83 Hz로 하루 종일 반복', '볼륨 -12(지구 공명 7.83 Hz)로 8초마다 한 번씩. 하루 86,400초를 꽉 채우면 10,800번이에요. <button class="link" data-go="faq">원리 더 보기</button>') +
-      step('flame', '3. 21일이 습관을, 66일이 소원을', '하루 1시간(450번)만 켜두면 스트릭이 이어져요. 66일을 채우면 프리미엄 1개월을 드려요.') +
+      step('flame', '3. 21일이 습관을, 66일이 소원을', '하루 1시간(450번)만 켜두면 스트릭이 이어져요. 66일을 채우면 습관 배지를 드려요.') +
       '<div class="genie-row" style="margin-top:4px">' + genie('coach') + '<div class="bubble bubble--left">소원이 이루어지면 꼭 알려주세요. 소원클럽에 자랑하러 가요!</div></div>' +
       '<div class="spacer"></div><div class="dots" aria-label="2/3"><i></i><i class="is-on"></i><i></i></div></main>' +
-      '<div class="cta"><button class="btn btn--primary" data-go="signin">다음</button></div></div>';
+      '<div class="cta"><button class="btn btn--primary" data-go="consent">다음</button></div></div>';
   };
 
-  S.signin = function (st) {
+  /* 첫 실행 동의 — 이용약관과 개인정보 수집·이용에 체크박스로 명시적 동의를 받는다.
+     둘 다 체크해야 시작할 수 있고, 동의 기록은 기기에 남긴다(st.consent). 설정에서 언제든 다시 볼 수 있다. */
+  S.consent = function (st) {
+    const c = st.consentDraft || {}, all = !!(c.terms && c.privacy);
+    const item = (key, label, url) => '<div class="row"><label class="consent"><input type="checkbox" data-set="consentDraft.' + key + '"' + (c[key] ? ' checked' : '') + '><span>' + label + '</span></label>' +
+      (url ? '<button class="link" data-act="open-url" data-url="' + attr(url) + '">보기</button>' : '') + '</div>';
     return '<div class="screen">' + appbar({ back: true }) +
-      '<main class="content content--center" style="gap:12px"><div class="genie-wrap genie-wrap--sm">' + genie('idle') + '</div>' +
-      '<h1 class="h1">3초 만에 시작하기</h1><p class="lead">가입하면 바로 첫 소원을 녹음할 수 있어요.</p>' +
-      '<div style="display:flex;flex-direction:column;gap:10px;width:100%;margin-top:4px">' +
-      '<button class="btn btn--kakao" data-act="login">' + ic('chat') + ' 카카오로 계속하기</button>' +
-      '<button class="btn btn--apple" data-act="login">Apple로 계속하기</button>' +
-      '<button class="btn btn--google" data-act="login">Google로 계속하기</button>' +
-      '<button class="btn btn--outline" data-act="login">' + ic('phone') + ' 전화번호로 계속하기</button></div>' +
-      '<div class="card card--gold" style="width:100%;text-align:left;flex-direction:row;align-items:center;gap:12px"><span class="row-ic" style="background:#fff;color:var(--gold-ink)">' + ic('shield') + '</span>' +
-      '<div class="row-main"><div class="row-title">18세 미만이신가요?</div><div class="row-sub" style="color:var(--gold-ink)">본인인증하면 체험 소원 1개가 무료로 열려요</div></div><button class="btn btn--xs btn--dark" data-go="verify18">인증하기</button></div>' +
-      '<p class="cap">계속하면 <u>이용약관</u>과 <u>개인정보처리방침</u>에 동의하게 돼요.</p>' +
-      '<div class="dots" aria-label="3/3"><i></i><i></i><i class="is-on"></i></div></main></div>';
-  };
-
-  S.verify18 = function (st) {
-    return '<div class="screen">' + appbar({ back: true, title: '18세 미만 체험 소원' }) +
       '<main class="content" style="gap:12px">' +
-      '<div class="genie-row">' + genie('coach') + '<div class="bubble bubble--left">결제도 광고도 없이 <b>체험 소원 1개</b>를 열어드려요. 본인인증만 하면 돼요.</div></div>' +
-      '<div class="card"><div class="label">체험 소원에 포함</div>' +
-      '<div class="check">' + ok + '소원 1개 녹음 · 무가청 재생</div><div class="check">' + ok + '21일 스트릭 · 66일 챌린지 참여</div><div class="check">' + ok + '성장 리포트 · 소원클럽 읽기</div></div>' +
-      '<div class="card card--soft" style="gap:0"><div class="h3" style="padding-bottom:6px">인증 방식</div>' +
-      row('phone', '휴대폰 본인인증', '통신사 인증 · 약 30초', chev, ' data-act="verify"') + row('shield', 'PASS 앱 인증', 'PASS 앱이 설치되어 있어야 해요', chev, ' data-act="verify"') + '</div>' +
-      '<div class="card card--soft" style="flex-direction:row;align-items:center;gap:12px" data-go="family"><span class="row-ic">' + ic('users') + '</span><div class="row-main"><div class="row-title">보호자와 함께 시작</div><div class="row-sub">가족 초대 코드를 넣으면 보호자가 보낸 응원 소원이 플레이리스트에 함께 재생돼요</div></div>' + ic('chevR', 'ic--s') + '</div>' +
-      '<p class="cap">만 14세 미만은 보호자 동의가 함께 필요해요. 인증 정보는 나이 확인에만 쓰고 보관하지 않아요.</p><div class="spacer"></div></main>' +
-      '<div class="cta"><button class="btn btn--primary" data-act="verify">휴대폰 본인인증 하기</button><button class="btn btn--ghost" data-act="back">나중에 할게요</button></div></div>';
+      '<div class="genie-wrap genie-wrap--sm"><div class="bubble">시작하기 전에 <b>두 가지</b>에 동의해야 해요.</div>' + genie('idle') + '</div>' +
+      '<h1 class="h1">약관 확인하고 시작하기</h1>' +
+      '<p class="lead">동의하면 첫 소원을 바로 녹음할 수 있어요.</p>' +
+      '<div class="list list--card">' +
+      item('terms', '[필수] 이용약관 동의', COMPANY.termsUrl) +
+      item('privacy', '[필수] 개인정보 수집·이용 동의', COMPANY.privacyUrl) +
+      '</div>' +
+      '<p class="cap">동의를 거부하면 앱을 이용할 수 없어요. 마이크 권한은 동의한 뒤 녹음할 때 따로 물어봐요.</p><div class="spacer"></div></main>' +
+      '<div class="cta"><button class="btn btn--primary" data-act="consent-start"' + (all ? '' : ' disabled') + '>동의하고 시작하기</button></div></div>';
   };
 
   S.reminder = function (st) {
@@ -678,14 +660,12 @@ window.AT = (function () {
   S.record1 = function (st) {
     const d = st.draft;
     const chips = Object.keys(TEMPLATES).map(k => '<button class="chip' + (d.cat === k ? ' is-on' : '') + '" data-tpl="' + k + '">' + ic(k === 'free' ? 'edit' : CATS[k][1]) + ' ' + (k === 'free' ? '직접 쓰기' : CATS[k][0]) + '</button>').join('');
-    const slotWarn = st.slots.used >= st.slots.owned && !st.user.premium ? '<div class="card card--gold" style="flex-direction:row;align-items:center;gap:12px"><span class="row-ic" style="background:#fff;color:var(--gold-ink)">' + ic('lock') + '</span><div class="row-main"><div class="row-title">슬롯 ' + st.slots.used + '/' + st.slots.owned + ' 사용 중</div><div class="row-sub" style="color:var(--gold-ink)">녹음은 지금 해두고, 보낼 때 슬롯을 열면 돼요</div></div></div>' : '';
     return '<div class="screen">' + appbar({ back: true, eyebrow: '녹음 · 1/3', title: '소원 문장 만들기', right: closeBtn }) +
       '<main class="content" style="gap:12px"><div class="steps"><b>① 문장</b><span>›</span>② 점검<span>›</span>③ 녹음</div>' +
       '<div class="genie-row">' + genie('coach') + '<div class="bubble bubble--left">소원은 <b>이미 이루어진 것처럼</b>, <b>언제까지</b>인지 함께 말해요. 템플릿으로 시작해볼까요? <button class="link" data-go="roadmap">로드맵으로 먼저 정리</button></div></div>' +
       '<div class="chips chips--scroll" role="group" aria-label="템플릿">' + chips + '</div>' +
       '<div class="field"><label for="wishText">내 소원 문장</label><textarea class="textarea" id="wishText" maxlength="40" placeholder="나는 … 하고 있다">' + d.text + '</textarea>' +
       '<div class="section-head"><span class="cap">8초 안에 읽을 수 있는 길이가 좋아요</span><span class="cap"><b id="wishLen">' + d.text.length + '</b>/40</span></div></div>' +
-      slotWarn +
       '<div class="card card--soft"><div class="label">잘 쓴 예</div><p class="body">"나는 <b>2027년 3월 안에</b> 현금 <b>1억</b>을 <b>갖고 있다</b>"</p><p class="cap">기한 + 구체적 숫자 + 현재완료형. 셋이 들어가면 알지가 바로 통과시켜요.</p></div></main>' +
       '<div class="cta"><button class="btn btn--primary" data-go="record2"' + (d.text.trim().length < 4 ? ' disabled' : '') + '>문장 점검하기</button></div>' + '</div>';
   };
@@ -728,22 +708,19 @@ window.AT = (function () {
   };
 
   S.playsetup = function (st) {
-    const d = st.draft, full = st.slots.used >= st.slots.owned && !st.user.premium && !st.rerecordId;   // 다시 녹음은 슬롯을 쓰지 않는다
-    const bgm = BGM_LABEL;
-    const slotCard = full ?
-      '<div class="card card--gold" style="flex-direction:row;align-items:center;gap:12px"><span class="row-ic" style="background:#fff;color:var(--gold-ink)">' + ic('lock') + '</span><div class="row-main"><div class="row-title">슬롯 ' + st.slots.used + '/' + st.slots.owned + ' 사용 중</div><div class="row-sub" style="color:var(--gold-ink)">광고 3개 · 프리미엄 · 단품 20개 중 하나로 열어요</div></div></div>' :
-      '<div class="card card--green" style="flex-direction:row;align-items:center;gap:12px"><span class="row-ic" style="background:#fff;color:var(--green-ink)">' + ic('check') + '</span><div class="row-main"><div class="row-title">' + (st.user.premium ? '프리미엄 · 슬롯 무제한' : '슬롯 ' + (st.slots.owned - st.slots.used) + '개 남음') + '</div><div class="row-sub" style="color:var(--green-ink)">보내면 바로 재생이 시작돼요</div></div></div>';
+    const d = st.draft, bgm = BGM_LABEL;
     return '<div class="screen">' + appbar({ back: true, title: '재생 설정', right: closeBtn }) +
       '<main class="content" style="gap:12px">' +
       '<div class="card card--accent"><div class="card-head"><div class="label" style="color:var(--accent-soft-ink)">녹음 완료 · ' + (d.dur || 6.4).toFixed(1) + '초</div><span class="pill pill--accent">' + ic('loop', 'ic--xs') + ' 8초 루프</span></div><p class="quote">"' + d.text + '"</p>' + wave(28, 3, '', 32) + '</div>' +
       '<div class="list list--card">' +
       row('volx', '무가청 모드', '볼륨 -12 이하(7.83 Hz)로 재생해요. 전달 횟수는 똑같이 쌓여요', toggle(d.silent, 'data-set="draft.silent"', '무가청 모드')) +
       row('waves', '볼륨 · 주파수', '알지톡 볼륨 ' + st.settings.volume + ' = ' + volInfo(st.settings.volume).hzText + ' Hz' + (volInfo(st.settings.volume).res ? ' · 지구 공명 구간' : ''), chev, ' data-go="volume"') +
-      '<div class="row"><span class="row-ic">' + ic('music') + '</span><div class="row-main"><div class="row-title">배경음 ' + (st.user.premium ? '' : '<span class="pill pill--gold" style="height:20px;font-size:10.5px;padding:0 6px">프리미엄</span>') + '</div><div class="chips" style="margin-top:6px">' +
+      '<div class="row"><span class="row-ic">' + ic('music') + '</span><div class="row-main"><div class="row-title">배경음</div><div class="chips" style="margin-top:6px">' +
       Object.keys(bgm).map(k => '<button class="chip' + (d.bgm === k ? ' is-on' : '') + '" style="height:32px;font-size:12.5px" data-set="draft.bgm" data-val="' + k + '">' + bgm[k] + '</button>').join('') + '</div></div></div>' +
-      row('moon', '수면 재생 ' + (st.user.premium ? '' : '<span class="pill pill--gold" style="height:20px;font-size:10.5px;padding:0 6px">프리미엄</span>'), '잠들면 30분 뒤 자동 종료', toggle(d.sleep, 'data-set="draft.sleep"', '수면 재생')) +
+      row('moon', '수면 재생', '잠들면 30분 뒤 자동 종료', toggle(d.sleep, 'data-set="draft.sleep"', '수면 재생')) +
       '<div class="row"><span class="row-ic">' + ic('clock') + '</span><div class="row-main"><div class="row-title">재생 시간대</div></div><div class="seg" style="width:170px"><button class="' + (d.window === 'all' ? 'is-on' : '') + '" data-set="draft.window" data-val="all">하루 종일</button><button class="' + (d.window === 'day' ? 'is-on' : '') + '" data-set="draft.window" data-val="day">07–23시</button></div></div>' +
-      '</div>' + slotCard + '</main>' +
+      '</div>' +
+      '<p class="cap">모든 기능을 무료로 쓸 수 있어요. 숨은 비용도 광고도 없어요.</p></main>' +
       '<div class="cta"><button class="btn btn--primary" data-act="send">' + ic('sparkle', 'ic--s') + (st.rerecordId ? ' 이 목소리로 바꾸기' : ' 우주로 보내기') + '</button></div></div>';
   };
 
@@ -759,7 +736,7 @@ window.AT = (function () {
       (w.status === 'playing' ? '<button class="btn btn--xs btn--secondary" data-act="pause" data-id="' + w.id + '">일시정지</button>' : w.status === 'paused' ? '<button class="btn btn--xs btn--primary" data-act="resume" data-id="' + w.id + '">다시 켜기</button>' : '<button class="btn btn--xs btn--gold" data-act="listen" data-id="' + w.id + '">' + ic('mic', 'ic--xs') + ' 듣기</button>') + '</div></div>').join('');
     return '<div class="screen">' + appbar({ title: '내 소원', eyebrow: '플레이리스트', right: '<button class="iconbtn" data-go="record1" aria-label="새 소원 녹음">' + ic('plus') + '</button>' }) + subnav('wishes') +
       '<main class="content" style="gap:12px">' +
-      '<div class="section-head"><span class="cap">' + (st.user.premium ? '프리미엄 · 슬롯 무제한' : '슬롯 ' + st.slots.used + '/' + st.slots.owned + ' 사용 중') + ' · 재생 순서대로 순환해요</span>' + (st.user.premium ? '' : '<button class="link" data-go="unlock">슬롯 추가</button>') + '</div>' +
+      '<div class="section-head"><span class="cap">재생 순서대로 순환해요 · 소원은 개수 제한 없이 보낼 수 있어요</span></div>' +
       '<div class="chips chips--scroll">' + chip('all', '전체 ' + st.wishes.length) + chip('playing', '재생 중 ' + cnt('playing')) + chip('paused', '정지됨 ' + cnt('paused')) + chip('done', '이루어짐 ' + cnt('done')) + '</div>' +
       (cards || '<div class="card card--soft" style="align-items:center;text-align:center;padding:24px"><div class="genie-wrap genie-wrap--xs">' + genie('idle') + '</div><p class="body">아직 여기엔 소원이 없어요.</p></div>') +
       '<button class="btn btn--outline" data-go="record1">' + ic('plus', 'ic--s') + ' 새 소원 녹음</button></main>' + tabbar('wishes') + '</div>';
@@ -786,7 +763,7 @@ window.AT = (function () {
       row('play', '재생', w.status === 'playing' ? '플레이리스트 순환에 포함' : '지금은 꺼져 있어요', toggle(w.status === 'playing', 'data-act="toggle-wish" data-id="' + w.id + '"', '재생')) +
       row('volx', '무가청 모드', '볼륨 ' + st.settings.volume + ' · ' + volInfo(st.settings.volume).hzText + ' Hz · 전달 횟수는 동일', toggle(w.silent, 'data-act="wish-silent"' + id, '무가청 모드')) +
       row('waves', '볼륨 · 주파수', '0 = 19.9 Hz · -12 ~ -13 = 7.83 Hz', chev, ' data-go="volume"') +
-      row('music', '배경음', BGM_LABEL[w.bgm || 'none'] + (st.user.premium ? '' : ' · 프리미엄'), chev, ' data-act="wish-bgm"' + id) +
+      row('music', '배경음', BGM_LABEL[w.bgm || 'none'], chev, ' data-act="wish-bgm"' + id) +
       row('grip', '재생 순서', pos >= 0 ? (pos + 1) + '번째 · 재생 중 ' + play.length + '개' : '재생이 꺼져 있어요', chev, ' data-act="wish-order"' + id) + '</div>' +
       (w.status !== 'done' ? '<button class="btn btn--gold" data-go="achieved">' + ic('sparkle', 'ic--s') + ' 이루어졌어요!</button>' : '<div class="card card--gold"><div class="label" style="color:var(--gold-ink)">달성 인증</div><p class="body">' + w.doneAt + ' 달성 · 소원클럽에 공개됨</p></div>') +
       '<div class="btn-row"><button class="btn btn--outline btn--sm" style="flex:1" data-act="rerecord"' + id + '>' + ic('mic', 'ic--s') + ' 다시 녹음</button><button class="btn btn--danger btn--sm" style="flex:1" data-act="delete-ask" data-id="' + w.id + '">' + ic('trash', 'ic--s') + ' 삭제</button></div></main></div>';
@@ -814,19 +791,6 @@ window.AT = (function () {
       '<p class="cap" style="text-align:center;color:var(--cosmos-muted)">' + st.wishes.filter(x => x.status === 'playing').length + '개 소원 순환 중' + (next ? ' · 다음: ' + next.title : '') + ' · 화면을 꺼도 계속돼요</p></div></div>';
   };
 
-  S.unlock = function (st) {
-    const a = st.ads, left = a.need - a.watched;
-    const dots = '<div class="dots" style="justify-content:flex-start" aria-label="광고 ' + a.watched + '/' + a.need + '">' + [0, 1, 2].map(i => '<i class="' + (i < a.watched ? 'is-on' : '') + '"></i>').join('') + '</div>';
-    return '<div class="screen">' + appbar({ back: true, title: '소원 슬롯 열기', right: closeBtn }) +
-      '<main class="content" style="gap:12px">' +
-      '<div class="genie-row">' + genie('coach') + '<div class="bubble bubble--left">슬롯이 가득 찼어요. 셋 중 편한 걸로 열어요. <b>어떤 방법이든 전달 횟수는 똑같아요.</b></div></div>' +
-      '<div class="card card--selected"><div class="card-head"><span class="row-ic">' + ic('ad') + '</span><div class="row-main"><div class="row-title">광고 3개 보고 1개 무료</div><div class="row-sub">15초 광고 · 하루 1개까지</div></div><span class="pill pill--accent">' + a.watched + '/' + a.need + '</span></div>' + dots +
-      '<button class="btn btn--primary btn--sm" style="width:100%" data-act="watch-ad">' + ic('play', 'ic--xs') + ' 광고 보기 · ' + left + '개 남음</button></div>' +
-      '<div class="card card--tap" data-go="paywall"><div class="card-head"><span class="row-ic" style="background:var(--accent);color:#fff">' + ic('sparkle') + '</span><div class="row-main"><div class="row-title">프리미엄 · 슬롯 무제한</div><div class="row-sub">배경음 · 수면 재생 · 광고 없음</div></div><span class="row-val">월 9,900원 ' + ic('chevR', 'ic--s') + '</span></div></div>' +
-      '<div class="card card--tap" data-act="buy-single"><div class="card-head"><span class="row-ic" style="background:var(--gold-soft);color:var(--gold-ink)">' + ic('gift') + '</span><div class="row-main"><div class="row-title">단품 · 소원 20개 50,000원</div><div class="row-sub">구독 없이 평생 보관 · 개당 2,500원 · 토스 일시불</div></div>' + chev + '</div></div>' +
-      '<p class="cap">18세 미만은 본인인증 후 체험 소원 1개가 무료예요. <button class="link" data-go="verify18">인증하기</button></p></main></div>';
-  };
-
   /* 성장 화면의 광장 미리보기 한 줄. 글이 하나도 없을 수 있고(운영자가 모두 지움·숨김), 남이 쓴 글이므로 글자로만 넣는다.
      서버 번호도 없고 내 글도 아닌 글은 앱에 처음 들어 있는 보기 글이다 → 「예시」라고 밝힌다 */
   function clubTeaser(st) {
@@ -844,7 +808,7 @@ window.AT = (function () {
       '<main class="content" style="gap:12px">' +
       '<div class="card"><div class="section-head"><h3 class="h3">이번 주 재생 리포트</h3><span class="pill pill--accent">주 ' + fmt(sum) + '번</span></div>' + bars(st.week.values, st.week.labels, st.week.today) + '<span class="cap">일 평균 ' + fmt(sum / 7) + '번 · 지난주보다 12% 늘었어요</span></div>' +
       '<div class="stats"><div class="card"><span class="num num--md">' + fmt(st.totalPlays) + '</span><span class="cap">누적 전달</span></div><div class="card"><span class="num num--md">' + st.bestStreak + '일</span><span class="cap">최장 스트릭</span></div><div class="card"><span class="num num--md">' + st.achievedCount + '개</span><span class="cap">이룬 소원</span></div></div>' +
-      '<div class="card card--gold card--tap" data-go="challenge"><div class="card-head"><span class="row-ic" style="background:#fff;color:var(--gold-ink)">' + ic('trophy') + '</span><div class="row-main"><div class="row-title">66일 습관 챌린지</div><div class="row-sub" style="color:var(--gold-ink)">' + st.challenge.day + '일째 · D-' + (66 - st.challenge.day) + ' · 완주 시 프리미엄 1개월</div></div>' + ic('chevR', 'ic--s') + '</div><div class="bar bar--gold"><i style="width:' + Math.round(st.challenge.day / 66 * 100) + '%"></i></div></div>' +
+      '<div class="card card--gold card--tap" data-go="challenge"><div class="card-head"><span class="row-ic" style="background:#fff;color:var(--gold-ink)">' + ic('trophy') + '</span><div class="row-main"><div class="row-title">66일 습관 챌린지</div><div class="row-sub" style="color:var(--gold-ink)">' + st.challenge.day + '일째 · D-' + (66 - st.challenge.day) + ' · 완주 시 습관 배지</div></div>' + ic('chevR', 'ic--s') + '</div><div class="bar bar--gold"><i style="width:' + Math.round(st.challenge.day / 66 * 100) + '%"></i></div></div>' +
       '<div class="card card--tap" data-go="wishdetail" data-id="' + (done ? done.id : 5) + '"><div class="card-head"><span class="row-ic">' + ic('sparkle') + '</span><div class="row-main"><div class="row-title">이루어진 소원 ' + st.achievedCount + '개</div><div class="row-sub">' + (done ? '"' + done.title + '" · ' + done.doneAt + ' 달성 인증' : '첫 소원을 이뤄보세요') + '</div></div>' + ic('chevR', 'ic--s') + '</div></div>' +
       clubTeaser(st) +
       '</main>' + tabbar('growth') + '</div>';
@@ -855,13 +819,13 @@ window.AT = (function () {
     for (let i = 1; i <= 66; i++) { const cls = i < c.day ? (c.restored.indexOf(i) >= 0 ? 'r' : 'd') : i === c.day ? 't' : ''; cells += '<i class="' + cls + '" title="' + i + '일"></i>'; }
     return '<div class="screen">' + appbar({ back: true, title: '66일 습관 챌린지' }) +
       '<main class="content" style="gap:12px">' +
-      '<div class="card card--gold"><div class="section-head"><span class="num num--lg">' + c.day + '<span style="font-size:16px;font-weight:500"> / 66일</span></span><span class="pill pill--gold">D-' + (66 - c.day) + '</span></div><div class="bar bar--gold"><i style="width:' + Math.round(c.day / 66 * 100) + '%"></i></div><p class="cap" style="color:var(--gold-ink)">습관이 자동이 되기까지 평균 66일(UCL 연구). 완주하면 프리미엄 1개월을 드려요.</p></div>' +
+      '<div class="card card--gold"><div class="section-head"><span class="num num--lg">' + c.day + '<span style="font-size:16px;font-weight:500"> / 66일</span></span><span class="pill pill--gold">D-' + (66 - c.day) + '</span></div><div class="bar bar--gold"><i style="width:' + Math.round(c.day / 66 * 100) + '%"></i></div><p class="cap" style="color:var(--gold-ink)">습관이 자동이 되기까지 평균 66일(UCL 연구). 완주하면 습관 배지를 드려요.</p></div>' +
       '<div class="card"><div class="section-head"><h3 class="h3">66일 지도</h3><span class="cap">복구권 ' + c.restoreLeft + '개 남음</span></div><div class="cal" role="img" aria-label="66일 달력">' + cells + '</div>' +
       '<div class="legend"><span><i class="d"></i>성공</span><span><i class="t"></i>오늘</span><span><i class="m"></i>놓침</span><span><i class="r"></i>복구</span></div></div>' +
       '<div class="list list--card">' +
       row('check', '하루 450번(1시간) 이상 전달', '오늘 ' + fmt(st.todayPlays) + '번 · 조건 달성', '<span class="pill pill--green">완료</span>') +
       row('refresh', '놓친 날 복구권', '주 1회 · 다음 날 900번 이상 재생하면 복구', '<span class="row-val">' + c.restoreLeft + '개</span>') +
-      row('gift', '완주 보상', '프리미엄 1개월 + 성취 배지', '') + '</div>' +
+      row('gift', '완주 보상', '습관 배지 + 성취 기록', '') + '</div>' +
       '<div class="genie-row">' + genie('cheer') + '<div class="bubble bubble--left">21일이면 이미 습관의 문턱을 넘었어요. 나머지는 제가 매일 깨워드릴게요.</div></div></main>' +
       '<div class="cta"><button class="btn btn--primary" data-go="home">오늘 재생 이어가기</button></div></div>';
   };
@@ -898,36 +862,20 @@ window.AT = (function () {
       (cards || '<p class="cap" style="text-align:center;padding:20px">이 분야 후기는 아직 없어요. 첫 번째가 되어보세요.</p>') + '</main></div>';
   };
 
-  S.paywall = function (st) {
-    const c = '<span style="color:var(--green-ink)">' + ic('check', 'ic--s') + '</span>', pro = c;
-    const rows = [['소원 슬롯', '광고·단품으로 추가', '무제한'], ['무가청 재생', c, pro], ['배경음 (빗소리·파도·우주)', '–', pro], ['수면 재생 · 자동 종료', '–', pro], ['66일 챌린지', c, pro], ['성취 보관함', '1개', '무제한'], ['광고', '있음', '없음']];
-    return '<div class="screen">' + appbar({ back: true, title: '알지톡 프리미엄', right: closeBtn }) +
-      '<main class="content" style="gap:12px">' +
-      '<div class="genie-wrap genie-wrap--sm"><div class="bubble">슬롯 걱정 없이, 잠들 때까지. 프리미엄은 <b>7일 무료</b>로 시작해요.</div>' + genie('cheer') + '</div>' +
-      '<div class="card ' + (st.plan === 'year' ? 'card--selected' : 'card--tap') + '" data-set="plan" data-val="year"><div class="card-head"><div class="row-main"><div class="row-title">연간 79,000원</div><div class="row-sub">월 6,583원 · 33% 절약</div></div><span class="pill pill--accent">인기</span></div></div>' +
-      '<div class="card ' + (st.plan === 'month' ? 'card--selected' : 'card--tap') + '" data-set="plan" data-val="month"><div class="card-head"><div class="row-main"><div class="row-title">월간 9,900원</div><div class="row-sub">언제든 해지</div></div></div></div>' +
-      '<div class="card" style="padding:0;overflow:hidden"><div class="table"><div class="th">기능</div><div class="th">무료</div><div class="th pro">프리미엄</div>' + rows.map(r => '<div>' + r[0] + '</div><div class="muted">' + r[1] + '</div><div class="pro">' + r[2] + '</div>').join('') + '</div></div>' +
-      '<div class="card card--soft card--tap" data-act="buy-single"><div class="card-head"><span class="row-ic" style="background:var(--gold-soft);color:var(--gold-ink)">' + ic('gift') + '</span><div class="row-main"><div class="row-title">구독 대신 단품으로</div><div class="row-sub">소원 20개 50,000원 · 평생 보관 · 배경음·수면 재생은 미포함</div></div>' + chev + '</div></div>' +
-      '<p class="cap">무료 체험 종료 1일 전에 알려드려요. 체험 후 토스페이먼츠 자동결제(빌링)로 청구되고, 해지는 설정 › 구독 관리에서 언제든.</p></main>' +
-      '<div class="cta"><button class="btn btn--primary" data-act="subscribe">' + ic('card', 'ic--s') + ' 7일 무료로 시작 · 카드 등록</button></div></div>';
-  };
-
   S.settings = function (st) {
     const s = st.settings, lang = LANGS.find(l => l[0] === st.user.lang) || LANGS[0];
     const sec = (l, inner) => '<div class="section"><div class="label">' + l + '</div><div class="list list--card">' + inner + '</div></div>';
     return '<div class="screen">' + appbar({ back: true, title: '설정' }) +
       '<main class="content" style="gap:14px">' +
-      '<div class="card" style="flex-direction:row;align-items:center;gap:12px"><span class="row-ic" style="width:48px;height:48px;border-radius:50%">' + ic('user') + '</span><div class="row-main"><div class="row-title">' + st.user.name + ' <span class="pill ' + (st.user.premium ? 'pill--accent' : 'pill--muted') + '" style="height:20px;font-size:10.5px;padding:0 6px">' + (st.user.premium ? '프리미엄' : '무료') + '</span></div><div class="row-sub">' + st.user.joined + ' 가입 · 소원 ' + st.wishes.length + '개 · 스트릭 ' + st.streak + '일</div></div>' + (st.user.premium ? '' : '<button class="btn btn--xs btn--secondary" data-go="paywall">프리미엄</button>') + '</div>' +
-      sec('재생', row('volx', '기본 무가청 모드', '새 소원에 기본 적용', toggle(s.silent, 'data-set="settings.silent"', '기본 무가청')) + row('waves', '볼륨 · 주파수', (volInfo(s.volume).res ? '지구 공명 구간' : '공명 구간 밖'), '<span class="row-val">' + s.volume + ' · ' + volInfo(s.volume).hzText + ' Hz ' + ic('chevR', 'ic--s') + '</span>', ' data-go="volume"') + row('clock', '재생 시간대', '새 소원 기본값', '<span class="row-val">' + (s.window === 'day' ? '07–23시' : '하루 종일') + ' ' + ic('chevR', 'ic--s') + '</span>', ' data-act="set-window"') + row('music', '배경음', st.user.premium ? '소원마다 따로 고르지 않으면 이 소리' : '프리미엄', '<span class="row-val">' + (BGM_LABEL[s.bgm] || '없음') + ' ' + ic('chevR', 'ic--s') + '</span>', ' data-act="set-bgm"') + row('sun', '재생 시작 알림', '', '<span class="row-val">' + s.reminder + ' ' + ic('chevR', 'ic--s') + '</span>', ' data-go="reminder"')) +
+      '<div class="card" style="flex-direction:row;align-items:center;gap:12px"><span class="row-ic" style="width:48px;height:48px;border-radius:50%">' + ic('user') + '</span><div class="row-main"><div class="row-title">' + st.user.name + '</div><div class="row-sub">' + st.user.joined + ' 가입 · 소원 ' + st.wishes.length + '개 · 스트릭 ' + st.streak + '일</div></div></div>' +
+      sec('재생', row('volx', '기본 무가청 모드', '새 소원에 기본 적용', toggle(s.silent, 'data-set="settings.silent"', '기본 무가청')) + row('waves', '볼륨 · 주파수', (volInfo(s.volume).res ? '지구 공명 구간' : '공명 구간 밖'), '<span class="row-val">' + s.volume + ' · ' + volInfo(s.volume).hzText + ' Hz ' + ic('chevR', 'ic--s') + '</span>', ' data-go="volume"') + row('clock', '재생 시간대', '새 소원 기본값', '<span class="row-val">' + (s.window === 'day' ? '07–23시' : '하루 종일') + ' ' + ic('chevR', 'ic--s') + '</span>', ' data-act="set-window"') + row('music', '배경음', '소원마다 따로 고르지 않으면 이 소리', '<span class="row-val">' + (BGM_LABEL[s.bgm] || '없음') + ' ' + ic('chevR', 'ic--s') + '</span>', ' data-act="set-bgm"') + row('sun', '재생 시작 알림', '', '<span class="row-val">' + s.reminder + ' ' + ic('chevR', 'ic--s') + '</span>', ' data-go="reminder"')) +
       sec('알림', row('bell', '스트릭 위험 알림', '21:00까지 450번 미만이면 알려요', toggle(s.streakAlert, 'data-set="settings.streakAlert"', '스트릭 위험 알림')) + row('trophy', '챌린지 리마인더', '', toggle(s.challengeAlert, 'data-set="settings.challengeAlert"', '챌린지 리마인더'))) +
       sec('언어', row('globe', '앱 언어', st.user.autoLang ? '기기 언어 자동 적용' : '직접 선택', '<span class="row-val">' + lang[1] + ' ' + ic('chevR', 'ic--s') + '</span>', ' data-go="language"')) +
-      sec('결제', row('card', '구독 관리', st.user.premium ? ((st.orders || []).find(o => o.kind === 'sub') ? '다음 결제 ' + (st.orders || []).find(o => o.kind === 'sub').next : '프리미엄 이용 중') : '무료 플랜', chev, ' data-go="paywall"') + row('gift', '단품 소원권', '', '<span class="row-val">' + Math.max(0, st.slots.owned - st.slots.used) + '개 남음</span>') + (st.orders && st.orders.length ? row('clock', '결제 이력', '최근 ' + st.orders[0].name + ' · ' + fmt(st.orders[0].amount) + '원', chev, ' data-go="paydone"') : row('clock', '결제 이력', '아직 결제 내역이 없어요', ''))) +
       sec('소원 도구', row('edit', '꿈 로드맵', '씨앗 → 자아 → 의지 → 행동, 녹음 전에 정리', chev, ' data-go="roadmap"') + row('phone', '행운의 전화번호', '생년월일 수리로 번호 추천 · 내 번호 검사', chev, ' data-go="numbers"') + row('waves', '볼륨 · 주파수', '7.83 Hz 공명 구간 맞추기', chev, ' data-go="volume"')) +
-      sec('스토어', row('book', '전자책', (st.library || []).length ? '구매한 책 ' + st.library.length + '권 · 내 서재' : '알지톡 출판사 전자책', '<span class="row-val">' + ((st.library || []).length ? '서재' : '책방') + ' ' + ic('chevR', 'ic--s') + '</span>', ' data-go="' + ((st.library || []).length ? 'library' : 'store') + '"')) +
       sec('지원', row('info', '알지톡의 원리 · FAQ', '왜 7.83 Hz인지, 10,800번은 어떻게 나오는지', chev, ' data-go="faq"') + linkRow('headset', '문의하기', COMPANY.supportEmail, COMPANY.supportEmail && 'mailto:' + COMPANY.supportEmail + '?subject=' + encodeURIComponent('알지톡 문의')) + linkRow('video', '유튜브 채널', COMPANY.youtubeUrl && '알지톡 채널', COMPANY.youtubeUrl)) +
-      sec('가족 · 매니저', row('users', '가족 응원', st.family.linked.length ? st.family.linked[0].name + ' 연결됨 · 응원 소원 ' + st.family.cheers.length + '개 재생 중' : '자녀·가족에게 응원 소원 보내기', chev, ' data-go="family"') + row('wallet', '알지 매니저', st.user.manager ? '활성 구독자 ' + st.manager.active + '명 · 이번 달 정산 ' + fmt(st.manager.payout) + '원' : '구독자를 늘리면 매달 정산 · 신청하기', chev, ' data-go="' + (st.user.manager ? 'manager' : 'managerapply') + '"')) +
+      sec('가족', row('users', '가족 응원', st.family.linked.length ? st.family.linked[0].name + ' 연결됨 · 응원 소원 ' + st.family.cheers.length + '개 재생 중' : '자녀·가족에게 응원 소원 보내기', chev, ' data-go="family"')) +
       sec('정보', '<div class="row"><span class="row-ic" style="background:var(--cosmos);color:#fff">' + logo('logo--row') + '</span><div class="row-main"><div class="row-title">(주)알라딘톡 · 빅토리악수</div><div class="row-sub">전세계인 모두가 자신이 하는 일에서 승리하라 · aladintalk.com</div></div></div>' + (COMPANY.biz && COMPANY.biz.length ? row('building', '사업자정보', '', chev, ' data-act="biz-info"') : soonRow('building', '사업자정보')) +
-      (COMPANY.termsUrl || COMPANY.privacyUrl ? row('info', '이용약관 · 개인정보처리방침', '', chev, ' data-act="terms"') : soonRow('info', '이용약관 · 개인정보처리방침')) + row('sparkle', '버전', '', '<span class="row-val">' + escHtml(window.AT_VERSION || '0.12.0') + '</span>') + (window.ATSync ? row('refresh', '서버 동기화', escHtml(window.ATSync.label()), '') : '')) +
+      row('info', '이용약관 · 개인정보처리방침', '약관 보기 · 동의 내역', chev, ' data-act="terms"') + row('sparkle', '버전', '', '<span class="row-val">' + escHtml(window.AT_VERSION || '0.13.0') + '</span>') + (window.ATSync ? row('refresh', '서버 동기화', escHtml(window.ATSync.label()), '') : '')) +
       '<button class="btn btn--danger" data-act="reset">' + (window.AT_APP ? '모든 데이터 지우기' : '프로토타입 데이터 초기화') + '</button><div style="height:8px"></div></main></div>';
   };
 
@@ -945,38 +893,6 @@ window.AT = (function () {
       '<div class="card card--soft"><div class="card-head"><span class="row-ic">' + ic('link') + '</span><div class="row-main"><div class="row-title">가족 초대 코드</div><div class="row-sub">자녀 앱 설정 › 가족 응원에서 입력 · 자녀가 수락해야 연결돼요</div></div></div><div class="section-head"><span class="num" style="font-size:20px;letter-spacing:.06em;white-space:nowrap">' + f.code + '</span><button class="btn btn--xs btn--outline" data-act="copy-code" data-val="' + f.code + '">' + ic('copy', 'ic--xs') + ' 복사</button></div></div>' +
       '<div class="card card--gold" style="flex-direction:row;align-items:center;gap:12px"><span class="row-ic" style="background:#fff;color:var(--gold-ink)">' + ic('shield') + '</span><div class="row-main"><div class="row-title">자녀의 소원은 보이지 않아요</div><div class="row-sub" style="color:var(--gold-ink)">보호자는 응원 소원의 재생 통계만 봐요. 만 14세 미만은 보호자 동의로 가입돼요.</div></div></div>' +
       '</main></div>';
-  };
-
-  /* 23 매니저 신청 — 구 앱 '매니저신청'을 추천 수익 프로그램 신청으로 */
-  S.managerapply = function (st) {
-    const m = st.manager, ch = st.mgrChannel || 'youtube';
-    const chip = (k, l, i) => '<button class="chip' + (ch === k ? ' is-on' : '') + '" data-set="mgrChannel" data-val="' + k + '">' + ic(i) + ' ' + l + '</button>';
-    return '<div class="screen">' + appbar({ back: true, title: '알지 매니저 신청', eyebrow: '구독자를 늘리면 매달 정산' }) +
-      '<main class="content" style="gap:12px">' +
-      '<div class="card card--cosmos"><div class="label" style="color:var(--cosmos-muted)">추천한 구독자가 구독을 유지하는 동안, 매달</div><div class="section-head"><span class="num num--lg" style="color:#fff">' + fmt(m.perMonth) + '원<span style="font-size:14px;font-weight:500;color:var(--cosmos-muted)"> / 구독자 · 월</span></span><span class="pill pill--cosmos">가칭</span></div><p class="cap" style="color:var(--cosmos-muted)">월 9,900원 구독 → 스토어 수수료 제외 순매출 6,930원 × 30%. 일회성이 아니라 <b style="color:#fff">유지되는 동안 계속</b> 쌓여요.</p></div>' +
-      '<div class="card"><div class="section-head"><h3 class="h3">등급별 정산율</h3><span class="cap">활성 구독자 기준</span></div>' +
-      '<div class="tiers"><div class="tier"><b>Lv.1</b><span>1–29명</span><em>25%</em></div><div class="tier is-on"><b>Lv.2</b><span>30–99명</span><em>30%</em></div><div class="tier"><b>Lv.3</b><span>100명+</span><em>35%</em></div></div>' +
-      '<p class="cap">예: 활성 구독자 50명 × ' + fmt(m.perMonth) + '원 = 월 ' + fmt(m.perMonth * 50) + '원. 평균 8개월 유지 가정 시 구독자 1명당 ' + fmt(m.perMonth * 8) + '원.</p></div>' +
-      '<div class="list list--card">' + row('check', '직접 추천 1단계만 정산', '하위 매니저 모집 수당 없음 (다단계 해당 안 됨)', '') + row('calendar', '매월 10일 정산', '최소 정산액 30,000원 · 세금계산서/원천징수', '') + row('link', '전용 추천 코드 · 링크', '가입 즉시 발급, 유튜브·블로그·강의에 붙여요', '') + '</div>' +
-      '<div class="field"><label for="mgrName">이름</label><input class="input" id="mgrName" placeholder="홍길동"></div>' +
-      '<div class="field"><label for="mgrPhone">연락처</label><input class="input" id="mgrPhone" inputmode="tel" placeholder="010-0000-0000"></div>' +
-      '<div class="field"><label>주요 활동 채널</label><div class="chips">' + chip('youtube', '유튜브', 'video') + chip('insta', '인스타·블로그', 'image') + chip('class', '오프라인 강의', 'users') + chip('etc', '기타', 'edit') + '</div></div>' +
-      '<p class="cap">신청 후 1–2일 안에 심사 결과를 알려드려요. 이용약관의 매니저 조항에 동의하게 돼요.</p></main>' +
-      '<div class="cta"><button class="btn btn--primary" data-act="mgr-apply">매니저 신청하기</button></div></div>';
-  };
-
-  /* 24 알지 매니저 대시보드 — LTV 구조: 월 구독 유지 × 정산율 */
-  S.manager = function (st) {
-    const m = st.manager;
-    const recent = m.recent.map(r => '<div class="row"><span class="row-ic" style="border-radius:50%">' + ic('user') + '</span><div class="row-main"><div class="row-title">' + r[0] + ' <span class="pill pill--accent" style="height:20px;font-size:10.5px;padding:0 6px">' + r[1] + '</span></div><div class="row-sub">' + r[2] + ' 구독 시작 · 매달 ' + fmt(r[1] === '연간' ? m.perYear : m.perMonth) + '원</div></div></div>').join('');
-    return '<div class="screen">' + appbar({ back: true, title: '알지 매니저', eyebrow: 'Lv.' + m.level + ' · 정산율 ' + m.rate + '%', right: '<button class="iconbtn" aria-label="정산 내역" data-act="payouts">' + ic('wallet') + '</button>' }) +
-      '<main class="content" style="gap:12px">' +
-      '<div class="card card--cosmos"><div class="label" style="color:var(--cosmos-muted)">이번 달 예상 정산 · ' + m.nextPayout + ' 지급</div><div class="section-head"><span class="num num--lg" style="color:#fff">' + fmt(m.payout) + '원</span><span class="pill pill--cosmos">' + ic('trend', 'ic--xs') + ' +' + m.newThisMonth + '명</span></div><p class="cap" style="color:var(--cosmos-muted)">활성 구독자 ' + m.active + '명이 유지되는 동안 매달 반복돼요</p></div>' +
-      '<div class="stats"><div class="card"><span class="num num--md">' + m.active + '명</span><span class="cap">활성 구독자</span></div><div class="card"><span class="num num--md">' + m.retention + '%</span><span class="cap">3개월 유지율</span></div><div class="card"><span class="num num--md">' + fmt(m.active * m.perMonth * 8 / 10000) + '만</span><span class="cap">8개월 예상 수익</span></div></div>' +
-      '<div class="card"><div class="section-head"><h3 class="h3">다음 등급까지</h3><span class="cap">Lv.3 · 100명 · 35%</span></div><div class="bar"><i style="width:' + Math.round(m.active / 100 * 100) + '%"></i></div><span class="cap">' + (100 - m.active) + '명 더 모으면 정산율이 30% → 35%로 올라요</span></div>' +
-      '<div class="card card--accent"><div class="card-head"><span class="row-ic" style="background:var(--accent);color:#fff">' + ic('link') + '</span><div class="row-main"><div class="row-title">내 추천 코드</div><div class="row-sub">가입 시 입력 또는 링크로 바로 연결</div></div></div><div class="section-head" style="flex-wrap:wrap;gap:8px"><span class="num" style="font-size:20px;letter-spacing:.06em;white-space:nowrap">' + m.code + '</span><div class="btn-row" style="width:auto;flex:none"><button class="btn btn--xs btn--outline" style="white-space:nowrap" data-act="copy-code" data-val="' + m.code + '">' + ic('copy', 'ic--xs') + ' 복사</button><button class="btn btn--xs btn--primary" style="white-space:nowrap" data-act="share">' + ic('share', 'ic--xs') + ' 공유</button></div></div></div>' +
-      '<div class="section-head"><h3 class="h3">최근 구독 시작</h3><span class="cap">이번 달 +' + m.newThisMonth + ' · 해지 ' + m.churned + '</span></div><div class="list list--card">' + recent + '</div>' +
-      '<p class="cap">정산액 = 활성 구독자 × 월 환산 순매출(월간 6,930원 · 연간 4,608원) × 정산율. 모든 금액은 가칭·샘플이에요.</p></main></div>';
   };
 
   /* 26 볼륨 · 주파수 — 알지톡 볼륨(0~-20) ↔ 일반 단위(%·dB) ↔ Hz 환산이 한 화면에서 연동 */
@@ -1031,134 +947,8 @@ window.AT = (function () {
   };
 
 
-  /* ================= v3: 책방 · 토스 결제 · 행운의 전화번호 · 로드맵 ================= */
+  /* ================= v3: 행운의 전화번호 · 로드맵 ================= */
   const won = n => fmt(n) + '원';
-  function bookCover(b, cls) {
-    const A = window.AT_ASSETS || {};
-    const src = b.coverData || (b.cover && A[b.cover]);
-    if (src) return '<img class="cover ' + (cls || '') + '" src="' + src + '" alt="' + b.title + ' 표지">';
-    return '<div class="cover cover--txt ' + (cls || '') + '" role="img" aria-label="' + b.title + ' 표지">' + logo('logo--cover') + '<b>' + b.title + '</b><span>' + b.author + '</span></div>';
-  }
-  function bookStatus(b) { return b.status === 'sale' ? '<span class="pill pill--green">판매중</span>' : b.status === 'soon' ? '<span class="pill pill--muted">입고 예정</span>' : '<span class="pill pill--gold">' + ic('lock', 'ic--xs') + ' 비공개</span>'; }
-  const catalog = st => st.catalog || BOOKS;
-  const ownedBook = (st, id) => (st.library || []).indexOf(id) >= 0;
-
-  /* 28 알지톡 책방 — 자사 전자책 판매. 관리자(admin.html)에서 등록한 도서가 st.catalog로 들어온다 */
-  S.store = function (st) {
-    const books = catalog(st).filter(b => b.status !== 'private'), main = books.find(b => b.status === 'sale') || books[0];
-    const cards = books.map(b => '<div class="book" data-go="bookdetail" data-book="' + b.id + '" role="button" tabindex="0">' + bookCover(b, 'cover--sm') + '<div class="row-main"><div class="row-title">' + b.title + '</div><div class="row-sub">' + b.author + ' · ' + b.format.split(' · ')[0] + (b.pages ? ' · ' + b.pages + '쪽' : '') + '</div><div class="book-price">' + (b.status === 'soon' ? '<span class="pill pill--muted">입고 예정</span>' : ownedBook(st, b.id) ? '<span class="pill pill--accent">' + ic('check', 'ic--xs') + ' 구매함</span>' : '<b>' + won(b.price) + '</b>' + (b.listPrice > b.price ? '<s>' + won(b.listPrice) + '</s>' : '')) + '</div></div>' + ic('chevR', 'ic--s') + '</div>').join('');
-    return '<div class="screen">' + appbar({ back: true, title: '책방', eyebrow: '전자책 스토어', right: '<button class="iconbtn" data-go="library" aria-label="내 서재">' + ic('book') + '</button>' }) +
-      '<main class="content" style="gap:12px">' +
-      '<div class="card card--cosmos card--tap" style="flex-direction:row;gap:14px;align-items:center" data-go="bookdetail" data-book="' + main.id + '">' + bookCover(main, 'cover--md') + '<div class="row-main" style="gap:6px"><span class="label" style="color:var(--cosmos-muted)">신간 전자책</span><div class="h3" style="color:#fff">' + main.title + '</div><p class="cap" style="color:var(--cosmos-muted)">' + main.sub + '</p><span class="pill pill--cosmos" style="align-self:flex-start">' + (ownedBook(st, main.id) ? '구매함 · 내 서재' : won(main.price) + ' · 전자책') + '</span></div></div>' +
-      '<div class="genie-row">' + genie('idle') + '<div class="bubble bubble--left">읽고 싶은 책을 골라요. 결제하면 <b>내 서재</b>에서 바로 읽을 수 있어요.</div></div>' +
-      '<div class="section-head"><h3 class="h3">전체 도서</h3><span class="cap">' + books.length + '권</span></div><div class="list list--card">' + cards + '</div>' +
-      '<p class="cap">알지톡 출판사의 전자책이에요. 결제는 토스페이먼츠, 구매한 책은 앱·웹 서재에서 기기 3대까지 읽을 수 있어요.</p>' +
-      '</main>' + tabbar('') + '</div>';
-  };
-
-  /* 29 도서 상세 — 목차 미리보기 + 책 ↔ 앱 기능 연결 + 구매 */
-  S.bookdetail = function (st) {
-    const b = catalog(st).find(x => x.id === st.bookId) || catalog(st)[0], owned = ownedBook(st, b.id), A = window.AT_ASSETS || {};
-    const toc = (b.toc || []).map((t, i) => '<div class="row" style="padding:9px 0"><span class="cap" style="width:20px;flex:none;font-weight:600;color:var(--accent)">' + (i + 1) + '</span><div class="row-main"><div class="row-title" style="font-size:14px">' + t + '</div></div>' + (owned ? '' : i < b.preview ? '<span class="pill pill--green" style="height:22px;font-size:11px">미리보기</span>' : '<span style="color:var(--ink-3)">' + ic('lock', 'ic--xs') + '</span>') + '</div>').join('');
-    const cta = owned ? '<button class="btn btn--primary" data-go="reader" data-book="' + b.id + '">' + ic('book', 'ic--s') + ' 내 서재에서 읽기</button>' : b.status === 'soon' ? ((st.restock || {})[b.id] ? '<button class="btn btn--secondary" data-act="restock" data-book="' + b.id + '" aria-pressed="true">' + ic('check', 'ic--s') + ' 입고 알림 켜짐</button>' : '<button class="btn btn--outline" data-act="restock" data-book="' + b.id + '" aria-pressed="false">' + ic('bell', 'ic--s') + ' 입고되면 알려주기</button>') : '<button class="btn btn--primary" data-act="buy-book" data-book="' + b.id + '">' + ic('card', 'ic--s') + ' 전자책 ' + won(b.price) + ' 결제</button>';
-    return '<div class="screen">' + appbar({ back: true, title: '도서', right: closeBtn }) +
-      '<main class="content" style="gap:12px">' +
-      '<div style="display:flex;gap:14px;align-items:flex-start">' + bookCover(b, 'cover--lg') + '<div class="row-main" style="gap:6px"><h1 class="h2">' + b.title + '</h1><p class="cap">' + b.sub + '</p><div class="chips" style="gap:6px">' + bookStatus(b) + '<span class="pill pill--outline">' + b.format + '</span>' + (b.pages ? '<span class="pill pill--outline">' + b.pages + '쪽</span>' : '') + '</div>' + (b.status === 'sale' ? '<div class="book-price" style="margin-top:4px"><b style="font-size:20px">' + won(b.price) + '</b>' + (b.listPrice > b.price ? '<s>' + won(b.listPrice) + '</s><span class="pill pill--red" style="height:20px;font-size:11px;padding:0 6px">' + Math.round((1 - b.price / b.listPrice) * 100) + '%</span>' : '') + '</div>' : '') + '</div></div>' +
-      (b.note ? '<div class="card card--gold" style="flex-direction:row;gap:10px;align-items:flex-start"><span class="row-ic" style="background:#fff;color:var(--gold-ink)">' + ic('lock') + '</span><p class="cap" style="color:var(--gold-ink)">' + b.note + '</p></div>' : '') +
-      '<div class="card" style="flex-direction:row;gap:12px;align-items:center">' + (A.author ? '<img src="' + A.author + '" alt="저자 사진" style="width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none">' : '<span class="row-ic" style="border-radius:50%">' + ic('user') + '</span>') + '<div class="row-main"><div class="row-title">' + b.author + '</div><div class="row-sub">인생상담가 · 작명가 · (주)알라딘톡 창업가 · 알지톡 출판사</div></div></div>' +
-      '<p class="body" style="color:var(--ink-2)">' + (b.desc || '') + '</p>' +
-      (toc ? '<div class="card" style="gap:0"><div class="section-head" style="padding-bottom:6px"><h3 class="h3">목차</h3><span class="cap">' + (owned ? '전체 열람' : '미리보기 ' + b.preview + '장') + '</span></div>' + toc + '</div>' : '') +
-      '<p class="cap">전자책은 알지톡 앱과 웹(aladintalk.com) 내 서재에서 읽어요. DRM 적용, 기기 3대. 열람 전 7일 환불.</p></main>' +
-      '<div class="cta">' + cta + '</div></div>';
-  };
-
-  /* 30 내 서재 */
-  S.library = function (st) {
-    const owned = catalog(st).filter(b => ownedBook(st, b.id)), pct = st.readPct || {};
-    const items = owned.map(b => '<div class="book" data-go="reader" data-book="' + b.id + '" role="button" tabindex="0">' + bookCover(b, 'cover--sm') + '<div class="row-main"><div class="row-title">' + b.title + '</div><div class="row-sub">' + b.author + ' · ' + (pct[b.id] ? pct[b.id] + '% 읽음' : '아직 안 읽음') + '</div><div class="bar" style="margin-top:6px"><i style="width:' + (pct[b.id] || 0) + '%"></i></div></div><span class="btn btn--xs btn--secondary">읽기</span></div>').join('');
-    return '<div class="screen">' + appbar({ back: true, title: '내 서재', eyebrow: '구매한 전자책 ' + owned.length + '권', right: '<button class="iconbtn" data-go="store" aria-label="책방">' + ic('search') + '</button>' }) +
-      '<main class="content" style="gap:12px">' +
-      (items ? '<div class="list list--card">' + items + '</div>' : '<div class="card card--soft" style="align-items:center;text-align:center;gap:8px;padding:28px 16px"><span style="color:var(--accent)">' + logo('logo--empty') + '</span><div class="h3">아직 구매한 책이 없어요</div><p class="cap">책방에서 구매한 전자책을 여기서 읽어요</p><button class="btn btn--sm btn--primary" data-go="store">책방 가기</button></div>') +
-      '<p class="cap">구매한 책은 앱과 웹(aladintalk.com) 서재에서 이어서 읽어요. 읽은 위치는 기기 간에 동기화돼요.</p></main></div>';
-  };
-
-  /* 31 리더 — 전자책 본문. 프로토타입은 저자 원고의 두 장만 샘플로 담았다 */
-  const EXCERPT = {
-    'b1:0': ['알라딘처럼 나만의 요술램프와 지니를 지니고 있다면 얼마나 좋을까? 만약 당신에게도 요술램프가 주어진다면 당신은 어떤 모습으로 살아갈까!', '요술램프가 있어서 손으로 살살 문지르기만 하면 그 속에서 "펑" 하고 나타나서 소원을 들어주는 지니. 알지톡에 녹음하는 것은 바로 그 램프를 문지르는 일이다.', '꿈을 현실로 바꾸려면 그냥 녹음하기를 시작해야 한다. 망설이고 고민하는 시간에 누군가는 자신의 꿈을 먼저 녹음할 것이기 때문이다. 아무것도 하지 않으면, 아무 일도 일어나지 않는다.'],
-    'b1:7': ['조용한 공간에서 긴 호흡을 하며 잡생각을 없애야 한다. 내 소원이 이루어졌을 때 기뻐할 모습을 상상해 본다. 꿈을 단기·중기·장기 기간을 정해서 녹음하도록 한다.', '녹음은 모든 동물들이 잠을 자는 잡음이 없는 시간인 밤 12시~새벽 1시 사이에 녹음한다. 미리 자신의 꿈을 정확하게 한 줄로 써놓고 보면서 녹음하면 된다.', '녹음을 제대로 정확히 했다면, 알지톡의 볼륨을 -12나 -13으로 지정한다. 꿈은 성취가 되면 내 꿈 저장에 저장해 두고, 몇 개나 꿈이 이루어지는지 확인해 본다.']
-  };
-  S.reader = function (st) {
-    const b = catalog(st).find(x => x.id === st.bookId) || catalog(st)[0], ch = +(st.chapter || 0), owned = ownedBook(st, b.id);
-    const chips = (b.toc || []).map((t, i) => '<button class="chip' + (ch === i ? ' is-on' : '') + '" data-set="chapter" data-val="' + i + '">' + (i + 1) + '. ' + (t.length > 12 ? t.slice(0, 12) + '…' : t) + (!owned && i >= b.preview ? ' ' + ic('lock', 'ic--xs') : '') + '</button>').join('');
-    const locked = !owned && ch >= b.preview, ex = EXCERPT[b.id + ':' + ch];
-    const body = locked ? '<div class="card card--soft" style="align-items:center;text-align:center;gap:8px;padding:24px 16px">' + ic('lock') + '<div class="h3">여기부터는 구매 후 읽을 수 있어요</div><p class="cap">미리보기는 ' + b.preview + '장까지</p><button class="btn btn--sm btn--primary" data-act="buy-book" data-book="' + b.id + '">전자책 ' + won(b.price) + ' 결제</button></div>'
-      : (ex ? ex.map(p => '<p class="read-p">' + p + '</p>').join('') : '<p class="read-p" style="color:var(--ink-3)">본문은 전자책 파일(EPUB)에서 렌더링돼요. 프로토타입에는 1장과 8장만 샘플로 들어 있어요.</p>');
-    return '<div class="screen">' + appbar({ back: true, title: b.title, eyebrow: (b.toc || [])[ch] || '', right: '<button class="iconbtn" aria-label="글자 크기 · ' + ['보통', '크게', '아주 크게'][st.readerSize || 0] + '" data-act="font-size">Aa</button>' }) +
-      '<main class="content" style="gap:12px"><div class="chips chips--scroll">' + chips + '</div>' +
-      '<div class="read read--s' + (st.readerSize || 0) + '">' + body + '</div>' +
-      (!locked && ch === 7 ? '<div class="card card--accent card--tap" style="flex-direction:row;align-items:center;gap:12px" data-go="volume"><span class="row-ic" style="background:var(--accent);color:#fff">' + ic('waves') + '</span><div class="row-main"><div class="row-title">책대로 볼륨 -12로 맞추기</div><div class="row-sub">7.83 Hz 지구 공명 구간</div></div>' + ic('chevR', 'ic--s') + '</div>' : '') +
-      '<div class="section-head"><button class="btn btn--sm btn--outline" data-set="chapter" data-val="' + Math.max(0, ch - 1) + '"' + (ch === 0 ? ' disabled' : '') + '>' + ic('chevL', 'ic--s') + ' 이전</button><span class="cap">' + (ch + 1) + ' / ' + (b.toc || []).length + '</span><button class="btn btn--sm btn--outline" data-set="chapter" data-val="' + Math.min((b.toc || []).length - 1, ch + 1) + '">다음 ' + ic('chevR', 'ic--s') + '</button></div></main></div>';
-  };
-
-  /* ---- 토스페이먼츠 결제위젯 UI 목업 — 실제 앱은 widgets.renderPaymentMethods()/renderAgreement()가 이 자리를 그린다 ---- */
-  const TOSS_METHODS = [['card', '신용 · 체크카드'], ['tosspay', '토스페이'], ['naverpay', '네이버페이'], ['kakaopay', '카카오페이'], ['transfer', '계좌이체'], ['phone', '휴대폰']];
-  const CARD_COS = [['kb', 'KB국민'], ['shinhan', '신한'], ['samsung', '삼성'], ['hyundai', '현대'], ['lotte', '롯데'], ['woori', '우리'], ['hana', '하나'], ['nh', 'NH농협']];
-  function cartInfo(st) {
-    const c = st.cart || { type: 'book', id: 'b1' };
-    if (X.cart[c.type]) return X.cart[c.type](st, c);       // 기능 모듈이 넣은 상품 (부적 묶음 등)
-    if (c.type === 'book') { const b = catalog(st).find(x => x.id === c.id) || BOOKS[0]; return { kind: 'once', name: b.title + ' (전자책)', sub: b.author + ' · ' + b.format, amount: b.price, icon: 'book', book: b, go: 'library' }; }
-    if (c.type === 'single') { const p = PRODUCTS.single; return { kind: 'once', name: p.name, sub: p.desc, amount: p.price, icon: 'gift', go: 'record' }; }
-    const p = PRODUCTS[c.plan || st.plan || 'year']; return { kind: 'sub', name: p.name, sub: '7일 무료 체험 후 ' + p.cycle + ' ' + won(p.price), amount: p.price, icon: 'sparkle', plan: p, go: 'home' };
-  }
-  function tossWidget(st, agreeLabel) {
-    const m = st.pay.method;
-    return '<div class="toss" role="group" aria-label="토스페이먼츠 결제위젯">' +
-      '<div class="toss-head"><span class="toss-logo">toss <b>payments</b></span><span class="cap">결제위젯 · UI 목업</span></div>' +
-      '<div class="toss-sec"><div class="toss-title">결제수단</div><div class="toss-grid">' + TOSS_METHODS.map(x => '<button class="toss-m' + (m === x[0] ? ' is-on' : '') + '" data-set="pay.method" data-val="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
-      (m === 'card' ? '<div class="toss-cards">' + CARD_COS.map(c => '<button class="toss-c' + (st.pay.cardCo === c[0] ? ' is-on' : '') + '" data-set="pay.cardCo" data-val="' + c[0] + '">' + c[1] + '</button>').join('') + '</div><div class="toss-row"><span>할부</span><span>일시불 ▾</span></div>' : '<div class="toss-row"><span>' + (m === 'tosspay' ? '토스 앱으로 이동해 결제' : m === 'transfer' ? '실시간 계좌이체 · 은행 선택' : m === 'phone' ? '통신사 소액결제' : '간편결제 앱에서 인증') + '</span></div>') + '</div>' +
-      '<div class="toss-sec"><label class="toss-agree"><input type="checkbox"' + (st.pay.agree ? ' checked' : '') + ' data-set="pay.agree"><span>' + (agreeLabel || '[필수] 결제 서비스 이용 약관, 개인정보 처리 동의') + '</span></label></div></div>';
-  }
-
-  /* 32 결제 — 일시불 (도서 · 단품). 토스 결제위젯 → requestPayment → 서버 confirm */
-  S.checkout = function (st) {
-    const ci = cartInfo(st);
-    return '<div class="screen">' + appbar({ back: true, title: '결제', eyebrow: '토스페이먼츠 · 일시불', right: closeBtn }) +
-      '<main class="content" style="gap:12px">' +
-      '<div class="card"><div class="card-head"><span class="row-ic">' + ic(ci.icon) + '</span><div class="row-main"><div class="row-title">' + ci.name + '</div><div class="row-sub">' + ci.sub + '</div></div><span class="row-val" style="font-weight:700;color:var(--ink);font-size:15px">' + won(ci.amount) + '</span></div></div>' +
-      tossWidget(st) +
-      '<div class="card card--soft" style="gap:6px"><div class="section-head"><span class="cap">상품 금액</span><span class="cap">' + won(ci.amount) + '</span></div><div class="section-head"><span class="cap">부가세</span><span class="cap">포함</span></div><div class="section-head" style="border-top:1px solid var(--line);padding-top:8px"><b>총 결제 금액</b><b style="color:var(--accent);font-size:17px">' + won(ci.amount) + '</b></div></div>' +
-      '<p class="cap">결제는 토스페이먼츠가 처리하고 카드 정보는 알지톡 서버에 저장되지 않아요. ' + (ci.note || (ci.kind === 'once' && ci.book ? '전자책은 결제 즉시 내 서재에서 열리며, 열람 전에는 7일 안에 환불할 수 있어요.' : '단품 소원권은 구독 없이 평생 보관돼요.')) + '</p></main>' +
-      '<div class="cta"><button class="btn btn--toss" data-act="pay"' + (st.pay.agree ? '' : ' disabled') + '>' + won(ci.amount) + ' 결제하기</button></div></div>';
-  };
-
-  /* 33 구독 자동결제 — 토스 빌링: requestBillingAuth(카드 등록) → 서버가 billingKey 발급 → 체험 종료일부터 매월 청구 */
-  S.billing = function (st) {
-    const p = PRODUCTS[(st.cart && st.cart.plan) || st.plan || 'year'], first = dotDay(7);   // 7일 무료 체험 뒤 첫 결제
-    return '<div class="screen">' + appbar({ back: true, title: '자동결제 카드 등록', eyebrow: '토스페이먼츠 빌링 · 구독', right: closeBtn }) +
-      '<main class="content" style="gap:12px">' +
-      '<div class="card card--cosmos"><div class="label" style="color:var(--cosmos-muted)">' + p.name + '</div><div class="section-head"><span class="num num--lg" style="color:#fff">' + won(p.price) + '<span style="font-size:14px;font-weight:500;color:var(--cosmos-muted)"> / ' + (p.id === 'year' ? '년' : '월') + '</span></span><span class="pill pill--cosmos">오늘 0원 · 7일 무료</span></div><p class="cap" style="color:var(--cosmos-muted)">첫 결제 ' + first + ' · 이후 ' + p.cycle + ' 같은 날 자동결제 · 언제든 해지</p></div>' +
-      '<div class="toss"><div class="toss-head"><span class="toss-logo">toss <b>payments</b></span><span class="cap">카드 등록 창 · UI 목업</span></div>' +
-      '<div class="toss-sec" style="gap:10px"><div class="toss-title">자동결제 카드</div><div class="field"><label for="cardNo">카드번호</label><input class="input" id="cardNo" inputmode="numeric" placeholder="0000 0000 0000 0000" value="5310 **** **** 1234"></div>' +
-      '<div class="btn-row"><div class="field" style="flex:1"><label for="cardExp">유효기간</label><input class="input" id="cardExp" placeholder="MM/YY" value="08/29"></div><div class="field" style="flex:1"><label for="cardBirth">생년월일 6자리</label><input class="input" id="cardBirth" inputmode="numeric" placeholder="YYMMDD" value="921120"></div></div>' +
-      '<div class="field"><label for="cardPw">비밀번호 앞 2자리</label><input class="input" id="cardPw" type="password" value="12" style="width:120px"></div></div>' +
-      '<div class="toss-sec"><label class="toss-agree"><input type="checkbox"' + (st.pay.agree ? ' checked' : '') + ' data-set="pay.agree"><span>[필수] 자동결제(정기과금) 약관 · 개인정보 처리 동의</span></label></div></div>' +
-      '<div class="list list--card">' + row('shield', '카드 정보는 토스에만 저장', '알지톡은 빌링키만 보관해요', '') + row('bell', '체험 종료 1일 전 알림', dotDay(6) + ' · 그때 해지하면 0원', '') + row('refresh', '해지 즉시 자동결제 중단', '설정 › 구독 관리', '') + '</div></main>' +
-      '<div class="cta"><button class="btn btn--toss" data-act="billing-auth"' + (st.pay.agree ? '' : ' disabled') + '>카드 등록하고 7일 무료 시작</button></div></div>';
-  };
-
-  /* 34 결제 완료 · 영수증 */
-  S.paydone = function (st) {
-    const o = (st.orders && st.orders[0]) || { id: 'AT-20261015-0412', name: '주인님 소원을 녹음하세요 (전자책)', amount: 9800, method: '신용카드 · KB국민 5310****1234', at: '2026.10.15 14:02', kind: 'once', next: '', go: 'library' };
-    const rows = [['상품', o.name], ['결제 금액', o.kind === 'sub' ? '0원 (체험) · 이후 ' + won(o.amount) : won(o.amount)], ['결제수단', o.method], ['승인 시각', o.at], ['주문번호', o.id]].concat(o.next ? [['다음 결제일', o.next]] : []);
-    return '<div class="screen">' + appbar({ title: o.kind === 'sub' ? '구독 시작' : '결제 완료', right: closeBtn }) +
-      '<main class="content content--center" style="gap:12px">' +
-      '<div class="genie-wrap genie-wrap--sm"><div class="bubble">' + (o.kind === 'sub' ? '7일 동안은 0원이에요. 슬롯 무제한, 광고 없음!' : '결제됐어요, 주인님. ' + (o.msg ? escHtml(o.msg) : o.go === 'library' ? '바로 읽어볼까요?' : '슬롯이 20개 늘었어요.')) + '</div>' + genie('cheer') + '</div>' +
-      '<h1 class="h1">' + (o.kind === 'sub' ? '프리미엄이 시작됐어요' : '결제가 완료됐어요') + '</h1>' +
-      '<div class="card receipt" style="width:100%;text-align:left">' + rows.map(r => '<div class="rc"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') + '<div class="section-head" style="margin-top:4px"><span class="cap">토스페이먼츠 매출전표</span>' + (o.receiptUrl ? '<button class="link" data-act="open-url" data-url="' + attr(o.receiptUrl) + '">영수증 보기 ' + ic('chevR', 'ic--xs') + '</button>' : '<span class="cap">결제 연동 후 열려요</span>') + '</div></div>' +
-      '<p class="cap">영수증은 이메일로도 보내드려요. 환불·해지는 설정 › 결제 이력에서.</p></main>' +
-      '<div class="cta"><button class="btn btn--primary" data-go="' + (o.go === 'record' ? 'playsetup' : o.go) + '">' + (o.cta ? escHtml(o.cta) : o.go === 'library' ? ic('book', 'ic--s') + ' 내 서재에서 읽기' : o.go === 'home' ? '홈으로' : ic('mic', 'ic--s') + ' 소원 보내기') + '</button></div></div>';
-  };
-
   /* 35 행운의 전화번호 — 생년월일 수리(8진법) → 목적별 괘 → 추천 번호. 계산은 책의 방법 그대로 */
   S.numbers = function (st) {
     const n = st.num, bs = birthSuri(n.birth), purpose = PURPOSES[n.purpose] || PURPOSES.money;
@@ -1201,5 +991,5 @@ window.AT = (function () {
   };
 
   return { ic, genie, logo, brand, screens: S, defaultState, firstRunState, todayLabel, dayKey, weekLabels, inPlayWindow, josa, BGM_LABEL, COMPANY, TEMPLATES, CATS, CAMPAIGNS, PUSH, FAQ, VOL_HZ, RESONANCE, volInfo, LANGS, checkText, fmt, wave, bars, stars, tabbar, subnav, appbar, closeBtn, escHtml, attr, ICONS, pushCard,
-    BOOKS, PRODUCTS, HEX, TRI, PHONE64, PURPOSES, suri, phoneSuri, birthSuri, genPhones, checkRules, hexPage, fmtPhone, bookCover, won };
+    PRODUCTS, HEX, TRI, PHONE64, PURPOSES, suri, phoneSuri, birthSuri, genPhones, checkRules, hexPage, fmtPhone, won };
 })();
