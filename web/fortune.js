@@ -22,6 +22,8 @@
     if (typeof f.leap !== 'boolean') f.leap = false;   /* 음력 윤달 여부 */
     if (typeof f.manDetail !== 'boolean') f.manDetail = false;
     if (typeof f.fortDetail !== 'boolean') f.fortDetail = false;
+    if (typeof f.zodiacDetail !== 'boolean') f.zodiacDetail = false;
+    if (typeof f.nameDetail !== 'boolean') f.nameDetail = false;
     if (f.gender !== 'm' && f.gender !== 'f') f.gender = '';
     return f;
   }
@@ -396,14 +398,102 @@
   }
   function fortDetailHtml(f, fort) {
     const r = rng(hash(fort.key + '|detail'));
-    const extra = [['인연운', pick(r, FORTUNE_TEXT.love)], ['문서운', pick(r, FORTUNE_TEXT.work)], ['이동운', pick(r, CAUTIONS)], ['쇼핑운', pick(r, FORTUNE_TEXT.wealth)]];
+    const extra = [['인연운', pick(r, FORTUNE_TEXT.love)], ['문서·계약운', pick(r, EXTRA_TEXT.doc)], ['이동·여행운', pick(r, EXTRA_TEXT.travel)],
+      ['쇼핑운', pick(r, EXTRA_TEXT.shopping)], ['사업·장사운', pick(r, EXTRA_TEXT.business)], ['학업·시험운', pick(r, EXTRA_TEXT.study)],
+      ['가정운', pick(r, EXTRA_TEXT.family)], ['행운의 행동', pick(r, EXTRA_TEXT.action)], ['행운의 아이템', pick(r, EXTRA_TEXT.item)], ['행운의 장소', pick(r, EXTRA_TEXT.place)]];
     return '<div class="ft-detail"><h3>운세 자세히 보기</h3>' +
       '<div class="ft-kv"><div><span>오전 운세</span><b>' + esc(pick(r, TIME_TEXT.morning)) + '</b></div>' +
       '<div><span>오후 운세</span><b>' + esc(pick(r, TIME_TEXT.afternoon)) + '</b></div>' +
       '<div><span>저녁 운세</span><b>' + esc(pick(r, TIME_TEXT.evening)) + '</b></div>' +
       extra.map(e => '<div><span>' + e[0] + '</span><b>' + esc(e[1]) + '</b></div>').join('') +
-      '<div><span>이번 달 운세</span><b>' + esc(pick(r, MONTH_TEXT)) + '</b></div>' +
-      '<div><span>올해 운세 흐름</span><b>' + esc(pick(r, MONTH_TEXT)) + ' ' + esc(pick(r, FORTUNE_TEXT.total)) + '</b></div></div></div>';
+      '<div><span>이번 달 운세</span><b>' + esc(pick(r, MONTH_TEXT)) + ' ' + esc(pick(r, FORTUNE_TEXT.wealth)) + '</b></div>' +
+      '<div><span>올해 운세 흐름</span><b>' + esc(pick(r, MONTH_TEXT)) + ' ' + esc(pick(r, FORTUNE_TEXT.total)) + '</b></div>' +
+      '<div><span>내년 흐름</span><b>' + esc(pick(r, MONTH_TEXT)) + ' ' + esc(pick(r, FORTUNE_TEXT.work)) + '</b></div></div>' +
+      '<h4>이번 주 운세 흐름</h4><div class="ft-un-grid">' +
+      weekScores(fort.key).map(d => '<div><span>' + d.label + '</span><b>' + d.score + '점</b></div>').join('') + '</div></div>';
+  }
+
+
+  /* ---------- 운세 자료 확장: 분야별·행운·궁합 ---------- */
+  const EXTRA_TEXT = {
+    business: ['사업·장사는 단골의 마음이 복을 부르는 날이에요. 인사를 먼저 건네 보세요.','새 거래처·새 상품을 살피기 좋은 날이에요. 작게 시험해 보세요.','가격보다 신뢰가 이기는 날이에요. 약속을 꼭 지켜 보세요.','홍보 한 줄이 손님을 부르는 날이에요. 사진과 글을 올려 보세요.','재고와 장부를 정리하면 돈의 흐름이 보이는 날이에요.'],
+    study: ['집중이 잘 되는 날이에요. 어려운 과목부터 펴 보세요.','복습이 실력이 되는 날이에요. 어제 배운 것을 적어 보세요.','시험·자격 준비에 좋은 날이에요. 기출 한 세트를 풀어 보세요.','선생님·선배에게 묻는 것이 빠른 길인 날이에요.','암기보다 이해가 남는 날이에요. 소리 내어 읽어 보세요.'],
+    travel: ['가까운 나들이가 기운을 바꾸는 날이에요. 물과 바람을 가까이해 보세요.','이동 중 좋은 소식이 닿는 날이에요. 이어폰 너머 세상을 살펴보세요.','먼 길은 서두르지 않는 편이 좋은 날이에요. 여유를 두고 출발하세요.','낯선 장소에서 인연이 스치는 날이에요. 미소를 준비해 두세요.'],
+    doc: ['문서·계약은 꼼꼼히 읽을수록 복이 되는 날이에요.','신청·접수 마감을 챙기면 기회가 열리는 날이에요.','서명 전에 숫자 한 번 더 확인하면 안심되는 날이에요.','자격증·증명서 발급을 챙기기 좋은 날이에요.'],
+    shopping: ['꼭 필요한 물건이 좋은 가격에 보이는 날이에요. 목록을 들고 가세요.','충동구매를 한 번 참으면 재물이 지키는 날이에요.','오래 쓸 물건을 고르기 좋은 날이에요. 품질을 먼저 보세요.','선물 고르기에 안목이 빛나는 날이에요.'],
+    family: ['집안 어른께 안부 한 통이 복을 부르는 날이에요.','가족과 밥 한 끼가 마음을 잇는 날이에요.','집 정리 한 구석이 기운을 맑게 하는 날이에요.','아이·가족의 작은 성취를 칭찬하면 복이 커지는 날이에요.'],
+    action: ['아침에 창을 열어 환기하기','따뜻한 물 한 잔 천천히 마시기','미뤄 둔 연락 한 통 보내기','책상 한 구석 정리하기','감사한 사람에게 짧은 문자 보내기','10분 산책하며 하늘 보기','지갑 속 영수증 정리하기','소원 한 줄 적어 두기'],
+    item: ['노란 손수건','작은 동전 지갑','향긋한 차 한 잔','붉은 실 팔찌','메모지와 펜','따뜻한 양말','반짝이는 열쇠고리','좋아하는 향수 한 방울'],
+    place: ['물가·강변','햇볕 드는 창가','오래된 시장 골목','조용한 카페','나무 많은 공원','높은 곳 전망','책이 많은 공간','집안 가장 밝은 자리']
+  };
+  const YUKHAP = {0:1,1:0,2:11,11:2,3:10,10:3,4:9,9:4,5:8,8:5,6:7,7:6};
+  const EL_GEN = {'목':'화','화':'토','토':'금','금':'수','수':'목'};
+  const EL_CLASH = {'목':'토','토':'수','수':'화','화':'금','금':'목'};
+  function compatScore(a,b){
+    if(a===b) return 82;
+    const r=rng(hash('compat|'+Math.min(a,b)+'|'+Math.max(a,b)));
+    let base=62+Math.floor(r()*20);
+    const mates=[0,1,2].map(k=>(a%4)+k*4);
+    if(mates.indexOf(b)>=0) base+=14;
+    if(YUKHAP[a]===b) base+=12;
+    if((a+6)%12===b) base-=16;
+    const ea=BRANCH_EL[a], eb=BRANCH_EL[b];
+    if(EL_GEN[ea]===eb||EL_GEN[eb]===ea) base+=6;
+    if(EL_CLASH[ea]===eb||EL_CLASH[eb]===ea) base-=6;
+    return Math.max(45,Math.min(98,base));
+  }
+  function weekScores(seedKey){
+    const out=[], base=new Date();
+    for(let i=0;i<7;i++){ const d=new Date(base.getFullYear(),base.getMonth(),base.getDate()+i);
+      const r=rng(hash(seedKey+'|week|'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()));
+      out.push({label:(d.getMonth()+1)+'/'+d.getDate()+'('+'일월화수목금토'[d.getDay()]+')', score:58+Math.floor(r()*41)}); }
+    return out;
+  }
+  function zodiacDetailHtml(idx, z, myZodiac){
+    const r=rng(hash(AT.dayKey()+'|zodiac-detail|'+idx));
+    const now=new Date(), ym=now.getFullYear()+'년 '+(now.getMonth()+1)+'월';
+    const compat=ANIMALS.map((a,i)=>({i,score:compatScore(idx,i)})).sort((a,b)=>b.score-a.score);
+    const rank=zodiacRanking();
+    return '<div class="ft-detail"><h3>'+ANIMALS[idx]+'띠 자세히 보기</h3>'+
+    '<div class="ft-kv">'+
+    '<div><span>띠 성향</span><b>'+ANIMAL_TRAIT[idx]+' · '+BRANCH_EL[idx]+'의 기운 — '+EL_DESC[BRANCH_EL[idx]]+'</b></div>'+
+    '<div><span>오전 운세</span><b>'+esc(pick(r,TIME_TEXT.morning))+'</b></div>'+
+    '<div><span>오후 운세</span><b>'+esc(pick(r,TIME_TEXT.afternoon))+'</b></div>'+
+    '<div><span>저녁 운세</span><b>'+esc(pick(r,TIME_TEXT.evening))+'</b></div>'+
+    '<div><span>사업·장사운</span><b>'+esc(pick(r,EXTRA_TEXT.business))+'</b></div>'+
+    '<div><span>학업·시험운</span><b>'+esc(pick(r,EXTRA_TEXT.study))+'</b></div>'+
+    '<div><span>인연운</span><b>'+esc(pick(r,FORTUNE_TEXT.love))+'</b></div>'+
+    '<div><span>문서·계약운</span><b>'+esc(pick(r,EXTRA_TEXT.doc))+'</b></div>'+
+    '<div><span>이동·여행운</span><b>'+esc(pick(r,EXTRA_TEXT.travel))+'</b></div>'+
+    '<div><span>쇼핑운</span><b>'+esc(pick(r,EXTRA_TEXT.shopping))+'</b></div>'+
+    '<div><span>가정운</span><b>'+esc(pick(r,EXTRA_TEXT.family))+'</b></div>'+
+    '<div><span>'+ym+' '+ANIMALS[idx]+'띠 월운</span><b>'+esc(pick(r,MONTH_TEXT))+' '+esc(pick(r,FORTUNE_TEXT.total))+'</b></div>'+
+    '<div><span>'+now.getFullYear()+'년 '+ANIMALS[idx]+'띠 연운</span><b>'+esc(pick(r,MONTH_TEXT))+' '+esc(pick(r,FORTUNE_TEXT.wealth))+'</b></div>'+
+    '<div><span>'+(now.getFullYear()+1)+'년 흐름</span><b>'+esc(pick(r,MONTH_TEXT))+' '+esc(pick(r,FORTUNE_TEXT.work))+'</b></div>'+
+    '<div><span>행운의 행동</span><b>'+esc(pick(r,EXTRA_TEXT.action))+'</b></div>'+
+    '<div><span>행운의 아이템</span><b>'+esc(pick(r,EXTRA_TEXT.item))+'</b></div>'+
+    '<div><span>행운의 장소</span><b>'+esc(pick(r,EXTRA_TEXT.place))+'</b></div>'+
+    '<div><span>오늘의 조심</span><b>'+esc(pick(r,CAUTIONS))+'</b></div></div>'+
+    '<h4>이번 주 '+ANIMALS[idx]+'띠 운세 흐름</h4><div class="ft-un-grid">'+
+      weekScores('zodiac|'+idx).map(d=>'<div><span>'+d.label+'</span><b>'+d.score+'점</b></div>').join('')+'</div>'+
+    '<h4>'+ANIMALS[idx]+'띠 궁합 (잘 맞는 순서)</h4><div class="ft-un-grid">'+
+      compat.map(c=>'<div><span>'+ANIMAL_EMOJI[c.i]+' '+ANIMALS[c.i]+'띠'+(c.i===myZodiac?' · 내 띠':'')+'</span><b>'+c.score+'점</b><small>'+
+        (z.mates.indexOf(c.i)>=0?'삼합':YUKHAP[idx]===c.i?'육합':z.clash===c.i?'충 · 조심':'')+'</small></div>').join('')+'</div>'+
+    '<h4>오늘 12띠 전체 순위</h4><div class="ft-un-grid">'+
+      rank.map((zz,i)=>'<div><span>'+(i+1)+'위 '+ANIMAL_EMOJI[zz.idx]+'</span><b>'+ANIMALS[zz.idx]+'띠</b><small>'+zz.grade+' '+zz.avg+'점</small></div>').join('')+'</div>'+
+    '<p class="ft-note">띠별 운세와 궁합은 전통 띠 자료(삼합·육합·충·오행)를 바탕으로 한 참고 풀이예요.</p></div>';
+  }
+  function nameDetailHtml(name){
+    if(!name) return '';
+    const missing=['목','화','토','금','수'].filter(el=>!name.els[el]);
+    const rows=name.per.map(p=>'<div class="ft-detail-row"><b>'+esc(p.ch)+' · '+p.strokes+'획</b><span>첫소리 '+p.cho+' · 소리 오행 '+p.el+' — '+EL_DESC[p.el]+'</span></div>').join('');
+    return '<div class="ft-detail"><h3>이름 풀이 자세히 보기</h3>'+rows+
+    '<div class="ft-kv">'+
+    '<div><span>총 획수·수리</span><b>'+name.total+'획 · '+name.suri+'수리 — '+(name.good?'길한 흐름으로 풀리는 수리예요.':'차분히 다지며 키우는 흐름으로 풀리는 수리예요.')+'</b></div>'+
+    '<div><span>소리 오행 분포</span><b>'+Object.keys(name.els).map(k=>k+' '+name.els[k]).join(' · ')+'</b></div>'+
+    '<div><span>채우면 좋은 오행</span><b>'+(missing.length?missing.join('·')+' 기운을 색·소품·생활 습관으로 채워 보면 좋아요.':'다섯 오행이 고루 들어 있어요.')+'</b></div>'+
+    (name.flow?'<div><span>세종대왕 작명법</span><b>'+(name.flow.ok?'소리의 오행이 서로 살리는 좋은 이름으로 풀려요.':'소리 오행의 흐름을 한 번 더 살펴보면 좋은 이름이에요.')+'</b></div>':'')+
+    '</div><p class="ft-note">획수는 한글 자모 획수 기준 참고 풀이예요. 한자 이름은 한자 획수와 뜻을 함께 살펴 주세요.</p></div>';
   }
 
   /* ---------- 띠별 운세 (12띠 오늘의 운세) ---------- */
@@ -483,6 +573,8 @@
         '<div><span>소리 오행</span><b>' + Object.keys(name.els).map(k => k + ' ' + name.els[k]).join(' · ') + '</b></div></div>' +
         (name.flow ? '<p class="ft-note">' + (name.flow.ok ? '세종대왕 작명법으로는 소리의 오행이 서로 살리는 좋은 이름으로 풀려요.' : '세종대왕 작명법으로는 소리 오행의 흐름을 한 번 더 살펴보면 좋은 이름이에요.') +
           ' <button class="link" data-go="namecheck">작명 탭에서 자세히 보기</button></p>' : '') +
+        '<button class="btn btn--secondary wide" data-act="ft-name-detail" style="margin-top:10px">' + (f.nameDetail ? '이름 풀이 자세히 접기' : '이름 풀이 자세히 보기 (글자별 획수·오행·수리)') + '</button>' +
+        (f.nameDetail ? nameDetailHtml(name) : '') +
         '<p class="ft-note">획수는 한글 자모 획수 기준의 참고 풀이예요. 한자 이름은 한자 획수와 뜻을 함께 살펴 주세요.</p>'
       : '<p class="ft-empty">위에 이름을 넣으면 획수와 소리 오행으로 풀어 드려요.</p>';
 
@@ -530,6 +622,8 @@
       '<p class="ft-zodiac-text">' + esc(zFort.text) + '</p>' +
       zFort.cats.map((c, i) => scoreBar(c[0], c[1], c[2], i)).join('') +
       '<p class="ft-caution">' + ic('info', 'ic--s') + ' 오늘의 조심: ' + esc(zFort.caution) + '</p>' +
+      '<button class="btn btn--secondary wide" data-act="ft-zodiac-detail" style="margin-top:10px">' + (f.zodiacDetail ? '띠별 운세 자세히 접기' : ANIMALS[selZodiac] + '띠 자세히 보기 (시간대·분야·월운·연운·궁합·순위)') + '</button>' +
+      (f.zodiacDetail ? zodiacDetailHtml(selZodiac, zFort, myZodiac) : '') +
       (myZodiac < 0 ? '<p class="ft-note">생년월일을 넣으면 내 띠가 자동으로 강조돼요.</p>' : '') + '</div>';
 
     return '<div class="screen ft-wrap">' + appbar({ eyebrow: '알지톡 운세', title: '오늘의 운세 · 띠별 운세 · 이름 · 만세력' }) +
@@ -645,6 +739,8 @@
     },
     'ft-man-detail': () => { const st = A().state(), f = F(st); captureInputs(f); f.manDetail = !f.manDetail; A().save(); A().render(); },
     'ft-fort-detail': () => { const st = A().state(), f = F(st); captureInputs(f); f.fortDetail = !f.fortDetail; f.revealed = todayFortune(f).key; A().save(); A().render(); },
+    'ft-zodiac-detail': () => { const st = A().state(), f = F(st); captureInputs(f); f.zodiacDetail = !f.zodiacDetail; A().save(); A().render(); },
+    'ft-name-detail': () => { const st = A().state(), f = F(st); captureInputs(f); f.nameDetail = !f.nameDetail; A().save(); A().render(); },
     'ft-gender': (el) => { const st = A().state(), f = F(st); captureInputs(f); const g = el && el.dataset ? el.dataset.id : ''; f.gender = f.gender === g ? '' : g; A().save(); A().render(); },
     'ft-apply': () => {
       const st = A().state(), f = F(st);
