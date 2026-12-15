@@ -381,14 +381,34 @@
     el.textContent = it.badge;
     b.appendChild(el); setTimeout(() => el.remove(), 750);
   }
+  /* 5초간 못 찾으면 가능한 타일 쌍을 금빛으로 반짝여 표시 — 움직이면 타이머 리셋 */
+  function armHint() {
+    if (!G) return;
+    clearTimeout(G.hintT);
+    if (G.state === 'play') G.hintT = setTimeout(hint, 5000);
+  }
+  function clearHint() {
+    const b = boardEl(); if (b) b.querySelectorAll('.is-hint').forEach(e => e.classList.remove('is-hint'));
+    if (b) b.querySelectorAll('.pg-hint-label').forEach(e => e.remove());
+  }
   function clearMarks() {
-    const b = boardEl(); if (b) b.querySelectorAll('.is-sel,.is-hint').forEach(e => e.classList.remove('is-sel', 'is-hint'));
-    if (G) { G.sel = null; clearTimeout(G.hintT); if (G.state === 'play') G.hintT = setTimeout(hint, 5000); }
+    const b = boardEl(); if (b) b.querySelectorAll('.is-sel').forEach(e => e.classList.remove('is-sel'));
+    clearHint();
+    if (G) { G.sel = null; armHint(); }
   }
   function hint() {
-    if (!playing() || G.busy) return;
-    const m = findMove(G.g); if (!m) return;
+    if (!playing()) return;
+    if (G.busy || document.hidden) { G.hintT = setTimeout(hint, 600); return; }
+    const m = findMove(G.g); if (!m) { G.hintT = setTimeout(hint, 1000); return; }
+    clearHint();
     m.forEach(c => { const el = G.els.get(G.g[c[0]][c[1]].id); if (el) el.classList.add('is-hint'); });
+    const b = boardEl();
+    if (b) {
+      const mid = [(m[0][0] + m[1][0]) / 2, (m[0][1] + m[1][1]) / 2];
+      const el = document.createElement('div'); el.className = 'pg-hint-label'; el.textContent = '✨ 여기!';
+      el.style.left = ((mid[1] + 0.5) / SIZE * 100) + '%'; el.style.top = ((mid[0] + 0.5) / SIZE * 100) + '%';
+      b.appendChild(el);
+    }
   }
 
   /* 새로 떨어지는 타일에 아이템을 심는다 (확률 + 오래 안 나오면 보장) */
@@ -582,7 +602,7 @@
     if (G !== game) return;
     game.busy = false;
     if (game.left <= 0) { maybeFinish(); return; }
-    game.hintT = setTimeout(hint, 5000);
+    armHint();
   }
 
   /* 아이템 타일을 누르면 바로 발동 — 줄 삭제·폭탄·십자·자석은 그 자리에서 터지고, 나머지는 효과만 적용 */
@@ -597,7 +617,7 @@
     while (game.itemQ.length && G === game) await applyItem(game, game.itemQ.shift());
     if (G !== game) return;
     checkStage(game);
-    game.busy = false; hud();
+    game.busy = false; hud(); armHint();
     if (game.left <= 0) maybeFinish();
   }
   function bindBoard(b) {
@@ -605,6 +625,7 @@
     const cellAt = e => { const q = b.getBoundingClientRect(); return [Math.min(SIZE - 1, Math.max(0, Math.floor((e.clientY - q.top) / q.height * SIZE))), Math.min(SIZE - 1, Math.max(0, Math.floor((e.clientX - q.left) / q.width * SIZE)))]; };
     b.addEventListener('pointerdown', e => {
       if (!playing() || G.busy) return;
+      clearHint(); armHint();
       drag = { cell: cellAt(e), x: e.clientX, y: e.clientY };
       try { b.setPointerCapture(e.pointerId); } catch (err) { /* 없어도 동작 */ }
     });
@@ -654,7 +675,7 @@
     G.g[rnd(SIZE)][rnd(SIZE)].item = ITEM_KEYS[rnd(ITEM_KEYS.length)];
     A().save(); A().render();
     G.iv = setInterval(tick, 100);
-    G.hintT = setTimeout(hint, 5000);
+    armHint();
     setTimeout(() => { if (playing()) banner((G.stage % 5 === 0 ? '보스 스테이지 ' : '스테이지 ') + G.stage, '목표 ' + fmt(stageTarget(G.diff, G.stage)) + '점 · ' + DIFFS[G.diff].label, 'is-stage'); }, 350);
   }
   function tick() {
