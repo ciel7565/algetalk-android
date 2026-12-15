@@ -255,3 +255,37 @@
 .burn-ov{position:fixed!important;inset:0;z-index:99999}
 .burn-stage{width:min(82vw,360px)}
 .burn-phase{font-size:24px;font-weight:900}
+
+/* ===== 0.14.5 알지팡 대강화 모션 ===== */
+.pg-beam{position:absolute;z-index:3;pointer-events:none;border-radius:999px;mix-blend-mode:screen}
+.pg-beam--row{left:0;width:100%;height:14%;transform:translateY(-50%);background:linear-gradient(90deg,transparent,#FFD27A 18%,#fff 50%,#FFD27A 82%,transparent);animation:pgBeamH .5s ease-out both;box-shadow:0 0 34px 10px rgba(255,180,60,.75)}
+.pg-beam--col{top:0;height:100%;width:14%;transform:translateX(-50%);background:linear-gradient(180deg,transparent,#B9A9FF 18%,#fff 50%,#B9A9FF 82%,transparent);animation:pgBeamV .5s ease-out both;box-shadow:0 0 34px 10px rgba(139,108,246,.75)}
+.pg-beam--bomb{width:72%;height:72%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#fff 0%,#FFD27A 32%,rgba(242,126,61,.75) 55%,transparent 72%);animation:pgBoom .52s ease-out both}
+@keyframes pgBeamH{0%{opacity:0;transform:translateY(-50%) scaleY(.25)}30%{opacity:1}100%{opacity:0;transform:translateY(-50%) scaleY(1.5)}}
+@keyframes pgBeamV{0%{opacity:0;transform:translateX(-50%) scaleX(.25)}30%{opacity:1}100%{opacity:0;transform:translateX(-50%) scaleX(1.5)}}
+@keyframes pgBoom{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}35%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.35)}}
+.pg-tile.is-pop>i{transform:scale(.1) rotate(72deg);filter:brightness(2)}
+.pg-tile.is-sel>i{animation:pgSel .45s ease-in-out infinite alternate}
+@keyframes pgSel{from{transform:scale(1.05) rotate(-2deg)}to{transform:scale(1.14) rotate(2deg)}}
+.pg-combo{animation:pgCombo .95s cubic-bezier(.2,1.6,.4,1) both}
+.pg-combo.is-big{background:linear-gradient(90deg,#FFD27A,#FF9DB4);color:#5A1E00;font-size:17px}
+@keyframes pgCombo{0%{opacity:0;transform:translateX(-50%) scale(.4) rotate(-6deg)}35%{opacity:1;transform:translateX(-50%) scale(1.18) rotate(2deg)}60%{transform:translateX(-50%) scale(1)}100%{opacity:0;transform:translateX(-50%) translateY(-16px) scale(1.05)}}
+.pg-float.is-big{font-size:23px;color:#FFD27A}
+.pg-float.is-item{font-size:21px;color:#fff;background:rgba(18,15,56,.75);padding:3px 12px;border-radius:999px}
+.pg-item-pop{position:absolute;z-index:6;width:56px;height:56px;margin:-28px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:26px;font-weight:900;pointer-events:none;animation:pgItemPop .75s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes pgItemPop{0%{opacity:0;transform:scale(.3) rotate(-30deg)}40%{opacity:1;transform:scale(1.35) rotate(8deg)}100%{opacity:0;transform:scale(1.9) translateY(-26px)}}
+.pg-banner{animation:pgBanner2 1.5s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes pgBanner2{0%{opacity:0;transform:translate(-50%,-50%) scale(.5) rotate(-3deg)}30%{opacity:1;transform:translate(-50%,-50%) scale(1.08) rotate(1deg)}45%{transform:translate(-50%,-50%) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%) scale(1.04)}}
+.pg-lives{font-weight:900;color:#EE5A7B;font-variant-numeric:tabular-nums}
+.pg-stage-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
+@media (min-width:700px){.pg-stage-grid{grid-template-columns:repeat(10,1fr)}}
+.pg-stage-cell{position:relative;aspect-ratio:1;border-radius:16px;background:var(--surface);border:1.5px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--ink);transition:transform .15s ease,border-color .15s ease;animation:pgStageIn .45s cubic-bezier(.2,1.4,.4,1) both}
+.pg-stage-cell b{font-size:19px;font-weight:900}
+.pg-stage-cell span{font-size:10px;font-weight:800;color:var(--gold-ink)}
+.pg-stage-cell.is-boss{background:linear-gradient(160deg,#3A2410,#241447);color:#FFEFC0;border-color:#D9A441}
+.pg-stage-cell.is-boss span{color:#FFD27A}
+.pg-stage-cell.is-on{border:2.5px solid var(--accent);transform:scale(1.07);box-shadow:0 8px 20px rgba(91,63,224,.35)}
+.pg-stage-cell.is-locked{opacity:.42;background:var(--surface-2);color:var(--ink-3)}
+.pg-stage-cell:active{transform:scale(.93)}
+@keyframes pgStageIn{from{opacity:0;transform:translateY(14px) scale(.8)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.pg-beam,.pg-combo,.pg-item-pop,.pg-banner,.pg-stage-cell,.pg-tile.is-sel>i{animation-duration:.01s!important}}
