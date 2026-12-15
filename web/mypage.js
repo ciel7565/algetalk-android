@@ -1,6 +1,6 @@
 /* 알지톡 마이페이지 — 프로필·내 활동·구입/결제 내역·설정 바로가기
    실제 결제 연동 전이라 구입/결제 내역은 "없음" 상태만 표시한다 (가짜 내역 금지).
-   일반 사용자 로그인은 준비 중 안내만, 관리자 로그인은 app.js 관리자 시트와 연동. */
+   로그인은 통합 로그인 시트 하나로만 한다 (별도 관리자 로그인 입구 없음). */
 (function () {
   'use strict';
   const AT = window.AT, X = window.ATX;
@@ -47,10 +47,9 @@
       sec('로그인', st.admin
         ? row('shield', '관리자 모드 로그인 중', '모든 기능 무제한 무료 (테스트용)', '<span class="pill pill--accent">관리자</span>') +
           row('shield', '관리자 페이지', '관리자 전용 기능', chev, ' data-go="adminpage"') +
-          row('lock', '관리자 비밀번호 변경', '', chev, ' data-act="admin-change"') +
-          row('user', '관리자 로그아웃', '', chev, ' data-act="admin-logout"')
-        : row('user', '일반 로그인', '로그인 기능 준비 중 · 지금은 로그인 없이 전 기능 무료', '<span class="row-val">준비 중</span>', ' data-act="login"') +
-          row('shield', '관리자 로그인', '관리자 전용 입구', chev, ' data-act="admin-login"')) +
+          row('lock', '비밀번호 변경', '', chev, ' data-act="admin-change"') +
+          row('user', '로그아웃', '', chev, ' data-act="admin-logout"')
+        : row('user', '로그인', '아이디로 로그인 · 지금은 로그인 없이도 전 기능 무료', chev, ' data-act="login-id"')) +
 
       sec('본인인증', row('shield', '본인인증 상태', '본인인증 연동 준비 중 · 인증 후 실명은 가려서 표시돼요 (예: 전*웅)', '<span class="row-val">준비 중</span>', ' data-act="verify"') +
         row('user', '광장 표시 이름', esc(window.ATMaskName ? window.ATMaskName(nick || st.user.name || '주인님') : (nick || '주인님')) + ' 로 표시돼요', '')) +
@@ -87,7 +86,7 @@
         row('card', '구독 관리', '지금은 모든 기능을 무료로 쓸 수 있어요', chev, ' data-go="paywall"')) +
 
       sec('연동 상태 (로그인 · 본인인증 · 결제)',
-        row('user', '1단계 로그인', st.admin ? '관리자 로그인됨 · 일반 로그인 연동 준비 중' : '일반 로그인 연동 준비 중', '<span class="row-val">' + (st.admin ? '관리자' : '준비 중') + '</span>', st.admin ? '' : ' data-act="admin-login"') +
+        row('user', '1단계 로그인', st.admin ? '로그인됨' : '로그인 연동 준비 중', '<span class="row-val">' + (st.admin ? '로그인됨' : '준비 중') + '</span>', st.admin ? '' : ' data-act="login-id"') +
         row('shield', '2단계 본인인증', '연동 준비 중 · 인증 후 실명은 가려서 표시 (예: 전*웅)', '<span class="row-val">준비 중</span>', ' data-act="verify"') +
         row('card', '3단계 결제', '결제 연동 준비 중 · 지금은 전 기능 무료', '<span class="row-val">준비 중</span>', ' data-go="paywall"')) +
       sec('설정 · 지원',
@@ -106,8 +105,7 @@
     if (!st.admin) {
       return '<div class="screen">' + appbar({ back: true, title: '관리자 페이지' }) +
         '<main class="content content--center" style="gap:12px"><span class="mp-avatar">' + ic('lock') + '</span>' +
-        '<h1 class="h1">관리자 전용 페이지예요</h1><p class="lead">관리자 로그인 후에만 들어갈 수 있어요.</p>' +
-        '<button class="btn btn--primary wide" data-act="admin-login">관리자 로그인</button>' +
+        '<h1 class="h1">접근할 수 없는 페이지예요</h1><p class="lead">이 페이지는 이용할 수 없어요.</p>' +
         '<button class="btn btn--ghost wide" data-act="back">돌아가기</button></main></div>';
     }
     const wishes = st.wishes || [], packs = ((st.tal || {}).packs || []).filter(x => !x.void);
@@ -130,8 +128,8 @@
         row('download', '데이터 백업 (복사)', '현재 상태를 클립보드에 복사해요', chev, ' data-act="admin-backup"') +
         row('trash', '모든 데이터 초기화', '녹음·소원·기록을 지워요 (확인 후 실행)', chev, ' data-act="reset"')) +
       sec('계정',
-        row('lock', '관리자 비밀번호 변경', '출시 전 반드시 바꿔 주세요', chev, ' data-act="admin-change"') +
-        row('user', '관리자 로그아웃', '', chev, ' data-act="admin-logout"')) +
+        row('lock', '비밀번호 변경', '출시 전 반드시 바꿔 주세요', chev, ' data-act="admin-change"') +
+        row('user', '로그아웃', '', chev, ' data-act="admin-logout"')) +
       '<p class="cap" style="text-align:center">관리자 페이지는 관리자 로그인 상태에서만 열려요.</p>' +
       '<div style="height:8px"></div></main>' + tabbar(st.route) + '</div>';
   };

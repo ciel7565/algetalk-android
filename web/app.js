@@ -351,9 +351,11 @@
     go('home'); st.history = []; toast('우주로 보냈어요 · 지금부터 8초마다 전달돼요', 'sparkle'); cheerBurst(2200);
   }
 
-  /* ---------- 관리자 로그인 (테스트용, 일반 사용자 가짜 로그인과 분리) ----------
-     아이디 admin · 초기 비밀번호 admin1234. 변경한 비밀번호는 해시(SHA-256+솔트)로만 기기에 저장한다.
-     관리자 모드에서는 모든 기능을 무제한 무료로 쓴다 (프리미엄 게이트 해제). */
+  /* ---------- 통합 로그인 ----------
+     로그인 화면은 하나다. 별도 관리자 로그인 입구는 없다 (소비자가 따로 시도할 수 없게).
+     일반 계정 로그인은 연동 준비 중 안내만 표시하고, 관리자 계정으로 로그인하면
+     관리자 모드(모든 기능 무제한 무료)가 켜진다. 표시는 관리자 본인에게만 보인다.
+     변경한 비밀번호는 해시(SHA-256+솔트)로만 기기에 저장한다. */
   const ADMIN_KEY = 'algetalk-admin-v1';
   async function adminHash(pw, salt) {
     const data = new TextEncoder().encode(salt + ':' + pw);
@@ -374,13 +376,14 @@
   function adminSheet(mode) {
     const bd = document.createElement('div'); bd.className = 'sheet-backdrop';
     const isChange = mode === 'change';
+    if (isChange && !st.admin) { toast('로그인 후 이용할 수 있어요', 'info'); return; }
     bd.innerHTML = '<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>' +
-      '<h2 class="h2">' + (isChange ? '관리자 비밀번호 변경' : '관리자 로그인') + '</h2>' +
-      '<p class="cap" style="margin:0">' + (isChange ? '현재 비밀번호를 확인한 뒤 새 비밀번호로 바꿔요. 새 비밀번호는 해시로만 이 기기에 저장돼요.' : '관리자 전용 입구예요. 로그인하면 모든 기능을 무제한 무료로 쓸 수 있어요 (테스트용).') + '</p>' +
-      (isChange ? '' : '<div class="field"><label>아이디</label><input class="input" id="admId" autocomplete="username" placeholder="admin"></div>') +
+      '<h2 class="h2">' + (isChange ? '비밀번호 변경' : '로그인') + '</h2>' +
+      '<p class="cap" style="margin:0">' + (isChange ? '현재 비밀번호를 확인한 뒤 새 비밀번호로 바꿔요. 새 비밀번호는 해시로만 이 기기에 저장돼요.' : '아이디와 비밀번호를 입력해 주세요. 지금은 로그인 없이도 모든 기능을 무료로 쓸 수 있어요.') + '</p>' +
+      (isChange ? '' : '<div class="field"><label>아이디</label><input class="input" id="admId" autocomplete="username" placeholder="아이디"></div>') +
       '<div class="field"><label>' + (isChange ? '현재 비밀번호' : '비밀번호') + '</label><input class="input" id="admPw" type="password" autocomplete="current-password"></div>' +
       (isChange ? '<div class="field"><label>새 비밀번호 (4자 이상)</label><input class="input" id="admPw2" type="password" autocomplete="new-password"></div>' : '') +
-      '<button class="btn btn--primary" id="admOk">' + (isChange ? '비밀번호 변경' : '관리자 로그인') + '</button>' +
+      '<button class="btn btn--primary" id="admOk">' + (isChange ? '비밀번호 변경' : '로그인') + '</button>' +
       '<button class="btn btn--ghost" data-sheet="cancel">취소</button></div>';
     bd.addEventListener('click', async e => {
       if (e.target === bd || e.target.closest('[data-sheet]')) { bd.remove(); return; }
@@ -392,12 +395,17 @@
           if (pw2.length < 4) { toast('새 비밀번호는 4자 이상으로 정해 주세요', 'info'); return; }
           const salt = Math.random().toString(36).slice(2, 10);
           try { localStorage.setItem(ADMIN_KEY, JSON.stringify({ salt: salt, hash: await adminHash(pw2, salt) })); } catch (err) { }
-          bd.remove(); toast('관리자 비밀번호를 바꿨어요', 'check'); return;
+          bd.remove(); toast('비밀번호를 바꿨어요', 'check'); return;
         }
         const id = bd.querySelector('#admId').value.trim();
-        if (id !== 'admin' || !(await adminVerify(pw))) { toast('아이디 또는 비밀번호가 맞지 않아요', 'info'); return; }
-        st.admin = true; st.user.premium = true; save(); bd.remove(); render();
-        toast('관리자 모드로 로그인했어요 · 모든 기능 무제한 무료', 'shield');
+        if (!id || !pw) { toast('아이디와 비밀번호를 입력해 주세요', 'info'); return; }
+        if (id === 'admin') {
+          if (!(await adminVerify(pw))) { toast('아이디 또는 비밀번호가 맞지 않아요', 'info'); return; }
+          st.admin = true; st.user.premium = true; save(); bd.remove(); render();
+          toast('관리자 모드로 로그인했어요 · 모든 기능 무제한 무료', 'shield');
+          return;
+        }
+        toast('로그인 기능은 준비 중입니다 · 지금은 로그인 없이 모든 기능을 무료로 쓸 수 있어요', 'info');
       }
     });
     phone.appendChild(bd);
@@ -407,9 +415,9 @@
 
   const acts = {
     back, noop: () => toast('이 동작은 실제 앱에서 이어져요', 'info'),
-    'admin-login': () => adminSheet('login'),
+    'login-id': () => adminSheet('login'),
     'admin-change': () => adminSheet('change'),
-    'admin-logout': () => { st.admin = false; st.user.premium = false; save(); render(); toast('관리자 모드에서 로그아웃했어요', 'user'); },
+    'admin-logout': () => { st.admin = false; st.user.premium = false; save(); render(); toast('로그아웃했어요', 'user'); },
     login: () => toast('로그인 기능은 준비 중입니다 · 지금은 로그인 없이 모든 기능을 무료로 쓸 수 있어요', 'info'),
     'guest-start': () => { st.onboarded = true; toast('환영해요, 주인님', 'sparkle'); go('reminder'); },
     verify: () => toast('본인인증 기능은 준비 중입니다 · 인증 없이도 모든 기능을 무료로 쓸 수 있어요', 'info'),

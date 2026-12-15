@@ -33,13 +33,13 @@
     return ch[0] + '**' + ch[ch.length - 1];
   };
   window.ATMaskName = maskName;
-  /* 로그인 게이트: 글·댓글 등록은 로그인 상태에서만. 현재 실제 로그인은 관리자 로그인뿐이고
-     일반 로그인은 연동 준비 중이라, 비로그인 시 로그인 안내로 유도한다 (가짜 인증 금지). */
+  /* 로그인 게이트: 글·댓글 등록은 로그인 상태에서만. 로그인은 통합 로그인 하나로만 하며
+     비로그인 시 로그인 안내로 유도한다 (가짜 인증 금지). */
   const loggedIn = st => !!(st && st.admin);
   function loginGate() {
     const A = window.ATApp;
-    if (A && A.sheet) A.sheet('로그인 후 등록할 수 있어요', '광장 글과 댓글은 로그인한 분만 등록할 수 있어요. 본인인증으로 등록한 실명은 가려서(예: 전*웅) 표시돼요. 일반 로그인·본인인증은 준비 중이며, 관리자 로그인은 지금 사용할 수 있어요.', '관리자 로그인', () => {
-      const b = document.createElement('button'); b.dataset.act = 'admin-login'; b.style.display = 'none';
+    if (A && A.sheet) A.sheet('로그인 후 등록할 수 있어요', '광장 글과 댓글은 로그인한 분만 등록할 수 있어요. 본인인증으로 등록한 실명은 가려서(예: 전*웅) 표시돼요.', '로그인', () => {
+      const b = document.createElement('button'); b.dataset.act = 'login-id'; b.style.display = 'none';
       document.getElementById('phone').appendChild(b); b.click(); b.remove();
     });
     else if (A) A.toast('로그인 후 등록할 수 있어요', 'info');
