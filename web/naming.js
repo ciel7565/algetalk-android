@@ -43,7 +43,7 @@
   /* 복성 — 오늘날 이어지는 복성 + 창설·귀화 복성 + 옛 기록의 복성까지 */
   const DOUBLE = ['남궁', '황보', '제갈', '사공', '선우', '서문', '독고', '동방',
     '어금', '망절', '무본', '황목', '등정', '장곡', '강전', '소봉', '서촌', '흑치', '석말', '사마', '을지'];
-  /* 한국 성씨 전체 목록 (통계청·성씨 목록 기준, 복성·희귀 성·두음 표기 포함) — 선택/검색용 */
+  /* 한국 성씨 전체 목록 (통계청·성씨 목록 기준, 복성·희귀 성·두음 표기 포함) — 복성 자동 인식·결과 계산용 (선택 UI 없음, 직접 입력만) */
   const SURNAMES = ('가 간 갈 감 강 개 견 경 계 고 곡 곤 골 공 곽 관 교 구 국 군 굴 궁 궉 권 근 금 기 길 김 ' +
     '나 라 난 란 낙 락 남 낭 랑 내 노 로 뇌 뢰 누 루 ' +
     '다 단 담 당 대 도 독 돈 동 두 등 ' +
@@ -216,15 +216,6 @@
     const r = analyze(sur, '가'), t = TYPE[r.type];
     return '<div class="section-head"><h3 class="h3">' + esc(sur) + ' 씨 · ' + t[0] + '</h3></div>' + chain(r, sur.length) + '<p class="body" style="color:var(--ink-2)">' + t[1] + '</p>';
   }
-  const surChip = (v, cur) => '<button type="button" class="chip nm-sur-chip' + (v === cur ? ' is-on' : '') + '" data-act="nm-sur-pick" data-v="' + esc(v) + '" data-sur-name="' + esc(v) + '">' + esc(v) + '</button>';
-  function surnamePicker(cur) {
-    return '<div class="nm-sur-picker"><div class="label">성씨 골라보기 · 전체 ' + SURNAMES.length + '개 (복성 ' + DOUBLE.length + '개 포함)</div>' +
-      '<input class="input" id="nmSurSearch" type="text" placeholder="성씨 검색 (예: 제갈, 선우, 김)" autocomplete="off" spellcheck="false" aria-label="성씨 검색">' +
-      '<div class="cap" style="margin:8px 0 4px">복성</div><div class="chips">' + DOUBLE.map(v => surChip(v, cur)).join('') + '</div>' +
-      '<div class="cap" style="margin:10px 0 4px">전체 성씨 (눌러서 선택)</div>' +
-      '<div class="chips nm-sur-grid" id="nmSurGrid">' + SURNAMES.map(v => surChip(v, cur)).join('') + '</div>' +
-      '<p class="cap" id="nmSurCount" aria-live="polite"></p></div>';
-  }
   const seg = (path, cur, opts) => '<div class="seg" role="group">' + opts.map(o => '<button class="' + (cur === o[0] ? 'is-on' : '') + '" data-set="' + path + '" data-val="' + o[0] + '" aria-pressed="' + (cur === o[0]) + '">' + o[1] + '</button>').join('') + '</div>';
 
   /* ---------- 작명 탭 ---------- */
@@ -236,7 +227,7 @@
       '<main class="content" style="gap:12px">' +
       dosa('성씨를 알려 주게. 훈민정음 <b>소리의 오행</b>이 서로 살리는 이름을 골라 주겠네.') +
       '<div class="card"><div class="field"><label for="nmSur">성(姓)</label><div class="nm-sur"><input class="input" id="nmSur" value="' + esc(n.sur) + '" maxlength="2" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="김 · 제갈 · 선우" aria-describedby="nmType"><span class="cap">한글 한 글자 또는 두 글자<br>복성·희귀 성 모두 가능해요</span></div></div>' +
-      '<div id="nmType" aria-live="polite" style="display:flex;flex-direction:column;gap:8px">' + typeCard(n.sur) + '</div>' + surnamePicker(n.sur) + '</div>' +
+      '<div id="nmType" aria-live="polite" style="display:flex;flex-direction:column;gap:8px">' + typeCard(n.sur) + '</div>' + '</div>' +
       '<div class="card"><div class="field"><label>이름 느낌</label>' + seg('naming.gender', n.gender, [['all', '두루'], ['f', '여자 이름'], ['m', '남자 이름']]) + '</div>' +
       '<div class="field"><label>글자 수</label>' + seg('naming.len', n.len, [['2', '두 글자'], ['1', '외자'], ['any', '상관없음']]) + '</div>' +
       '<div class="section-head"><div class="row-main"><div class="row-title">순우리말 이름만</div><div class="row-sub">하늘 · 가람 · 다온처럼 뜻이 있는 우리말</div></div><button class="toggle' + (n.pure ? ' is-on' : '') + '" role="switch" aria-checked="' + n.pure + '" aria-label="순우리말 이름만" data-set="naming.pure"></button></div></div>' +
@@ -285,7 +276,7 @@
     return '<div class="screen">' + appbar({ back: true, title: '이름 풀이하기', eyebrow: '세종대왕 작명법' }) +
       '<main class="content" style="gap:12px">' + dosa('성과 이름을 붙여서 넣게. 소리의 오행이 서로 살리는지 풀어 주겠네.') +
       '<div class="card"><div class="field"><label for="nmFullIn">성과 이름 (한글 2~5자)</label><input class="input" id="nmFullIn" value="' + esc(n.check || '') + '" maxlength="5" autocomplete="off" spellcheck="false" placeholder="예) 김수연" style="font-size:22px;font-weight:700;text-align:center;letter-spacing:.06em"></div>' +
-      '<p class="cap">복성(남궁 · 황보 · 제갈 · 사공 · 선우 · 서문 · 독고 · 동방 · 어금 · 망절 …)은 자동으로 알아봐요. 전체 성씨 ' + SURNAMES.length + '개에서 골라도 돼요.</p></div>' +
+      '<p class="cap">복성(남궁 · 황보 · 제갈 · 사공 · 선우 · 서문 · 독고 · 동방 · 어금 · 망절 …)은 자동으로 알아봐요. 성을 직접 적어 넣으면 돼요.</p></div>' +
       '<div class="card card--soft"><div class="label">자료 속 보기</div><div class="chips">' + ['김수연', '정려원', '강태공', '임금조', '전숙임', '고태우', '이기숙', '황세연', '제갈다나', '선우다나', '남궁민수', '황보미라'].map(x => '<button class="chip" data-act="nm-ex" data-v="' + x + '">' + x + '</button>').join('') + '</div></div>' +
       '</main><div class="cta"><button class="btn btn--primary" data-act="nm-check">풀이 보기</button></div></div>';
   };
@@ -320,16 +311,6 @@
     inp.addEventListener('compositionend', sync);
     inp.addEventListener('blur', () => { const v = hangulOnly(inp.value, 2); if (inp.value !== v) inp.value = v; sync(); });
     inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); inp.blur(); if (validSur(N(A().state()).sur)) X.acts['nm-suggest'](); } });
-    const search = phone.querySelector('#nmSurSearch'), grid = phone.querySelector('#nmSurGrid'), count = phone.querySelector('#nmSurCount');
-    if (search && grid) {
-      const chips = Array.from(grid.querySelectorAll('.nm-sur-chip'));
-      const filter = () => {
-        const q = hangulOnly(search.value, 2); let shown = 0;
-        chips.forEach(c => { const on = !q || c.dataset.surName.indexOf(q) >= 0; c.style.display = on ? '' : 'none'; if (on) shown++; });
-        if (count) count.textContent = q ? '“' + q + '” 검색 결과 ' + shown + '개' : '전체 ' + chips.length + '개 성씨';
-      };
-      search.addEventListener('input', filter); filter();
-    }
   };
   X.after.namecheck = function (st, phone) {
     const inp = phone.querySelector('#nmFullIn'); if (!inp) return;
@@ -349,12 +330,6 @@
       if (inp) n.sur = hangulOnly(inp.value, 2);
       if (!validSur(n.sur)) { A().toast('성을 한글로 넣어 주세요', 'info'); return; }
       n.count = (n.count | 0) + 1; A().go('namelist');
-    },
-    'nm-sur-pick': el => {
-      const st = A().state(), n = N(st), v = hangulOnly(el && el.dataset ? el.dataset.v : '', 2);
-      if (!validSur(v)) return;
-      n.sur = v; A().save(); A().render();
-      A().toast(v + ' 씨로 골랐어요' + (SURNAME_SET.has(v) && v.length === 2 ? ' (복성)' : ''), 'brush');
     },
     'nm-more': () => { const n = N(A().state()); n.seed++; A().render(); const c = A().phone.querySelector('.content'); if (c) c.scrollTop = 0; A().toast('다른 이름을 골랐어요', 'refresh'); },
     'nm-open': el => { const n = N(A().state()); n.cur = { sur: hangulOnly(el.dataset.sur, 2), given: hangulOnly(el.dataset.given, 3) }; A().go('namedetail'); },

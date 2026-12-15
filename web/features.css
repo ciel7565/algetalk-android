@@ -295,7 +295,3 @@
 @media (prefers-reduced-motion:reduce){.pg-beam,.pg-combo,.pg-item-pop,.pg-banner,.pg-stage-cell,.pg-tile.is-sel>i{animation-duration:.01s!important}}
 
 /* 성씨 전체 목록 선택/검색 */
-.nm-sur-picker{margin-top:12px;display:flex;flex-direction:column;gap:6px}
-.nm-sur-picker .input{height:44px;font-size:15px}
-.nm-sur-grid{max-height:220px;overflow-y:auto;padding:4px 2px;align-content:flex-start}
-.nm-sur-chip{height:34px;padding:0 11px;font-size:13px}
