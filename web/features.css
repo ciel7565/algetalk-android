@@ -292,3 +292,8 @@
 .pg-stage-cell:active{transform:scale(.93)}
 @keyframes pgStageIn{from{opacity:0;transform:translateY(14px) scale(.8)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.pg-beam,.pg-combo,.pg-item-pop,.pg-banner,.pg-stage-cell,.pg-tile.is-sel>i{animation-duration:.01s!important}}
+
+/* 이용약관 · 개인정보처리방침 (무료판 policy 화면) */
+.policy h2{font-size:15px;font-weight:700;margin:14px 0 2px;color:var(--ink)}
+.policy p,.policy li{font-size:13.5px;line-height:1.65;color:var(--ink-2);margin:0}
+.policy ul,.policy ol{margin:2px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
