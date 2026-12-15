@@ -19,8 +19,8 @@
   const MAX = 300, CMAX = 200;
   const clean = (v, max) => String(v == null ? '' : v).replace(/[<>"'`\\]/g, '').replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, '').slice(0, max);
   const COLORS = ['#5B3FE0', '#D9453D', '#1F9D61', '#C9861B', '#2F6FDE', '#B0418F', '#4B5563'];
-  const hue = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return COLORS[h % COLORS.length]; };
-  const avatar = nick => '<span class="sn-av" style="background:' + hue(nick) + '" aria-hidden="true">' + esc(nick === '나' ? '나' : nick.replace(/^주인님\s*/, '').slice(0, 1) || '주') + '</span>';
+  const hue = s0 => { const s = String(s0 || ''); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return COLORS[h % COLORS.length]; };
+  const avatar = nick0 => { const nick = String(nick0 || ''); return '<span class="sn-av" style="background:' + hue(nick) + '" aria-hidden="true">' + esc(nick === '나' ? '나' : nick.replace(/^주인님\s*/, '').slice(0, 1) || '주') + '</span>'; };
   /* 실명 마스킹: 본인인증 후 실명으로 등록돼도 화면에는 가려서 보인다.
      2자: 전* / 3자: 전**웅? 규칙: 첫 글자 + * + 마지막 글자 (전찬웅→전*웅), 4자 이상: 첫 글자+**+마지막 글자.
      이미 마스킹된 이름(하늘**)과 '나'는 그대로. 광장 이름(닉네임)도 같은 규칙으로 가린다. */
@@ -175,9 +175,9 @@
   }
   function shareSheet(c) {
     const text = shareText(c), e = encodeURIComponent, url = window.AT_SERVER ? window.AT_SERVER + '/app/' : '';
-    const links = [['copy', '복사', 'copy', ''], ['sms', '문자', 'phone', 'sms:?&body=' + e(text)], ['x', 'X', 'send', 'https://twitter.com/intent/tweet?text=' + e(text)],
+    const links = [['copy', '복사', 'copy', ''], ['sms', '문자', 'phone', 'sms:?&body=' + e(text)], ['x', 'X', 'send', 'https://x.com/intent/post?text=' + e(text)],
       ['fb', '페이스북', 'users', url ? 'https://www.facebook.com/sharer/sharer.php?u=' + e(url) + '&quote=' + e(c.text) : ''], ['band', '밴드', 'chat', 'https://band.us/plugin/share?body=' + e(text) + (url ? '&route=' + e(url) : '')],
-      ['line', '라인', 'comment', 'https://line.me/R/share?text=' + e(text)], ['tg', '텔레그램', 'send', 'https://t.me/share/url?url=' + e(url || 'https://') + '&text=' + e(c.text)], ['mail', '메일', 'mail', 'mailto:?subject=' + e('알지톡 광장에서 온 이야기') + '&body=' + e(text)]]
+      ['line', '라인', 'comment', 'https://line.me/R/share?text=' + e(text)], ['tg', '텔레그램', 'send', url ? 'https://t.me/share/url?url=' + e(url) + '&text=' + e(c.text) : ''], ['mail', '메일', 'mail', 'mailto:?subject=' + e('알지톡 광장에서 온 이야기') + '&body=' + e(text)]]
       .filter(l => l[0] === 'copy' || l[3]);
     const native = typeof navigator.share === 'function';
     panel('공유하기', '<p class="body" style="color:var(--ink-2);white-space:pre-wrap;max-height:96px;overflow:auto">' + esc(c.text) + '</p>' +

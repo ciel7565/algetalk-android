@@ -10,7 +10,7 @@
   const gimg = n => 'img/gold/g' + String(n).padStart(2, '0') + '.webp';
   const chev = '<span class="row-val">' + ic('chevR', 'ic--s') + '</span>';
   function row(icon, title, sub, right, attrs) {
-    return '<div class="row' + (attrs ? ' row--tap' : '') + '"' + (attrs || '') + '><span class="row-ic">' + ic(icon) + '</span>' +
+    return '<div class="row' + (attrs ? ' row--tap' : '') + '"' + (attrs ? ' role="button" tabindex="0"' : '') + (attrs || '') + '><span class="row-ic">' + ic(icon) + '</span>' +
       '<div class="row-main"><div class="row-title">' + title + '</div>' + (sub ? '<div class="row-sub">' + sub + '</div>' : '') + '</div>' + (right || '') + '</div>';
   }
   const sec = (l, inner) => '<div class="section"><div class="label">' + l + '</div><div class="list list--card">' + inner + '</div></div>';
@@ -28,10 +28,11 @@
     const myPosts = (st.club || []).filter(c => c.mine || c.nick === '나').length;
     const library = st.library || [], orders = st.orders || [];
     const savedNames = (st.naming && st.naming.saved) || st.savedNames || [];
+    st.user = st.user || {};
     const badge = st.admin ? '<span class="pill pill--accent">관리자 · 무제한 무료</span>'
       : st.user.premium ? '<span class="pill pill--accent">프리미엄</span>' : '<span class="pill pill--muted">무료 이용 중</span>';
-    const goldThumbs = list => list.slice(0, 8).map(n =>
-      '<button class="mp-thumb" data-act="gold-open" data-n="' + n + '" aria-label="' + esc(GOLD[n - 1] || '') + '"><img src="' + gimg(n) + '" alt="" loading="lazy" draggable="false"><span>' + esc(GOLD[n - 1] || '') + '</span></button>').join('');
+    const goldThumbs = list => Array.from(new Set((Array.isArray(list) ? list : []).filter(n => Number.isInteger(n) && n >= 1 && n <= 15))).slice(0, 8).map(n =>
+      '<button class="mp-thumb" data-act="gold-open" data-n="' + n + '"><img src="' + gimg(n) + '" alt="" loading="lazy" decoding="async" draggable="false"><span>' + esc(GOLD[n - 1] || '') + '</span></button>').join('');
 
     return '<div class="screen">' + appbar({ back: true, eyebrow: '내 정보와 활동', title: '마이페이지' }) +
       '<main class="content" style="gap:14px">' +

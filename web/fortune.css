@@ -183,3 +183,14 @@
 .ft-sijeon-btn.is-on b{color:#3A2410}
 .ft-sijeon-btn.is-on small{color:#7A5510}
 @media (max-width:360px){.ft-sijeon{grid-template-columns:repeat(2,1fr)}}
+
+.ft-detail{margin-top:14px;border-top:1px dashed #E3C877;padding-top:12px;animation:ftIn .5s ease backwards}
+.ft-detail h3{margin:0 0 10px;font-size:16px;color:#4A3200}
+.ft-detail h4{margin:16px 0 8px;font-size:14px;color:#7A5510}
+.ft-detail-row{display:grid;gap:2px;background:rgba(255,255,255,.65);border:1px solid #EFD488;border-radius:12px;padding:9px 11px;margin-bottom:8px}
+.ft-detail-row b{font-size:14px;color:#4A3200}.ft-detail-row span{font-size:12.5px;color:var(--ink-2);line-height:1.55}
+.ft-un-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.ft-un-grid>div{background:rgba(255,255,255,.65);border:1px solid #EFD488;border-radius:10px;padding:7px 4px;text-align:center;display:grid;gap:1px}
+.ft-un-grid span{font-size:10.5px;font-weight:800;color:#9A6B12}.ft-un-grid b{font-size:14px;color:#4A3200}.ft-un-grid small{font-size:11px;color:var(--ink-2)}
+@media (max-width:380px){.ft-un-grid{grid-template-columns:repeat(4,1fr)}}
+@media (prefers-reduced-motion:reduce){.ft-rays,.ft-spark,.ft-grade-ring{animation:none!important}}

@@ -438,6 +438,7 @@
       btn = phone.querySelector('#gpToggle'), reset = phone.querySelector('#gpReset'),
       done = phone.querySelector('#gpDone'), wish = phone.querySelector('#gpWish');
     if (!timeEl || !btn) return;
+    clearInterval(prayInt); prayInt = 0;
     const TOTAL = 7 * 60, CIRC = 2 * Math.PI * 54;
     let left = TOTAL, running = false, endAt = 0;
     if (bar) { bar.style.strokeDasharray = CIRC; bar.style.strokeDashoffset = CIRC; }
@@ -452,7 +453,7 @@
       btn.innerHTML = '다시 기도하기';
       if (done) done.style.display = '';
       A().toast('7분 기도가 완성되었습니다', 'sparkle');
-      if (A().cheerBurst) A().cheerBurst(2600);
+      /* cheerBurst는 render를 일으켜 완료 선택지를 지우므로 기도 완료에서는 호출하지 않는다 */
       /* 자동 소각 켜짐: 기도 종료 즉시 소각 / 꺼짐: 완료 화면의 수동 소각·삭제 버튼으로 선택 */
       const g = G(st);
       if (g.autoBurn) {

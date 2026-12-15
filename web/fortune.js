@@ -17,9 +17,12 @@
     if (typeof f.birth !== 'string') f.birth = '';
     if (typeof f.time !== 'string') f.time = '';
     if (typeof f.revealed !== 'string') f.revealed = '';
-    if (typeof f.zodiac !== 'number' || f.zodiac < 0 || f.zodiac > 11) f.zodiac = -1;
+    if (!Number.isInteger(f.zodiac) || f.zodiac < 0 || f.zodiac > 11) f.zodiac = -1;
     if (f.cal !== 'lunar') f.cal = 'solar';   /* 생년월일 입력 기준: solar 양력 / lunar 음력 */
     if (typeof f.leap !== 'boolean') f.leap = false;   /* 음력 윤달 여부 */
+    if (typeof f.manDetail !== 'boolean') f.manDetail = false;
+    if (typeof f.fortDetail !== 'boolean') f.fortDetail = false;
+    if (f.gender !== 'm' && f.gender !== 'f') f.gender = '';
     return f;
   }
 
@@ -34,28 +37,30 @@
       '차분히 중심을 잡으면 좋은 소식이 가까이 오는 날이에요.',
       '작은 정성이 큰 결실로 이어지는 날이에요. 마음을 모아 한 가지에 집중해 보세요.',
       '귀인의 도움이 스치는 날이에요. 먼저 건네는 인사가 복을 불러요.',
-      '욕심을 내려놓을수록 길이 열리는 날이에요. 가볍게, 그러나 꾸준히 가 보세요.'],
+      '욕심을 내려놓을수록 길이 열리는 날이에요. 가볍게, 그러나 꾸준히 가 보세요.','새벽의 맑은 기운처럼 머리가 맑아지는 날이에요. 중요한 결정에 좋아요.','주변 사람과 호흡이 맞는 날이에요. 함께하면 일이 두 배로 풀려요.','오래 품은 소원이 한 걸음 가까워지는 날이에요. 기록하고 기도해 보세요.','변화의 바람이 부는 날이에요. 익숙함을 조금 내려놓으면 새 길이 보여요.','마음이 고요할수록 복이 모이는 날이에요. 서두르지 마세요.','오늘 만나는 사람이 내일의 인연이 될 수 있어요. 정성껏 대해 보세요.','작은 습관 하나가 운을 바꾸는 날이에요. 물 한 잔, 정리 한 번부터요.'],
     wealth: ['지갑을 여닫는 손끝에 신중함이 필요한 날이에요. 꼭 필요한 것만 고르세요.',
       '작은 수입의 씨앗이 보이는 날이에요. 기록해 두면 다음 기회가 돼요.',
       '나눔이 재물운을 키우는 날이에요. 작은 베풂이 돌아와요.',
-      '충동구매만 피하면 재물 흐름이 안정되는 날이에요.'],
+      '충동구매만 피하면 재물 흐름이 안정되는 날이에요.','계약·문서에서 돈이 새지 않게 꼼꼼히 확인하면 좋은 날이에요.','저축의 씨앗을 심기 좋은 날이에요. 작은 금액이라도 따로 모아 보세요.','빌려준 돈·미수금을 챙기기 좋은 날이에요. 부드럽게 연락해 보세요.','가격 비교 한 번이 큰 절약이 되는 날이에요.','사업·장사에 손님의 발길이 닿는 날이에요. 친절이 매출이 돼요.','투자보다 공부가 돈이 되는 날이에요. 정보를 모아 두세요.','지출 기록을 적으면 새는 돈이 보이는 날이에요.'],
     love: ['따뜻한 말 한마디가 관계를 빛내는 날이에요.',
       '상대의 이야기를 끝까지 들어 주면 마음이 가까워지는 날이에요.',
       '솔직한 표현이 오해를 푸는 날이에요. 미루지 말고 전해 보세요.',
-      '혼자만의 시간도 소중한 날이에요. 나를 돌보는 마음이 인연운을 밝혀요.'],
+      '혼자만의 시간도 소중한 날이에요. 나를 돌보는 마음이 인연운을 밝혀요.','가족에게 먼저 안부를 전하면 집안 기운이 따뜻해지는 날이에요.','연인과 추억을 나누기 좋은 날이에요. 사진 한 장을 꺼내 보세요.','새로운 만남에 문이 열리는 날이에요. 모임에 가볍게 나가 보세요.','질투보다 믿음이 사랑을 키우는 날이에요.','상대의 작은 변화를 알아채면 마음이 깊어지는 날이에요.','미안한 마음은 오늘 전하는 게 좋아요. 짧은 문자면 충분해요.','내 매력이 빛나는 날이에요. 단정하게 차려입어 보세요.'],
     health: ['물 한 잔과 가벼운 스트레칭이 하루를 가볍게 하는 날이에요.',
       '무리하지 말고 리듬을 지키면 컨디션이 오르는 날이에요.',
       '따뜻하게 먹고 일찍 쉬면 내일이 더 맑아지는 날이에요.',
-      '햇볕 아래 짧은 산책이 기운을 채우는 날이에요.'],
+      '햇볕 아래 짧은 산책이 기운을 채우는 날이에요.','목·어깨를 풀어 주면 머리가 맑아지는 날이에요.','과식만 피하면 속이 편안한 날이에요. 천천히 씹어 드세요.','잠들기 전 화면을 줄이면 숙면이 오는 날이에요.','허리를 펴고 걷는 자세가 기운을 살리는 날이에요.','따뜻한 물로 손발을 데우면 순환이 좋아지는 날이에요.','카페인을 줄이면 저녁이 편안해지는 날이에요.','검진·예약을 챙기기 좋은 날이에요. 미루지 마세요.'],
     work: ['집중력이 살아나는 날이에요. 어려운 일부터 처리해 보세요.',
       '협업에서 빛나는 날이에요. 의견을 나누면 답이 보여요.',
       '정리 정돈이 일운을 여는 날이에요. 책상부터 맑게 해 보세요.',
       '새로운 시도가 어울리는 날이에요. 작게 시작해 보세요.']
   };
-  const LUCKY_COLORS = [['황금빛', '#E9B949'], ['자수정 보라', '#7C5CD6'], ['루비 붉은빛', '#C62F4D'], ['비취 초록', '#2E9E7B'], ['청옥 파랑', '#2F6FD0'], ['진주 흰빛', '#EDE6D6'], ['호박 주황', '#E07B2A'], ['먹빛 검정', '#2B2440']];
+  const LUCKY_COLORS = [['황금빛', '#E9B949','문서·계약 운이 좋은 날이에요. 꼼꼼히 읽고 서명하세요.','공부한 것이 시험·평가에서 빛나는 날이에요.','상사·선배의 조언이 길이 되는 날이에요. 먼저 물어보세요.','반복 업무를 자동화·정리하면 시간이 버는 날이에요.','발표·면접에 자신감이 붙는 날이에요. 목소리를 또렷이 내세요.','동료의 실수를 덮어 주면 신뢰가 쌓이는 날이에요.','마감보다 시작이 중요한 날이에요. 첫 줄부터 써 보세요.'], ['자수정 보라', '#7C5CD6'], ['루비 붉은빛', '#C62F4D'], ['비취 초록', '#2E9E7B'], ['청옥 파랑', '#2F6FD0'], ['진주 흰빛', '#EDE6D6'], ['호박 주황', '#E07B2A'], ['먹빛 검정', '#2B2440']];
   const LUCKY_DIRS = ['동쪽', '서쪽', '남쪽', '북쪽', '동남쪽', '서남쪽', '동북쪽', '서북쪽'];
   const LUCKY_FOODS = ['따뜻한 국물 요리', '노란 과일', '견과류 한 줌', '향긋한 차', '달콤한 떡', '신선한 채소', '구수한 밥상'];
-  const CAUTIONS = ['급한 결정은 한 박자 쉬고 내리세요.', '말실수를 조심하면 하루가 편안해요.', '잃어버리기 쉬운 날이니 소지품을 챙기세요.', '무리한 약속은 줄이는 편이 좋아요.', '감정이 앞설 때는 깊이 숨 쉬어 보세요.'];
+  const CAUTIONS = ['급한 결정은 한 박자 쉬고 내리세요.', '말실수를 조심하면 하루가 편안해요.', '잃어버리기 쉬운 날이니 소지품을 챙기세요.', '무리한 약속은 줄이는 편이 좋아요.', '감정이 앞설 때는 깊이 숨 쉬어 보세요.', '운전·이동 중에는 한 번 더 살피세요.', '빌려주는 돈은 신중히 정하세요.', '건강 신호를 무시하지 마세요. 쉬는 것도 일이에요.', 'SNS에 올리기 전 한 번 더 읽어 보세요.', '날씨에 맞는 옷차림으로 컨디션을 지키세요.', '약속 시간보다 10분 일찍 움직이면 여유가 생겨요.', '감정적인 문자 답장은 잠시 미뤄 두세요.'];
+  const TIME_TEXT = { morning: ['아침 기운이 맑아요. 중요한 연락은 오전에 보내 보세요.','아침에 세운 계획이 하루를 이끌어요.','천천히 시작하면 오전이 순조로워요.'], afternoon: ['오후에는 집중력이 오르니 핵심 업무를 배치해 보세요.','점심 뒤 산책이 오후 운을 밝혀요.','오후의 만남에서 좋은 정보가 들어와요.'], evening: ['저녁에는 가족·소중한 사람과 시간을 보내면 복이 쌓여요.','저녁 정리와 감사가 내일 운을 열어요.','밤에는 무리한 결정보다 휴식이 약이에요.'] };
+  const MONTH_TEXT = ['이번 달은 씨앗을 심는 달이에요. 시작한 일이 다음 달에 싹을 틔워요.','이번 달은 인연과 협업이 복을 부르는 달이에요.','이번 달은 돈의 흐름을 정리하면 재물이 모이는 달이에요.','이번 달은 건강 리듬을 잡으면 모든 일이 풀리는 달이에요.','이번 달은 배움과 자격이 기회를 여는 달이에요.','이번 달은 집안과 마음의 평안이 복을 부르는 달이에요.'];
 
   function todayFortune(f) {
     const key = AT.dayKey() + '|' + (f.name || '') + '|' + (f.birth || '') + '|' + (f.cal || 'solar') + (f.leap ? '|leap' : '');
@@ -264,6 +269,143 @@
   }
 
 
+
+  /* ---------- 만세력 자세히 보기: 십성·지장간·12운성·합충형파해·신살·대운/세운/월운 ---------- */
+  const STEM_YY = [1,0,1,0,1,0,1,0,1,0]; /* 1 양 0 음 */
+  const EL_ORDER = ['목','화','토','금','수'];
+  const JIJANGGAN = [[9],[5,7,9],[4,2,0],[1],[1,9,4],[4,6,2],[2,5,3],[3,1,5],[4,8,6],[7],[6,3,4],[4,0,8]];
+  const SIPSIN_DESC = {'비견':'나와 같은 기운, 동료·경쟁·자립','겁재':'나와 같지만 다른 결, 승부·추진','식신':'내가 낳는 기운, 표현·먹복·여유','상관':'재능과 표현, 변화·자유','편재':'움직이는 재물, 사업·기회','정재':'꾸준한 재물, 성실·관리','편관':'압박과 도전, 권위·결단','정관':'명예와 질서, 직장·신뢰','편인':'독특한 지혜, 직감·연구','정인':'배움과 보호, 문서·어머니'};
+  function sipsin(dayStem, targetStem) {
+    const d = EL_ORDER.indexOf(STEM_EL[dayStem]), t = EL_ORDER.indexOf(STEM_EL[targetStem]);
+    const same = STEM_YY[dayStem] === STEM_YY[targetStem];
+    if (d === t) return same ? '비견' : '겁재';
+    if ((d + 1) % 5 === t) return same ? '식신' : '상관';
+    if ((d + 2) % 5 === t) return same ? '편재' : '정재';
+    if ((t + 2) % 5 === d) return same ? '편관' : '정관';
+    return same ? '편인' : '정인';
+  }
+  const UNSUNG = ['장생','목욕','관대','건록','제왕','쇠','병','사','묘','절','태','양'];
+  const UNSUNG_START = [11,6,2,9,2,9,5,0,8,3];
+  function unsung(stem, branch) {
+    const start = UNSUNG_START[stem];
+    const idx = STEM_YY[stem] ? ((branch - start) % 12 + 12) % 12 : ((start - branch) % 12 + 12) % 12;
+    return UNSUNG[idx];
+  }
+  const NAPEUM = ['해중금','노중화','대림목','노방토','검봉금','산두화','간하수','성두토','백랍금','양류목','천중수','옥상토','벽력화','송백목','장류수','사중금','산하화','평지목','벽상토','금박금','복등화','천하수','대역토','차천금','상자목','대계수','사중토','천상화','석류목','대해수'];
+  const STEM_COMBINE = [[0,5,'갑기합 토'],[1,6,'을경합 금'],[2,7,'병신합 수'],[3,8,'정임합 목'],[4,9,'무계합 화']];
+  const BR_COMBINE = [[0,1,'자축합 토'],[2,11,'인해합 목'],[3,10,'묘술합 화'],[4,9,'진유합 금'],[5,8,'사신합 수'],[6,7,'오미합 화']];
+  const BR_TRIPLE = [[8,0,4,'신자진 수국'],[11,3,7,'해묘미 목국'],[2,6,10,'인오술 화국'],[5,9,1,'사유축 금국']];
+  const BR_CLASH = [[0,6,'자오충'],[1,7,'축미충'],[2,8,'인신충'],[3,9,'묘유충'],[4,10,'진술충'],[5,11,'사해충']];
+  const BR_PUNISH = [[2,5,8,'인사신 삼형'],[1,10,7,'축술미 삼형'],[0,3,'자묘형']];
+  const BR_BREAK = [[0,9,'자유파'],[6,3,'오묘파'],[4,1,'진축파'],[10,7,'술미파'],[2,11,'인해파'],[5,8,'사신파']];
+  const BR_HARM = [[0,7,'자미해'],[1,6,'축오해'],[2,5,'인사해'],[3,4,'묘진해'],[8,11,'신해해'],[9,10,'유술해']];
+  function relations(man) {
+    const stems = man.pillars.map(p => p.stem), branches = man.pillars.map(p => p.branch);
+    const out = [];
+    const pair = (list, vals, kind) => list.forEach(r => { if (vals.includes(r[0]) && vals.includes(r[1])) out.push(kind + ' ' + r[2]); });
+    pair(STEM_COMBINE, stems, '천간합'); pair(BR_COMBINE, branches, '지지육합');
+    BR_TRIPLE.forEach(r => { const n = r.slice(0,3).filter(b => branches.includes(b)).length; if (n === 3) out.push('삼합 ' + r[3]); else if (n === 2) out.push('반합 기운 ' + r[3]); });
+    pair(BR_CLASH, branches, '충'); pair(BR_BREAK, branches, '파'); pair(BR_HARM, branches, '해');
+    BR_PUNISH.forEach(r => { const vals = r.slice(0, -1); if (vals.every(b => branches.includes(b))) out.push('형 ' + r[r.length - 1]); });
+    [4,6,9,11].forEach(b => { if (branches.filter(x => x === b).length >= 2) out.push('자형 ' + BRANCHES[b] + BRANCHES[b] + '형'); });
+    return out;
+  }
+  function sinsal(man) {
+    const out = [], branches = man.pillars.map(p => p.branch);
+    const base = [man.yBranch, man.pillars[2].branch];
+    const grp = b => [8,0,4].includes(b) ? 0 : [11,3,7].includes(b) ? 1 : [2,6,10].includes(b) ? 2 : 3;
+    const dohwa = [9,0,3,6], yeokma = [2,5,8,11], hwagae = [4,7,10,1];
+    base.forEach(b => {
+      if (branches.includes(dohwa[grp(b)])) out.push('도화살(인기·매력)');
+      if (branches.includes(yeokma[grp(b)])) out.push('역마살(이동·변화)');
+      if (branches.includes(hwagae[grp(b)])) out.push('화개살(예술·종교·고독)');
+    });
+    const cheoneul = {0:[1,7],4:[1,7],6:[1,7],1:[0,8],5:[0,8],2:[11,9],3:[11,9],7:[2,6],8:[3,5],9:[3,5]}[man.dStem] || [];
+    if (cheoneul.some(b => branches.includes(b))) out.push('천을귀인(귀인의 도움)');
+    const munchang = [5,6,8,9,8,9,11,0,2,3][man.dStem];
+    if (branches.includes(munchang)) out.push('문창귀인(학문·문서)');
+    const yangin = [3,4,6,7,6,7,9,10,0,1][man.dStem];
+    if (branches.includes(yangin)) out.push('양인살(강한 추진력, 칼·수술 주의)');
+    const dayP = man.pillars[2], dayName = STEMS[dayP.stem] + BRANCHES[dayP.branch];
+    if (['경진','경술','임진','무술'].includes(dayName)) out.push('괴강살(강한 카리스마)');
+    const idx60 = ((jdnFromPillar(dayP) % 60) + 60) % 60;
+    const gongmang = [[10,11],[8,9],[6,7],[4,5],[2,3],[0,1]][Math.floor(idx60 / 10)];
+    if (gongmang.some(b => branches.includes(b))) out.push('공망 ' + gongmang.map(b => BRANCHES[b]).join('·') + '(비움과 채움의 자리)');
+    return Array.from(new Set(out));
+  }
+  function jdnFromPillar(p) { for (let i = 0; i < 60; i++) if (i % 10 === p.stem && i % 12 === p.branch) return i; return 0; }
+  function daeun(man, birthSolar, gender) {
+    const yangYear = STEM_YY[man.yStem] === 1;
+    const forward = gender === 'f' ? !yangYear : yangYear;
+    const v = parseYmd(birthSolar); let num = 5;
+    if (v) {
+      const birth = new Date(v.y, v.m - 1, v.d);
+      const termDates = [];
+      for (let yy = v.y - 1; yy <= v.y + 1; yy++) TERMS.forEach(t => termDates.push(new Date(yy, t[0] - 1, t[1])));
+      termDates.sort((a, b) => a - b);
+      const target = forward ? termDates.find(d => d > birth) : termDates.filter(d => d <= birth).pop();
+      if (target) num = Math.max(1, Math.min(10, Math.round(Math.abs(target - birth) / 864e5 / 3) || 1));
+    }
+    const mP = man.pillars[1], list = [];
+    for (let i = 1; i <= 10; i++) {
+      const step = forward ? i : -i;
+      const stem = ((mP.stem + step) % 10 + 10) % 10, branch = ((mP.branch + step) % 12 + 12) % 12;
+      list.push({ age: num + (i - 1) * 10, stem, branch, sipsin: sipsin(man.dStem, stem) });
+    }
+    return { forward, num, list };
+  }
+  function seunList(man, years) {
+    const nowY = new Date().getFullYear(), out = [];
+    for (let i = 0; i < (years || 10); i++) {
+      const y = nowY + i, stem = ((y - 4) % 10 + 10) % 10, branch = ((y - 4) % 12 + 12) % 12;
+      out.push({ y, stem, branch, sipsin: sipsin(man.dStem, stem) });
+    }
+    return out;
+  }
+  function wolunList(man) {
+    const nowY = new Date().getFullYear(), yStem = ((nowY - 4) % 10 + 10) % 10, out = [];
+    for (let i = 0; i < 12; i++) {
+      const branch = (2 + i) % 12, stem = ((yStem % 5) * 2 + 2 + i) % 10;
+      out.push({ label: BRANCHES[branch] + '월', stem, branch, sipsin: sipsin(man.dStem, stem) });
+    }
+    return out;
+  }
+  function manDetailHtml(man, birthInfo, f) {
+    if (!man) return '';
+    const rows = man.pillars.map(p => {
+      const jj = JIJANGGAN[p.branch].map(s => STEMS[s] + '(' + sipsin(man.dStem, s) + ')').join(' · ');
+      return '<div class="ft-detail-row"><b>' + p.label + ' ' + STEM_H[p.stem] + BRANCH_H[p.branch] + ' ' + STEMS[p.stem] + BRANCHES[p.branch] + '</b>' +
+        '<span>천간 십성 ' + (p.label === '일주' ? '일간(나)' : sipsin(man.dStem, p.stem)) + ' · 지지 십성 ' + sipsin(man.dStem, JIJANGGAN[p.branch][JIJANGGAN[p.branch].length - 1]) +
+        ' · 12운성 ' + unsung(man.dStem, p.branch) + ' · 납음 ' + NAPEUM[Math.floor(jdnFromPillar(p) / 2)] + '</span>' +
+        '<span>지장간 ' + jj + '</span></div>';
+    }).join('');
+    const rel = relations(man), sal = sinsal(man);
+    const du = daeun(man, birthInfo ? birthInfo.solar : '', f.gender);
+    const elStrong = Object.keys(man.els).sort((a, b) => man.els[b] - man.els[a]);
+    return '<div class="ft-detail"><h3>만세력 자세히 보기</h3>' + rows +
+      '<div class="ft-kv"><div><span>일간 성향</span><b>' + STEMS[man.dStem] + (STEM_YY[man.dStem] ? '양' : '음') + ' ' + STEM_EL[man.dStem] + ' — ' + EL_DESC[STEM_EL[man.dStem]] + '</b></div>' +
+      '<div><span>오행 강약</span><b>강한 오행 ' + elStrong[0] + ' · 약한 오행 ' + elStrong[elStrong.length - 1] + '</b></div>' +
+      '<div><span>십성 풀이</span><b>' + Array.from(new Set(man.pillars.filter(p => p.label !== '일주').map(p => sipsin(man.dStem, p.stem)))).map(s => s + ': ' + SIPSIN_DESC[s]).join(' / ') + '</b></div>' +
+      '<div><span>합충형파해</span><b>' + (rel.length ? rel.join(' · ') : '두드러진 합충형파해 없음') + '</b></div>' +
+      '<div><span>신살</span><b>' + (sal.length ? sal.join(' · ') : '두드러진 신살 없음') + '</b></div></div>' +
+      '<h4>대운 (' + (du.forward ? '순행' : '역행') + ' · 대운수 약 ' + du.num + '세' + (f.gender ? '' : ' · 성별을 고르면 방향이 정확해져요') + ')</h4>' +
+      '<div class="ft-un-grid">' + du.list.map(d => '<div><span>' + d.age + '세~</span><b>' + STEMS[d.stem] + BRANCHES[d.branch] + '</b><small>' + d.sipsin + '</small></div>').join('') + '</div>' +
+      '<h4>세운 (올해부터 10년)</h4><div class="ft-un-grid">' + seunList(man, 10).map(d => '<div><span>' + d.y + '년</span><b>' + STEMS[d.stem] + BRANCHES[d.branch] + '</b><small>' + d.sipsin + '</small></div>').join('') + '</div>' +
+      '<h4>월운 (올해 절기월)</h4><div class="ft-un-grid">' + wolunList(man).map(d => '<div><span>' + d.label + '</span><b>' + STEMS[d.stem] + BRANCHES[d.branch] + '</b><small>' + d.sipsin + '</small></div>').join('') + '</div>' +
+      '<p class="ft-note">십성·지장간·12운성·납음·합충형파해·신살·대운/세운/월운은 전통 명리 자료를 바탕으로 한 참고 풀이예요. 대운수는 절기 근사 계산이라 실제와 1세 안팎 차이가 날 수 있어요.</p></div>';
+  }
+  function fortDetailHtml(f, fort) {
+    const r = rng(hash(fort.key + '|detail'));
+    const extra = [['인연운', pick(r, FORTUNE_TEXT.love)], ['문서운', pick(r, FORTUNE_TEXT.work)], ['이동운', pick(r, CAUTIONS)], ['쇼핑운', pick(r, FORTUNE_TEXT.wealth)]];
+    return '<div class="ft-detail"><h3>운세 자세히 보기</h3>' +
+      '<div class="ft-kv"><div><span>오전 운세</span><b>' + esc(pick(r, TIME_TEXT.morning)) + '</b></div>' +
+      '<div><span>오후 운세</span><b>' + esc(pick(r, TIME_TEXT.afternoon)) + '</b></div>' +
+      '<div><span>저녁 운세</span><b>' + esc(pick(r, TIME_TEXT.evening)) + '</b></div>' +
+      extra.map(e => '<div><span>' + e[0] + '</span><b>' + esc(e[1]) + '</b></div>').join('') +
+      '<div><span>이번 달 운세</span><b>' + esc(pick(r, MONTH_TEXT)) + '</b></div>' +
+      '<div><span>올해 운세 흐름</span><b>' + esc(pick(r, MONTH_TEXT)) + ' ' + esc(pick(r, FORTUNE_TEXT.total)) + '</b></div></div></div>';
+  }
+
   /* ---------- 띠별 운세 (12띠 오늘의 운세) ---------- */
   const ANIMAL_EMOJI = ['🐭','🐮','🐯','🐰','🐲','🐍','🐴','🐑','🐵','🐔','🐶','🐷'];
   const ANIMAL_TRAIT = ['재치와 순발력','끈기와 성실함','용기와 추진력','온화함과 섬세함','기상과 리더십','지혜와 집중력',
@@ -325,7 +467,9 @@
         '<div><span>행운의 숫자</span><b>' + fort.num + '</b></div><div><span>행운의 방향</span><b>' + fort.dir + '</b></div>' +
         '<div><span>행운의 음식</span><b>' + fort.food + '</b></div></div></div>' +
         fort.cats.map((c, i) => scoreBar(c[0], c[1], c[2], i)).join('') +
-        '<p class="ft-caution">' + ic('info', 'ic--s') + ' 오늘의 조심: ' + esc(fort.caution) + '</p>'
+        '<p class="ft-caution">' + ic('info', 'ic--s') + ' 오늘의 조심: ' + esc(fort.caution) + '</p>' +
+        '<button class="btn btn--secondary wide" data-act="ft-fort-detail" style="margin-top:10px">' + (f.fortDetail ? '운세 자세히 접기' : '운세 자세히 보기 (시간대·분야·월운·연운)') + '</button>' +
+        (f.fortDetail ? fortDetailHtml(f, fort) : '')
       : '<div class="ft-flip" id="ftFlip" role="button" tabindex="0" aria-label="오늘의 운세 카드 열기"><div class="ft-flip-in">' +
         '<div class="ft-face ft-face--front"><div class="ft-ring12">' + BRANCH_H.map((b, i) => '<span style="transform:rotate(' + (i * 30) + 'deg) translateY(-52px) rotate(' + (-i * 30) + 'deg)">' + b + '</span>').join('') + '</div>' +
         '<div class="ft-face-big">運</div><p>카드를 눌러 오늘의 운세를 열어 보세요</p></div></div></div>' +
@@ -362,7 +506,9 @@
         '<p class="ft-note">' + (Object.keys(man.els).filter(k => man.els[k] === 0).length
             ? '비어 있는 오행은 ' + Object.keys(man.els).filter(k => man.els[k] === 0).join('·') + '이에요. 그 기운을 생활 속에서 채워 보면 좋아요.'
             : '다섯 오행이 고루 자리 잡은 사주예요.') + '</p>' +
-        (man.pillars.length < 4 ? '<p class="ft-note">태어난 시간을 넣으면 시주까지 함께 볼 수 있어요.</p>' : '')
+        (man.pillars.length < 4 ? '<p class="ft-note">태어난 시간을 넣으면 시주까지 함께 볼 수 있어요.</p>' : '') +
+        '<button class="btn btn--secondary wide" data-act="ft-man-detail" style="margin-top:10px">' + (f.manDetail ? '만세력 자세히 접기' : '만세력 자세히 보기 (십성·지장간·대운·세운·신살)') + '</button>' +
+        (f.manDetail ? manDetailHtml(man, birthInfo, f) : '')
       : '<p class="ft-empty">위에 생년월일을 양력 또는 음력으로 넣으면 변환한 양력·음력 생일과 년주·월주·일주·시주, 오행을 보여 드려요.</p>';
 
 
@@ -405,6 +551,9 @@
         '<div class="ft-convert-arrow">⇄</div><div><span>🌙 음력</span><b>' + (birthInfo.lunar ? fmtLunar(birthInfo.lunar) : '변환 불가') + '</b></div></div>'
         : (f.birth ? '<p class="cap">이 날짜는 변환할 수 없어요. ' + (f.cal === 'lunar' ? '음력 날짜와 윤달 여부를 확인해 주세요.' : '양력 날짜를 확인해 주세요.') + '</p>' : '')) +
       sijeonHtml(f) +
+      '<div class="ft-cal" role="group" aria-label="성별 선택 (대운 방향)"><span class="ft-cal-label">성별 (대운 방향용, 선택)</span>' +
+      '<button type="button" class="ft-cal-btn' + (f.gender === 'm' ? ' is-on' : '') + '" data-act="ft-gender" data-id="m" aria-pressed="' + (f.gender === 'm') + '">남성</button>' +
+      '<button type="button" class="ft-cal-btn' + (f.gender === 'f' ? ' is-on' : '') + '" data-act="ft-gender" data-id="f" aria-pressed="' + (f.gender === 'f') + '">여성</button></div>' +
       '</div><button class="btn btn--gold wide" data-act="ft-apply">' + ic('sparkle', 'ic--s') + ' 운세 · 띠별 운세 · 이름 · 만세력 한꺼번에 보기</button>' +
       '<p class="cap" style="margin-top:8px">입력한 정보는 이 기기에만 저장돼요.</p></div></section>' +
 
@@ -450,12 +599,12 @@
 
   Object.assign(X.acts, {
     'ft-reveal': () => {
-      const st = A().state(), f = F(st);
+      const st = A().state(), f = F(st); captureInputs(f);
       f.revealed = todayFortune(f).key; A().save(); A().render();
       A().toast('오늘의 운세가 열렸어요', 'sparkle');
     },
     'ft-zodiac': (el) => {
-      const st = A().state(), f = F(st);
+      const st = A().state(), f = F(st); captureInputs(f);
       const i = parseInt(el && el.dataset ? el.dataset.id : '', 10);
       if (!(i >= 0 && i <= 11)) return;
       f.zodiac = i; A().save(); A().render();
@@ -494,6 +643,9 @@
       A().save(); A().render();
       A().toast(i >= 0 && i <= 11 ? SIJEON[i][0] + '(' + SIJEON[i][2] + ')로 골랐어요' : '태어난 시를 모름으로 뒀어요', 'sparkle');
     },
+    'ft-man-detail': () => { const st = A().state(), f = F(st); captureInputs(f); f.manDetail = !f.manDetail; A().save(); A().render(); },
+    'ft-fort-detail': () => { const st = A().state(), f = F(st); captureInputs(f); f.fortDetail = !f.fortDetail; f.revealed = todayFortune(f).key; A().save(); A().render(); },
+    'ft-gender': (el) => { const st = A().state(), f = F(st); captureInputs(f); const g = el && el.dataset ? el.dataset.id : ''; f.gender = f.gender === g ? '' : g; A().save(); A().render(); },
     'ft-apply': () => {
       const st = A().state(), f = F(st);
       captureInputs(f);
@@ -512,9 +664,11 @@
       let w = 0, h = 0, raf = 0, alive = true;
       const resize = () => { const r = canvas.parentElement.getBoundingClientRect(); w = canvas.width = Math.max(2, r.width); h = canvas.height = Math.max(2, r.height); };
       resize();
-      const ps = Array.from({ length: 42 }, () => ({ x: Math.random(), y: Math.random(), r: 0.8 + Math.random() * 2.2, s: 0.0006 + Math.random() * 0.0018, o: 0.25 + Math.random() * 0.75 }));
+      const calmFx = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const ps = Array.from({ length: calmFx ? 0 : 28 }, () => ({ x: Math.random(), y: Math.random(), r: 0.8 + Math.random() * 2.2, s: 0.0006 + Math.random() * 0.0018, o: 0.25 + Math.random() * 0.75 }));
       const tick = () => {
         if (!alive || !document.body.contains(canvas)) { cancelAnimationFrame(raf); return; }
+        if (document.hidden) { raf = requestAnimationFrame(tick); return; }
         ctx.clearRect(0, 0, w, h);
         ps.forEach(p => { p.y -= p.s; if (p.y < -0.02) { p.y = 1.02; p.x = Math.random(); }
           ctx.beginPath(); ctx.arc(p.x * w, p.y * h, p.r, 0, Math.PI * 2);
@@ -559,5 +713,5 @@
     });
   };
 
-  window.ATFortune = { today: todayFortune, zodiac: zodiacFortune, zodiacRanking, name: nameReading, manseryeok, solarToLunar, lunarToSolar, resolveBirth, state: F, sijeon: SIJEON, sijeonIndex, daysInMonth };
+  window.ATFortune = { today: todayFortune, zodiac: zodiacFortune, zodiacRanking, name: nameReading, manseryeok, sipsin, unsung, relations, sinsal, daeun, seunList, wolunList, solarToLunar, lunarToSolar, resolveBirth, state: F, sijeon: SIJEON, sijeonIndex, daysInMonth };
 })();

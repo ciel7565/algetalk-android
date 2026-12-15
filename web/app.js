@@ -14,7 +14,14 @@
   const held = () => X.hold.some(f => { try { return !!f(st); } catch (e) { return false; } });
   const canRedraw = () => st.route !== 'splash' && !phone.querySelector('.sheet-backdrop, .ad, .ov-hold') && !held();
 
-  function load() { try { const s = localStorage.getItem(KEY); const o = s ? JSON.parse(s) : null; return o && o.wishes ? Object.assign(AT.defaultState(), o) : null; } catch (e) { return null; } }
+  function load() { try { const s = localStorage.getItem(KEY); const o = s ? JSON.parse(s) : null;
+    if (!o || typeof o !== 'object' || !Array.isArray(o.wishes)) return null;
+    const d = AT.defaultState(), st = Object.assign(d, o);
+    ['user','settings','draft','week','family','manager','rec','ads','challenge','slots'].forEach(k => { st[k] = Object.assign({}, d[k], (o[k] && typeof o[k] === 'object') ? o[k] : {}); });
+    st.wishes = o.wishes.filter(w => w && typeof w === 'object');
+    if (!Array.isArray(st.history)) st.history = [];
+    if (!Array.isArray(st.week.values) || st.week.values.length !== 7) st.week.values = d.week.values;
+    st.route = 'splash'; return st; } catch (e) { return null; } }
   const clean = s => String(s == null ? '' : s).replace(/[<>"]/g, '');
   function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { } }
 
