@@ -23,7 +23,12 @@
     if (!Array.isArray(st.week.values) || st.week.values.length !== 7) st.week.values = d.week.values;
     st.route = 'splash'; return st; } catch (e) { return null; } }
   const clean = s => String(s == null ? '' : s).replace(/[<>"]/g, '');
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { } }
+  let saveT = 0;
+  function saveNow() { if (saveT) clearTimeout(saveT); saveT = 0; try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { } }
+  /* 잦은 save() 호출을 250ms 단위로 묶어 직렬화·쓰기 비용을 줄인다. 숨김/종료 시 즉시 flush. */
+  function save() { if (!saveT) saveT = setTimeout(saveNow, 250); }
+  document.addEventListener('visibilitychange', () => { if (document.hidden && saveT) { clearTimeout(saveT); saveNow(); } });
+  window.addEventListener('pagehide', () => { if (saveT) { clearTimeout(saveT); saveNow(); } });
 
   /* ---------- 날짜 넘김: 오늘 횟수 초기화 · 주간 막대 밀기 · 연속 기록 판정 ----------
      연속 기록(스트릭) 하루 = 그날 DAY_GOAL(450번 = 1시간) 이상 전달. 채운 날은 streakDay 에 적어 둔다. */
@@ -662,7 +667,11 @@
     const cc = phone.querySelector('#cosmosCount'); if (cc) cc.textContent = AT.fmt(st.todayPlays);
     save();
   }
+  let tickN = 0;
   setInterval(() => {
+    tickN++;
+    /* 재생 중이 아니면 1초에 한 번만 날짜·수면 확인 (DOM 조회 생략) */
+    if (!st.playing && tickN % 4 !== 0) return;
     if (rollover()) { save(); if (canRedraw()) render(); }   // 자정을 넘김
     if (st.sleepUntil && Date.now() >= st.sleepUntil) endSleep();
     const statusEl = phone.querySelector('#silentStatus');
@@ -687,7 +696,7 @@
 
   /* ---------- 네이티브 셸 훅 (android-lite MainActivity, Capacitor backButton) ---------- */
   window.ATApp = {
-    go: go, back: back, state: () => st, save: save, toast: toast,
+    go: go, back: back, state: () => st, save: saveNow, toast: toast,
     sheet: sheet, choiceSheet: choiceSheet, render: render, cheerBurst: cheerBurst, showAd: showAd, openUrl: openUrl, canRedraw: canRedraw, phone: phone,
     refresh: function () { if (canRedraw()) render(); },   // 서버 동기화(sync.js)가 새 값을 받은 뒤 다시 그린다
     handleBack: function () {

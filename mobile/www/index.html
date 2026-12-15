@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko" class="app">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#120F38">
+<link rel="icon" href="icons/icon-192.png">
+<meta name="format-detection" content="telephone=no">
+<title>알지톡</title>
+<link rel="preload" href="fonts/ibm-plex-sans-kr-korean-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/ibm-plex-sans-kr-korean-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="features.css">
+<link rel="stylesheet" href="gold.css">
+<link rel="stylesheet" href="mypage.css">
+<link rel="stylesheet" href="fortune.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="알지톡">
+<style>
+/* 앱 모드: 폰 프레임을 걷어내고 기기 화면 전체를 쓴다. 노치·홈바 영역은 safe-area로 비운다. */
+html.app,html.app body{height:100%;margin:0;background:var(--bg);overscroll-behavior:none}
+html.app body{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html.app input,html.app textarea{-webkit-user-select:text;user-select:text}
+html.app .phone{position:fixed;inset:0;width:100%;height:100%;max-width:none;border-radius:0;box-shadow:none;
+  padding-top:env(safe-area-inset-top,0px)}
+/* 스크립트가 첫 화면(코스모스 스플래시)을 그리기 전까지 같은 색으로 — 밝은 배경이 번쩍이지 않게 */
+html.app .phone:empty{background:#120F38}
+</style>
+</head>
+<body>
+<div class="phone" id="phone"></div>
+<script>window.AT_APP = true;</script>
+<script defer src="config.js"></script>
+<script defer src="assets.js"></script>
+<script defer src="screens.js"></script>
+<script defer src="talisman-data.js"></script>
+<script defer src="talisman.js"></script>
+<script defer src="gold.js"></script>
+<script defer src="naming.js"></script>
+<script defer src="pang.js"></script>
+<script defer src="sns.js"></script>
+<script defer src="mypage.js"></script>
+<script defer src="fortune.js"></script>
+<script defer src="engine.js"></script>
+<script defer src="app.js"></script>
+<script defer src="sync.js"></script>
+<script defer src="native-bridge.js"></script>
+</body>
+</html>

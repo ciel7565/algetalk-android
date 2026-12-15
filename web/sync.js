@@ -362,7 +362,8 @@
   /* ---------- 시작 ---------- */
   if (meta.cfg) { try { applyConfig(meta.cfg); } catch (e) { /* 캐시가 깨졌으면 무시 */ } }
   setTimeout(() => syncNow('start'), 400);
-  setInterval(() => syncNow('tick'), SYNC_MS);
+  setInterval(() => { if (!document.hidden && navigator.onLine !== false) syncNow('tick'); }, SYNC_MS);
+  window.addEventListener('online', () => syncNow('online'));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') syncNow('hide'); });
   window.addEventListener('online', () => syncNow('online'));
   document.addEventListener('click', e => {                   // 결제·인증·응원·초기화 직후에는 바로 올린다

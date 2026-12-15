@@ -32,7 +32,7 @@
     const badge = st.admin ? '<span class="pill pill--accent">관리자 · 무제한 무료</span>'
       : st.user.premium ? '<span class="pill pill--accent">프리미엄</span>' : '<span class="pill pill--muted">무료 이용 중</span>';
     const goldThumbs = list => Array.from(new Set((Array.isArray(list) ? list : []).filter(n => Number.isInteger(n) && n >= 1 && n <= 15))).slice(0, 8).map(n =>
-      '<button class="mp-thumb" data-act="gold-open" data-n="' + n + '"><img src="' + gimg(n) + '" alt="" loading="lazy" decoding="async" draggable="false"><span>' + esc(GOLD[n - 1] || '') + '</span></button>').join('');
+      '<button class="mp-thumb" data-act="gold-open" data-n="' + n + '"><img src="' + gimg(n) + '" alt="" loading="lazy" decoding="async" decoding="async" draggable="false"><span>' + esc(GOLD[n - 1] || '') + '</span></button>').join('');
 
     return '<div class="screen">' + appbar({ back: true, eyebrow: '내 정보와 활동', title: '마이페이지' }) +
       '<main class="content" style="gap:14px">' +

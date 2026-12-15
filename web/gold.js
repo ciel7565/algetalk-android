@@ -84,7 +84,7 @@
   function card(it, g, i) {
     const fav = g.fav.indexOf(it.n) >= 0, seen = g.seen.indexOf(it.n) >= 0;
     return '<div class="gold-card" role="button" tabindex="0" data-act="gold-open" data-n="' + it.n + '" data-search="' + esc((it.name + ' ' + it.kw + ' ' + catName(it.cat)).toLowerCase()) + '" style="animation-delay:' + (i * 55) + 'ms" aria-label="' + esc(it.name) + '">' +
-      '<div class="ph"><img src="' + IMG(it.n) + '" alt="' + esc(it.name) + '" loading="lazy" draggable="false"><span class="shine"></span><span class="sweep" style="animation-delay:' + (i * 0.6) + 's"></span></div>' +
+      '<div class="ph"><img src="' + IMG(it.n) + '" alt="' + esc(it.name) + '" loading="lazy" decoding="async" draggable="false"><span class="shine"></span><span class="sweep" style="animation-delay:' + (i * 0.6) + 's"></span></div>' +
       (seen ? '<span class="gold-seen">열어 본 부적</span>' : '') +
       '<button class="gold-fav' + (fav ? ' is-on' : '') + '" data-act="gold-fav" data-n="' + it.n + '" aria-label="마음에 담기 ' + (fav ? '해제' : '추가') + '">' + ic('heart', 'ic--s') + '</button>' +
       '<div class="nm">' + esc(it.name) + '</div><div class="ct">' + catName(it.cat) + '</div></div>';
@@ -98,7 +98,7 @@
     return '<div class="screen gold-wrap">' + appbar({ back: true, eyebrow: '알지톡 황금부적', title: '황금부적 컬렉션' }) +
       '<main class="content" style="gap:12px">' +
       '<section class="gold-hero"><div class="rays"></div><canvas class="gold-fx" data-gold-fx></canvas>' + sparks(10) +
-      '<div class="gold-hero-in"><div class="gold-today"><div class="gold-flip"><div class="gold-flip-in"><div class="gold-face"><img src="' + IMG(t.n) + '" alt="오늘의 부적 ' + esc(t.name) + '" draggable="false"></div></div></div></div>' +
+      '<div class="gold-hero-in"><div class="gold-today"><div class="gold-flip"><div class="gold-flip-in"><div class="gold-face"><img decoding="async" src="' + IMG(t.n) + '" alt="오늘의 부적 ' + esc(t.name) + '" draggable="false"></div></div></div></div>' +
       '<div style="flex:1;min-width:0"><span class="pill pill--gold">' + ic('sparkle', 'ic--xs') + ' 오늘의 부적</span>' +
       '<h2>' + esc(t.name) + '</h2><p class="cap">' + esc(t.desc) + '</p>' +
       '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn btn--gold btn--sm" data-act="gold-open" data-n="' + t.n + '">부적 열어 보기</button>' +
@@ -111,7 +111,7 @@
       '<div class="chips chips--scroll" role="group" aria-label="부적 카테고리">' +
       CATS.map(c => '<button class="chip' + (g.cat === c[0] ? ' is-on' : '') + '" data-act="gold-cat" data-cat="' + c[0] + '">' + c[1] + (c[0] === 'fav' && g.fav.length ? ' ' + g.fav.length : '') + '</button>').join('') + '</div>' +
       (recent.length ? '<div><div class="section-head"><h3 class="h3">최근에 열어 본 부적</h3></div><div class="gold-recent">' +
-        recent.map(it => '<button data-act="gold-open" data-n="' + it.n + '"><img src="' + IMG(it.n) + '" alt="" loading="lazy" draggable="false"><span>' + esc(it.name) + '</span></button>').join('') + '</div></div>' : '') +
+        recent.map(it => '<button data-act="gold-open" data-n="' + it.n + '"><img src="' + IMG(it.n) + '" alt="" loading="lazy" decoding="async" draggable="false"><span>' + esc(it.name) + '</span></button>').join('') + '</div></div>' : '') +
       '<div class="gold-grid" id="goldGrid">' +
       (list.length ? list.map((it, i) => card(it, g, i)).join('')
         : '<div class="gold-empty">' + ic('heart') + '<p>아직 마음에 담은 부적이 없습니다.<br>마음에 드는 부적의 하트를 눌러 담아 보세요.</p></div>') +
@@ -128,7 +128,7 @@
       '<main class="content" style="gap:12px">' +
       '<section class="gold-stage"><canvas class="gold-fx" data-gold-fx></canvas><div class="halo"></div><div class="ring"></div><div class="ring r2"></div>' + sparks(14) +
       '<div class="gold-flip" id="goldFlip" role="button" tabindex="0" aria-label="부적 돌려 보기"><div class="gold-flip-in">' +
-      '<div class="gold-face"><img src="' + IMG(it.n) + '" alt="' + esc(it.name) + '" draggable="false"><span class="shine"></span><span class="sweep"></span></div>' +
+      '<div class="gold-face"><img decoding="async" src="' + IMG(it.n) + '" alt="' + esc(it.name) + '" draggable="false"><span class="shine"></span><span class="sweep"></span></div>' +
       '<div class="gold-face gold-face--back"><span class="pill pill--gold">' + catName(it.cat) + '</span><div class="big">' + esc(it.name) + '</div><p class="cap">' + esc(it.desc) + '</p><p class="cap">마음을 모아 정성껏 기원해 보세요.<br>다시 누르면 앞면으로 돌아옵니다.</p></div>' +
       '</div></div>' +
       '<p class="cap" style="position:relative;z-index:1;text-align:center;color:#E6D9FF;margin-top:14px">부적을 눌러 뒤집고, 손가락으로 끌어 돌려 보세요. 빛이 따라 움직입니다</p></section>' +
@@ -148,7 +148,7 @@
       '<button class="btn btn--secondary" data-act="gold-fav" data-n="' + it.n + '">' + ic('heart', 'ic--s') + (fav ? ' 담기 해제' : ' 마음에 담기') + '</button>' +
       '<button class="btn btn--secondary" data-act="gold-flipbtn">' + ic('refresh', 'ic--s') + ' 뒤집어 감상하기</button></div>' +
       (others.length ? '<div><div class="section-head"><h3 class="h3">같은 기원을 담은 부적</h3></div><div class="gold-recent">' +
-        others.map(x => '<button data-act="gold-open" data-n="' + x.n + '"><img src="' + IMG(x.n) + '" alt="" loading="lazy" draggable="false"><span>' + esc(x.name) + '</span></button>').join('') + '</div></div>' : '') +
+        others.map(x => '<button data-act="gold-open" data-n="' + x.n + '"><img src="' + IMG(x.n) + '" alt="" loading="lazy" decoding="async" draggable="false"><span>' + esc(x.name) + '</span></button>').join('') + '</div></div>' : '') +
       '</main>' + tabbar('tal') + '</div>';
   };
 
@@ -165,7 +165,7 @@
     return '<div class="screen gold-wrap">' + appbar({ back: true, eyebrow: '오늘의 기도 · ' + esc(it.name), title: '7분 기도' }) +
       '<main class="content" style="gap:12px">' +
       '<section class="gold-stage gold-pray-stage"><canvas class="gold-fx" data-gold-fx></canvas><div class="halo"></div><div class="ring"></div>' + sparks(14) +
-      '<img class="gold-pray-img" src="' + IMG(it.n) + '" alt="' + esc(it.name) + '" draggable="false">' +
+      '<img decoding="async" class="gold-pray-img" src="' + IMG(it.n) + '" alt="' + esc(it.name) + '" draggable="false">' +
       '<div class="gold-pray-ring" aria-hidden="true"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" class="gp-track"/><circle cx="60" cy="60" r="54" class="gp-bar" id="gpBar"/></svg>' +
       '<div class="gold-pray-time" id="gpTime">7:00</div></div>' +
       '<p class="cap" style="position:relative;z-index:1;text-align:center;color:#E6D9FF">기도문구를 보며 같은 내용을 천천히 반복해 읊조려 보세요.<br>7분이 지나면 오늘의 기도가 완성됩니다.</p></section>' +
@@ -194,7 +194,7 @@
   X.home.push(function (st) {
     const g = G(st), t = todayItem();
     return '<div class="card card--gold card--tap" style="width:100%;flex-direction:row;align-items:center;gap:12px;text-align:left" data-go="gold" role="button" tabindex="0">' +
-      '<img src="' + IMG(t.n) + '" alt="" width="54" height="54" style="width:54px;height:54px;object-fit:cover;border-radius:12px;flex:none;box-shadow:0 8px 18px rgba(107,74,0,.3)">' +
+      '<img decoding="async" src="' + IMG(t.n) + '" alt="" width="54" height="54" style="width:54px;height:54px;object-fit:cover;border-radius:12px;flex:none;box-shadow:0 8px 18px rgba(107,74,0,.3)">' +
       '<div class="row-main"><div class="row-title">황금부적 컬렉션 15종</div><div class="row-sub" style="color:var(--gold-ink)">오늘의 부적 · ' + esc(t.name) + ' · ' + g.seen.length + '/15종 만남</div></div>' + ic('chevR', 'ic--s') + '</div>';
   });
 
@@ -379,22 +379,30 @@
     /* 자이로: 기기 기울임으로 상세 부적 빛 이동 (권한이 필요한 기기는 조용히 건너뜀) */
     if (!gyroBound && window.DeviceOrientationEvent) {
       gyroBound = true;
+      let gyroRaf = 0, gyroEv = null;
       window.addEventListener('deviceorientation', e => {
+        gyroEv = e; if (gyroRaf) return;
+        gyroRaf = requestAnimationFrame(() => { gyroRaf = 0; const e = gyroEv;
         const f = A().phone.querySelector('#goldFlip .gold-flip-in');
         if (!f || e.gamma == null) return;
         const gx = Math.max(-1, Math.min(1, e.gamma / 32)), gy = Math.max(-1, Math.min(1, ((e.beta || 45) - 45) / 32));
         f.style.setProperty('--mx', (50 + gx * 42) + '%');
         f.style.setProperty('--my', (50 + gy * 42) + '%');
-      });
+        });
+      }, { passive: true });
     }
   }
   function parallax(phone) {
     const content = phone.querySelector('.content'), hero = phone.querySelector('.gold-hero-in'), stage = phone.querySelector('.gold-stage .gold-flip');
     if (!content || (!hero && !stage)) return;
+    let scrollRaf = 0;
     content.addEventListener('scroll', () => {
+      if (scrollRaf) return;
+      scrollRaf = requestAnimationFrame(() => { scrollRaf = 0;
       const y = content.scrollTop;
       if (hero) hero.style.transform = 'translateY(' + Math.min(26, y * 0.16) + 'px)';
       if (stage) stage.style.translate = '0 ' + Math.min(20, y * 0.1) + 'px';
+      });
     }, { passive: true });
   }
   function search(phone, st) {
@@ -496,7 +504,7 @@
       const old = phone.querySelector('.dosa-full-ov'); if (old) old.remove();
       const ov = document.createElement('div');
       ov.className = 'dosa-full-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', '일초선생 전체사진');
-      ov.innerHTML = '<img src="img/dosa-full.webp" alt="일초선생 전체사진"><div class="dosa-full-name">일초선생</div><button class="dosa-full-close" aria-label="닫기">닫기</button>';
+      ov.innerHTML = '<img decoding="async" src="img/dosa-full.webp" alt="일초선생 전체사진"><div class="dosa-full-name">일초선생</div><button class="dosa-full-close" aria-label="닫기">닫기</button>';
       ov.addEventListener('click', () => ov.remove());
       phone.appendChild(ov);
     });

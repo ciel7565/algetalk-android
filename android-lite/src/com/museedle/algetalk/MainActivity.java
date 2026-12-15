@@ -165,6 +165,16 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setTextZoom(100);                        // 데모: 디자인 그대로. 접근성(글자 크기) 대응은 정식 버전 과제
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        s.setOffscreenPreRaster(true);             // 화면 밖 래스터 미리 그리기(스크롤 부드럽게)
+        s.setSupportZoom(false);
+        s.setBuiltInZoomControls(false);
+        s.setDisplayZoomControls(false);
+        s.setSaveFormData(false);
+        s.setGeolocationEnabled(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        if (Build.VERSION.SDK_INT >= 26) s.setSafeBrowsingEnabled(true);
+        web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -295,6 +305,12 @@ public class MainActivity extends Activity {
 
 
     @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (web != null && level >= TRIM_MEMORY_RUNNING_LOW) web.clearCache(false);
+    }
+
+    @Override
     protected void onDestroy() {
         dropFocus();
         if (web != null) { web.stopLoading(); web.destroy(); }
@@ -318,6 +334,8 @@ public class MainActivity extends Activity {
         if (l.endsWith(".jpg") || l.endsWith(".jpeg")) return "image/jpeg";
         if (l.endsWith(".webp")) return "image/webp";
         if (l.endsWith(".wav")) return "audio/wav";
+        if (l.endsWith(".mp3")) return "audio/mpeg";
+        if (l.endsWith(".webmanifest")) return "application/manifest+json";
         if (l.endsWith(".txt")) return "text/plain";
         return "application/octet-stream";
     }

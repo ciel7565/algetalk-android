@@ -190,7 +190,7 @@
 
   /* ---------- 부품 ---------- */
   const FACE = 'img/dosa-face.webp';
-  const dosa = html => '<div class="dosa"><img class="dosa-face" src="' + FACE + '" alt="일초선생" width="60" height="60"><div class="dosa-say"><span class="dosa-name">일초선생</span>' + html + '</div></div>';
+  const dosa = html => '<div class="dosa"><img decoding="async" class="dosa-face" src="' + FACE + '" alt="일초선생" width="60" height="60"><div class="dosa-say"><span class="dosa-name">일초선생</span>' + html + '</div></div>';
   const REL = { good: ['生', 'is-good', '상생'], bad: ['剋', 'is-bad', '상극'], same: ['=', 'is-same', '같은 오행'] };
   function chain(r, upto) {
     let h = '<div class="nm-chain" role="img" aria-label="' + esc(r.syl.map(s => s.ch).join('')) + '의 소리오행 흐름">', ni = 0;

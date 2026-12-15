@@ -5,7 +5,7 @@
    안드로이드 앱은 https 서버에만 연결된다 (http 는 혼합 콘텐츠로 막힘). */
 (function () {
   'use strict';
-  window.AT_VERSION = '0.14.22';
+  window.AT_VERSION = '0.14.23';
   var DEFAULT_SERVER = 'https://aladintalk.com/algetalk';
   var srv = DEFAULT_SERVER;
   if (/^https?:$/.test(location.protocol) && location.hostname !== 'app.algetalk.local') {
@@ -22,4 +22,7 @@
   if ('serviceWorker' in navigator && location.protocol === 'https:' && location.hostname !== 'app.algetalk.local' && /\/app\/(index\.html)?$/.test(location.pathname)) {
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { /* 지원 안 하면 그냥 온라인으로 */ }); });
   }
+  document.addEventListener('visibilitychange', function () {
+    document.documentElement.classList.toggle('at-hidden', document.hidden);
+  });
 })();

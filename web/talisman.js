@@ -28,7 +28,7 @@
   const dot = k => String(k || '').replace(/-/g, '.');
   const mmss = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
   const FACE = 'img/dosa-face.webp', HERO = 'img/dosa-hero.webp';
-  const dosa = (html, cls) => '<div class="dosa' + (cls ? ' ' + cls : '') + '"><img class="dosa-face" src="' + FACE + '" alt="일초선생" width="60" height="60"><div class="dosa-say"><span class="dosa-name">일초선생</span>' + html + '</div></div>';
+  const dosa = (html, cls) => '<div class="dosa' + (cls ? ' ' + cls : '') + '"><img decoding="async" class="dosa-face" src="' + FACE + '" alt="일초선생" width="60" height="60"><div class="dosa-say"><span class="dosa-name">일초선생</span>' + html + '</div></div>';
 
   /* ---------- 상품 (이름·가격·판매 여부는 관리자 › 부적에서 바꾸면 sync.js 가 여기를 덮어쓴다) ---------- */
   P.tal100 = { id: 'tal100', name: '지극정성 100일 기도부적 완전판', price: 99000, kind: 'once', from: 1, total: 100, desc: '북두칠성 28일 + 진택 72일 · 100일간 지니는 수호 부적 2종 포함', active: true };
@@ -87,7 +87,7 @@
   const REBUY_MSG = '태워 올린 부적은 다시 사용할 수 없어요 · 재구입하시면 다시 사용할 수 있어요 (구입 준비 중)';
 
   /* ---------- 부품 ---------- */
-  const strip = (d, cls) => '<div class="tal-strip' + (cls ? ' ' + cls : '') + '"><img src="' + IMG + pad3(d) + '.webp" width="' + D.w + '" height="' + hOf(d) + '" alt="제' + d + '일 부적" loading="lazy" draggable="false"></div>';
+  const strip = (d, cls) => '<div class="tal-strip' + (cls ? ' ' + cls : '') + '"><img src="' + IMG + pad3(d) + '.webp" width="' + D.w + '" height="' + hOf(d) + '" alt="제' + d + '일 부적" loading="lazy" decoding="async" draggable="false"></div>';
   const ashStrip = '<div class="tal-strip tal-strip--ash" role="img" aria-label="태워 올린 부적">' + ic('flame') + '</div>';
   const bul = a => '<ul class="bul">' + a.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
   function untilMidnight() {
@@ -102,7 +102,7 @@
     const canTrial = false;   // 기도는 구입 시에만 — 무료 체험 신규 발급 중단 (관리자 예외)
     return '<div class="screen">' + appbar({ title: '기도부적', eyebrow: '지극정성 100일' }) +
       '<main class="content" style="gap:12px">' +
-      '<div class="hero-pic"><img src="' + IMG + 'cover.webp" alt="" width="900" height="675"><div class="h2">지극정성 100일 기도부적</div><div class="cap">제1~28일 북두칠성 · 28성군 + 제29~100일 진택 72령부</div></div>' +
+      '<div class="hero-pic"><img decoding="async" src="' + IMG + 'cover.webp" alt="" width="900" height="675"><div class="h2">지극정성 100일 기도부적</div><div class="cap">제1~28일 북두칠성 · 28성군 + 제29~100일 진택 72령부</div></div>' +
       dosa('하루에 <b>부적 한 장</b>. 맑은 물 옆에 모시고 한마음으로 빈 뒤 태워 올리게. 백 장이 모두 재가 되는 날이 회향일세.') +
       '<div class="card"><h3 class="h3">' + esc(D.meaningTitle) + '</h3><p class="body" style="color:var(--ink-2)">' + esc(D.meaning) + '</p></div>' +
       '<div class="card"><h3 class="h3">이렇게 진행돼요</h3><ol class="stepline">' +
@@ -189,7 +189,7 @@
         '<div class="cta"><button class="btn btn--primary" data-go="' + (stt === 'wait' ? 'tal' : 'talshop') + '">' + (stt === 'wait' ? '기도부적으로' : '부적 묶음 고르기') + '</button></div></div>';
     }
     const d = dayOf(p), r = info(d), pray = stt === 'praying', a = d <= 28;
-    const paper = '<div class="tal-paper' + (pray ? ' tal-paper--pray' : '') + '"><img src="' + IMG + pad3(d) + '.webp" width="' + D.w + '" height="' + hOf(d) + '" alt="제' + d + '일 부적 ' + esc(r.n) + '" draggable="false"></div>';
+    const paper = '<div class="tal-paper' + (pray ? ' tal-paper--pray' : '') + '"><img decoding="async" src="' + IMG + pad3(d) + '.webp" width="' + D.w + '" height="' + hOf(d) + '" alt="제' + d + '일 부적 ' + esc(r.n) + '" draggable="false"></div>';
     let body;
     if (pray) {
       body = dosa('맑은 물 옆에 부적을 모시고, 아래 기도문을 마음을 다해 읽게. 다 올렸거든 <b>기도 끝</b>을 누르면 되네.') +
@@ -225,7 +225,7 @@
     const rows = [['부적', '제' + rec.day + '일 · ' + r.n], ['기도 시간', rec.sec ? mmss(rec.sec) : '—'], ['남은 부적', rem + '장 / ' + (p ? p.total : 1) + '장']].concat(nx ? [['다음 부적', '내일 · 제' + dayOf(p) + '일 ' + nx.n]] : []);
     return '<div class="screen">' + appbar({ title: fin ? '회향' : '기도 완료', right: '<button class="iconbtn iconbtn--ghost" data-go="tal" aria-label="닫기">' + ic('x') + '</button>' }) +
       '<main class="content content--center" style="gap:12px">' +
-      '<img class="dosa-hero-img" src="' + HERO + '" alt="일초선생" width="148" height="148" style="width:148px;height:148px;border-radius:50%;object-fit:cover;box-shadow:var(--shadow)">' +
+      '<img decoding="async" class="dosa-hero-img" src="' + HERO + '" alt="일초선생" width="148" height="148" style="width:148px;height:148px;border-radius:50%;object-fit:cover;box-shadow:var(--shadow)">' +
       '<h1 class="h1">' + (rec.deleted ? '제' + rec.day + '일 부적을 삭제했습니다' : fin ? '모든 부적을 태워 올렸습니다' : '제' + rec.day + '일 기도가 하늘에 올랐습니다') + '</h1>' +
       '<p class="body" style="color:var(--ink-2)">' + (rec.deleted ? '삭제한 부적은 다시 열리지 않네. 재구입하기 전에는 다시 쓸 수 없으니, 내일 새 부적으로 다시 만나세.' : fin ? '달걀 위에 달걀을 올리는 정성으로 끝까지 오셨네. 지극정성이 하늘에 닿았을 걸세.' : '오늘 부적은 재가 되어 다시 열리지 않네. 재구입하기 전에는 다시 쓸 수 없으니, 내일 새 부적으로 다시 만나세.') + '</p>' +
       '<div class="card receipt" style="width:100%;text-align:left">' + rows.map(x => '<div class="rc"><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>').join('') + '</div>' +
@@ -266,7 +266,7 @@
     const t = T(st);
     const rows = D.days.filter(r => f === 'all' || (f === 'a') === (r.d <= 28)).map(r => {
       const own = p && r.d >= p.from && r.d < p.from + p.total, burned = burnedLocked(st, t, r.d), now = own && r.d === dayOf(p) && !burned;
-      return '<button class="tal-row" data-act="tal-info" data-d="' + r.d + '">' + (burned ? '<span class="tal-thumb is-burn" aria-hidden="true"></span>' : '<span class="tal-thumb"><img src="' + IMG + 't/' + pad3(r.d) + '.webp" alt="" width="40" height="78" loading="lazy"></span>') +
+      return '<button class="tal-row" data-act="tal-info" data-d="' + r.d + '">' + (burned ? '<span class="tal-thumb is-burn" aria-hidden="true"></span>' : '<span class="tal-thumb"><img src="' + IMG + 't/' + pad3(r.d) + '.webp" alt="" width="40" height="78" loading="lazy" decoding="async"></span>') +
         '<span class="row-main"><span class="row-title">제' + r.d + '일 · ' + esc(r.n) + '</span><span class="row-sub">' + (burned ? '태워 올린 부적 · 재구입 시 다시 사용 가능' : esc(gist(r))) + '</span></span>' +
         (isAdmin(st) ? '<span class="pill pill--gold pill--xs">해금</span>' : burned ? '<span class="pill pill--muted pill--xs">올림 · 재구입 필요</span>' : now ? (wait ? '<span class="pill pill--muted pill--xs">내일</span>' : '<span class="pill pill--gold pill--xs">오늘</span>') : ic('chevR', 'ic--s')) + '</button>';
     }).join('');
@@ -282,7 +282,7 @@
     const why = blocked(t, 'tal1', d);
     return '<div class="screen">' + appbar({ back: true, eyebrow: '제' + d + '일 · ' + part(d), title: esc(r.n) }) +
       '<main class="content" style="gap:12px">' +
-      '<div class="tal-today">' + (isAdmin(st) ? strip(d) : burned ? ashStrip : '<div class="tal-strip tal-strip--blur"><img src="' + IMG + 't/' + pad3(d) + '.webp" width="92" height="' + Math.round(92 * hOf(d) / D.w) + '" alt=""><span class="lock">' + ic('lock') + '</span></div>') +
+      '<div class="tal-today">' + (isAdmin(st) ? strip(d) : burned ? ashStrip : '<div class="tal-strip tal-strip--blur"><img decoding="async" src="' + IMG + 't/' + pad3(d) + '.webp" width="92" height="' + Math.round(92 * hOf(d) / D.w) + '" alt=""><span class="lock">' + ic('lock') + '</span></div>') +
       '<div class="row-main" style="gap:8px"><h3 class="h3">' + (burned ? '태워 올린 부적' : esc(gist(r))) + '</h3>' + (burned ? '<p class="cap">한 번 태워 올린 부적은 다시 열거나 사용할 수 없어요.</p>' : a ? '<p class="cap">' + esc(r.lf) + '<br>' + esc(r.s) + ' · ' + esc(r.c) + '</p>' : '<p class="cap">원전 명문 ' + esc(r.o) + '</p>') +
       (burned ? '<span class="pill pill--muted" style="align-self:flex-start">이미 태워 올린 부적 · 재구입 필요</span>' : '') + '</div></div>' +
       (burned ? '<div class="card card--gold"><h3 class="h3">재구입 안내</h3><p class="body">이 부적을 다시 사용하시려면 재구입이 필요해요. 구입 기능은 준비 중이라 지금은 구입할 수 없어요.</p></div>'
@@ -299,7 +299,7 @@
     const ok = isAdmin(st) || live(T(st)).some(p => p.code === 'tal100');
     return '<div class="screen">' + appbar({ back: true, title: '수호 부적 2종', eyebrow: '100일간 지니는 공통 부적' }) +
       '<main class="content" style="gap:12px">' + (ok
-        ? '<div class="tal-guard">' + D.guardians.map((g, i) => '<figure><img src="' + IMG + 'g' + (i + 1) + '.webp" width="' + D.w + '" height="' + g.h + '" alt="' + esc(g.n) + '" draggable="false"><figcaption class="cap">(' + (i + 1) + ') ' + esc(g.n) + '</figcaption></figure>').join('') + '</div>' +
+        ? '<div class="tal-guard">' + D.guardians.map((g, i) => '<figure><img decoding="async" src="' + IMG + 'g' + (i + 1) + '.webp" width="' + D.w + '" height="' + g.h + '" alt="' + esc(g.n) + '" draggable="false"><figcaption class="cap">(' + (i + 1) + ') ' + esc(g.n) + '</figcaption></figure>').join('') + '</div>' +
           dosa('이 두 장은 태우지 않고 <b>100일 내내 지니는</b> 부적일세. 100일 완전판을 진행하는 동안 여기서 볼 수 있네.')
         : '<div class="empty-box">' + ic('lock') + '<p class="body">수호 부적 2종은 100일 완전판을 진행하는 동안 볼 수 있어요.</p></div>') +
       '</main></div>';
