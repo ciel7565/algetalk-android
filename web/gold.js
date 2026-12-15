@@ -53,6 +53,8 @@
     15: ['복돼지 사업번창 발원 기도문', '복을 몰고 오는 복돼지의 기운을 주관하시는 신령께 발원하옵나이다. ‘부귀영화 불로장생(富貴榮華 不老長生)’의 글귀처럼 사업이 번창하고 재물이 넉넉히 쌓이게 하옵소서. 복돼지가 물어 오는 복이 일터와 가정에 가득 차오르고, 손재와 막힘은 멀리 물러가게 하옵소서. 베풀며 살아가는 풍요로운 삶이 되게 하옵소서.']
   };
   const prayerOf = it => PRAYERS[it.n] || PRAYERS[1];
+  /* 기도 제한: 기도문·7분 기도는 구입 시에만 가능. 관리자만 모든 제한 해제 */
+  const prayAccess = st => !!(st && st.admin) || !!(window.ATTal && window.ATTal.prayerAccess && window.ATTal.prayerAccess(st));
 
 
   function G(st) {
@@ -114,7 +116,7 @@
         : '<div class="gold-empty">' + ic('heart') + '<p>아직 마음에 담은 부적이 없습니다.<br>마음에 드는 부적의 하트를 눌러 담아 보세요.</p></div>') +
       '<div class="gold-empty" id="goldNoResult" style="display:none">' + ic('search') + '<p>찾으시는 부적이 보이지 않습니다. 다른 말로 찾아 보세요.</p></div></div>' +
       '<div class="card gold-buy"><h3 class="h3">실물 부적 구입 안내</h3><p class="body" style="color:var(--ink-2)">황금부적을 실물로 소장하실 수 있는 구입 안내를 준비하고 있습니다. 준비가 되는 대로 이곳에서 알려 드리겠습니다.</p><button class="btn btn--gold wide" style="margin-top:10px" data-act="gold-buy">' + ic('sparkle', 'ic--s') + ' 구입 안내 보기</button></div>' +
-      '<p class="cap" style="text-align:center">부적을 누르면 크게 감상하고, 정성을 담아 태워 올리는 미리보기도 하실 수 있습니다. 모든 기능은 무료입니다.</p>' +
+      '<p class="cap" style="text-align:center">부적을 누르면 크게 감상하고, 정성을 담아 태워 올리는 미리보기도 하실 수 있습니다. 감상은 무료이고, 기도는 구입 시 시작할 수 있습니다.</p>' +
       '</main>' + tabbar('tal') + '</div>';
   };
 
@@ -131,10 +133,13 @@
       '<p class="cap" style="position:relative;z-index:1;text-align:center;color:#E6D9FF;margin-top:14px">부적을 눌러 뒤집고, 손가락으로 끌어 돌려 보세요. 빛이 따라 움직입니다</p></section>' +
       '<div class="card"><h3 class="h3">' + esc(it.name) + '</h3><p class="body" style="color:var(--ink-2)">' + esc(it.desc) + '</p>' +
       '<p class="cap" style="margin-top:6px">효능을 보장하는 부적이 아니라, 정성을 모아 기원하는 마음을 담는 부적입니다.</p></div>' +
-      '<div class="card gold-pray"><span class="pill pill--gold">' + ic('flame', 'ic--xs') + ' 기도문</span><h3 class="h3" style="margin-top:8px">' + esc(prayerOf(it)[0]) + '</h3>' +
+      (prayAccess(st) ? '<div class="card gold-pray"><span class="pill pill--gold">' + ic('flame', 'ic--xs') + ' 기도문</span><h3 class="h3" style="margin-top:8px">' + esc(prayerOf(it)[0]) + '</h3>' +
       '<p class="body gold-pray-text">' + esc(prayerOf(it)[1]) + '</p>' +
       '<p class="cap" style="margin-top:8px">오늘의 기도문구에 자신의 기도내용을 더해, 화면을 보며 7분간 같은 내용을 반복해 읊조리면 기도가 완성됩니다.</p>' +
-      '<button class="btn btn--gold wide" style="margin-top:10px" data-act="gold-pray" data-n="' + it.n + '">' + ic('flame', 'ic--s') + ' 7분 기도 시작하기</button></div>' +
+      '<button class="btn btn--gold wide" style="margin-top:10px" data-act="gold-pray" data-n="' + it.n + '">' + ic('flame', 'ic--s') + ' 7분 기도 시작하기</button></div>'
+      : '<div class="card gold-pray"><span class="pill pill--gold">' + ic('lock', 'ic--xs') + ' 기도문</span><h3 class="h3" style="margin-top:8px">기도는 구입 시 시작할 수 있어요</h3>' +
+      '<p class="body">기도문과 7분 기도는 부적을 구입하시면 열려요. 구입 기능은 준비 중이라 지금은 구입할 수 없어요.</p>' +
+      '<button class="btn btn--gold wide" style="margin-top:10px" data-act="gold-buy" data-n="' + it.n + '">' + ic('sparkle', 'ic--s') + ' 구입 안내 보기</button></div>') +
       '<div class="card gold-buy"><h3 class="h3">실물 부적 구입</h3><p class="body" style="color:var(--ink-2)">이 부적을 실물로 소장하고 싶으신 분들을 위한 구입 안내를 준비하고 있습니다.</p>' +
       '<button class="btn btn--gold wide" style="margin-top:10px" data-act="gold-buy" data-n="' + it.n + '">' + ic('sparkle', 'ic--s') + ' 구입 안내 보기</button></div>' +
       '<div class="gold-actions">' +
@@ -150,6 +155,12 @@
   /* 오늘의 기도 — 기도문구를 보며 7분간 반복 읊조리는 화면 */
   S.goldpray = function (st) {
     const g = G(st), it = g.praySel ? item(g.praySel) : todayItem(), pr = prayerOf(it);
+    if (!prayAccess(st)) {
+      return '<div class="screen gold-wrap">' + appbar({ back: true, eyebrow: '오늘의 기도', title: '7분 기도' }) +
+        '<main class="content content--center" style="justify-content:center;gap:12px;text-align:center"><h2 class="h2">기도는 구입 시 시작할 수 있어요</h2>' +
+        '<p class="body" style="color:var(--ink-2)">부적을 구입하시면 기도문과 7분 기도를 이용할 수 있어요. 구입 기능은 준비 중이라 지금은 구입할 수 없어요.</p></main>' +
+        '<div class="cta"><button class="btn btn--gold wide" data-act="gold-buy">구입 안내 보기</button></div>' + tabbar('tal') + '</div>';
+    }
     return '<div class="screen gold-wrap">' + appbar({ back: true, eyebrow: '오늘의 기도 · ' + esc(it.name), title: '7분 기도' }) +
       '<main class="content" style="gap:12px">' +
       '<section class="gold-stage gold-pray-stage"><canvas class="gold-fx" data-gold-fx></canvas><div class="halo"></div><div class="ring"></div>' + sparks(14) +
@@ -208,12 +219,12 @@
         window.ATTal.burnPreview(IMG(it.n), it.name, () => { A().render(); });
       } else A().toast('연소 효과를 불러오지 못했습니다', 'info');
     },
-    'gold-pray': el => { const st = A().state(), g = G(st); g.praySel = +el.dataset.n || 1; A().save(); A().go('goldpray'); },
-    'gold-today-pray': () => { const st = A().state(), g = G(st); g.praySel = todayItem().n; A().save(); A().go('goldpray'); },
+    'gold-pray': el => { const st = A().state(), g = G(st); if (!prayAccess(st)) { A().toast('기도는 부적을 구입하시면 시작할 수 있어요 · 구입 준비 중', 'lock'); return; } g.praySel = +el.dataset.n || 1; A().save(); A().go('goldpray'); },
+    'gold-today-pray': () => { const st = A().state(), g = G(st); if (!prayAccess(st)) { A().toast('기도는 부적을 구입하시면 시작할 수 있어요 · 구입 준비 중', 'lock'); return; } g.praySel = todayItem().n; A().save(); A().go('goldpray'); },
     'gold-back': () => { const st = A().state(); st.history = st.history.filter(r => r !== 'golddetail' && r !== 'goldpray'); st.route = 'gold'; A().render(); },
     'gold-pray-back': () => { const st = A().state(); st.history = st.history.filter(r => r !== 'goldpray'); st.route = 'golddetail'; A().render(); },
     'gold-buy': () => {
-      if (A().sheet) A().sheet('실물 부적 구입 안내', '실물 황금부적 구입은 아직 준비 중입니다. 실제 결제 연동이 완료되면 이곳에서 안내해 드리겠습니다. 지금은 컬렉션의 모든 부적을 무료로 감상하고 태워 올리실 수 있습니다.', '확인', () => {});
+      if (A().sheet) A().sheet('실물 부적 구입 안내', '실물 황금부적 구입은 아직 준비 중입니다. 실제 결제 연동이 완료되면 이곳에서 안내해 드리겠습니다. 지금은 컬렉션 부적을 무료로 감상하실 수 있고, 기도는 구입 시 시작할 수 있습니다.', '확인', () => {});
       else A().toast('구입 준비 중입니다', 'info');
     },
   });
