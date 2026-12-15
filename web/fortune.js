@@ -1,7 +1,8 @@
-/* 알지톡 운세 통합 페이지 — 오늘의 운세 · 띠별 운세 · 이름 풀이 · 만세력을 한 화면에서 입력하고 함께 본다.
+/* 알지톡 운세 별도 페이지 (하단 탭 알지팡 옆) — 오늘의 운세 · 띠별 운세 · 이름 풀이 · 만세력을 한 화면에서 입력하고 함께 본다.
+   생년월일은 양력/음력 선택(음력은 윤달 포함) 가능하고, 양력↔음력 변환 결과를 함께 보여 준다.
    모션: 황금 파티클 캔버스 · 3D 틸트 카드 · 카드 플립 · 회전 링 · 스태거 등장 · 점수 바 애니메이션.
    전 기능 무료, 가격/결제 표시 없음. 운세·이름 풀이는 재미와 참고용이며 결과를 보장하지 않는다.
-   만세력은 양력·절기 근사 계산이라 음력 생일, 절기 경계일, 출생 지역 시차에서는 실제와 다를 수 있다. */
+   만세력은 양력으로 변환한 날짜와 절기 근사로 계산해 절기 경계일, 출생 지역 시차에서는 실제와 다를 수 있다. */
 (function () {
   'use strict';
   const AT = window.AT, X = window.ATX;
@@ -17,6 +18,8 @@
     if (typeof f.time !== 'string') f.time = '';
     if (typeof f.revealed !== 'string') f.revealed = '';
     if (typeof f.zodiac !== 'number' || f.zodiac < 0 || f.zodiac > 11) f.zodiac = -1;
+    if (f.cal !== 'lunar') f.cal = 'solar';   /* 생년월일 입력 기준: solar 양력 / lunar 음력 */
+    if (typeof f.leap !== 'boolean') f.leap = false;   /* 음력 윤달 여부 */
     return f;
   }
 
@@ -55,7 +58,7 @@
   const CAUTIONS = ['급한 결정은 한 박자 쉬고 내리세요.', '말실수를 조심하면 하루가 편안해요.', '잃어버리기 쉬운 날이니 소지품을 챙기세요.', '무리한 약속은 줄이는 편이 좋아요.', '감정이 앞설 때는 깊이 숨 쉬어 보세요.'];
 
   function todayFortune(f) {
-    const key = AT.dayKey() + '|' + (f.name || '') + '|' + (f.birth || '');
+    const key = AT.dayKey() + '|' + (f.name || '') + '|' + (f.birth || '') + '|' + (f.cal || 'solar') + (f.leap ? '|leap' : '');
     const r = rng(hash(key));
     const score = () => 58 + Math.floor(r() * 41);           /* 58~98 */
     const cats = [
@@ -105,7 +108,72 @@
     return { clean, per, total, suri, good, flow, els };
   }
 
-  /* ---------- 만세력 (양력·절기 근사) ---------- */
+
+  /* ---------- 양력 · 음력 변환 (기기 내장 한국 달력 단기/dangi) ---------- */
+  let lunarFmt = null, lunarFmtTried = false;
+  function getLunarFmt() {
+    if (lunarFmtTried) return lunarFmt;
+    lunarFmtTried = true;
+    for (const cal of ['dangi', 'chinese']) {
+      try {
+        const fmt = new Intl.DateTimeFormat('en-u-ca-' + cal, { year: 'numeric', month: 'numeric', day: 'numeric' });
+        const parts = fmt.formatToParts(new Date(2024, 1, 10));
+        if (parts.some(x => x.type === 'relatedYear')) { lunarFmt = fmt; return fmt; }
+      } catch (e) { /* 다음 달력 시도 */ }
+    }
+    return null;
+  }
+  const pad2 = n => String(n).padStart(2, '0');
+  const ymd = (y, m, d) => y + '-' + pad2(m) + '-' + pad2(d);
+  function parseYmd(str) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str || '');
+    if (!m) return null;
+    const y = +m[1], mo = +m[2], d = +m[3];
+    if (y < 1900 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+    return { y, m: mo, d };
+  }
+  /* 양력 날짜(Date) → 음력 {y,m,d,leap} */
+  function solarToLunar(date) {
+    const fmt = getLunarFmt();
+    if (!fmt || !date || isNaN(date)) return null;
+    let y = 0, m = 0, d = 0, leap = false;
+    fmt.formatToParts(date).forEach(x => {
+      if (x.type === 'relatedYear') y = parseInt(x.value, 10);
+      else if (x.type === 'month') { leap = /bis|윤/.test(x.value); m = parseInt(x.value, 10); }
+      else if (x.type === 'day') d = parseInt(x.value, 10);
+    });
+    return (y && m && d) ? { y, m, d, leap } : null;
+  }
+  /* 음력 {y,m,d,leap} → 양력 'YYYY-MM-DD' (해당 음력 연도 범위에서 탐색) */
+  function lunarToSolar(lun) {
+    if (!lun || !getLunarFmt()) return null;
+    const start = new Date(lun.y, 0, 1);
+    for (let i = 0; i < 430; i++) {
+      const dt = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+      const l = solarToLunar(dt);
+      if (l && l.y === lun.y && l.m === lun.m && l.d === lun.d && l.leap === !!lun.leap)
+        return ymd(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
+    }
+    return null;
+  }
+  const fmtSolar = str => { const v = parseYmd(str); return v ? v.y + '년 ' + v.m + '월 ' + v.d + '일' : ''; };
+  const fmtLunar = l => l ? l.y + '년 ' + (l.leap ? '윤' : '') + l.m + '월 ' + l.d + '일' : '';
+  /* 입력 생년월일(양력/음력)을 양력·음력 양쪽으로 풀어 준다 */
+  function resolveBirth(f) {
+    const v = parseYmd(f.birth);
+    if (!v) return null;
+    if (f.cal === 'lunar') {
+      const lun = { y: v.y, m: v.m, d: v.d, leap: !!f.leap };
+      const solar = lunarToSolar(lun);
+      return solar ? { solar, lunar: lun, inputCal: 'lunar' } : null;
+    }
+    const solar = ymd(v.y, v.m, v.d);
+    const dt = new Date(v.y, v.m - 1, v.d);
+    if (dt.getFullYear() !== v.y || dt.getMonth() !== v.m - 1 || dt.getDate() !== v.d) return null;
+    return { solar, lunar: solarToLunar(dt), inputCal: 'solar' };
+  }
+
+  /* ---------- 만세력 (양력 변환일·절기 근사) ---------- */
   const STEMS = ['갑', '을', '병', '정', '무', '기', '경', '신', '임', '계'];
   const STEM_H = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
   const BRANCHES = ['자', '축', '인', '묘', '진', '사', '오', '미', '신', '유', '술', '해'];
@@ -188,6 +256,7 @@
   }
 
   /* ---------- 화면 (한 페이지 통합) ---------- */
+  const today0 = () => new Date();
   const sparks = n => Array.from({ length: n }, (_, i) =>
     '<i class="ft-spark" style="left:' + ((i * 37 + 9) % 94) + '%;top:' + ((i * 53 + 12) % 82) + '%;animation-delay:' + (i * 0.37).toFixed(2) + 's"></i>').join('');
   const scoreBar = (label, score, text, i) =>
@@ -199,7 +268,9 @@
     const fort = todayFortune(f);
     const revealed = f.revealed === fort.key;
     const name = nameReading(f.name);
-    const man = manseryeok(f.birth, f.time);
+    const birthInfo = resolveBirth(f);
+    const man = manseryeok(birthInfo ? birthInfo.solar : '', f.time);
+    const todayLunar = solarToLunar(today0());
     const myZodiac = man ? man.yBranch : -1;
     const selZodiac = f.zodiac >= 0 ? f.zodiac : (myZodiac >= 0 ? myZodiac : 0);
     const zFort = zodiacFortune(selZodiac);
@@ -237,6 +308,8 @@
           '<b class="ft-pillar-h">' + STEM_H[p.stem] + BRANCH_H[p.branch] + '</b>' +
           '<span class="ft-pillar-k">' + STEMS[p.stem] + BRANCHES[p.branch] + '</span>' +
           '<span class="ft-pillar-el">' + STEM_EL[p.stem] + ' · ' + BRANCH_EL[p.branch] + '</span></div>').join('') + '</div>' +
+        (birthInfo ? '<div class="ft-kv"><div><span>양력 생일</span><b>' + fmtSolar(birthInfo.solar) + '</b></div>' +
+        '<div><span>음력 생일</span><b>' + (birthInfo.lunar ? fmtLunar(birthInfo.lunar) : '변환 불가') + '</b></div></div>' : '') +
         '<div class="ft-kv"><div><span>띠</span><b>' + man.animal + '띠 · ' + man.yearName + '년생</b></div>' +
         '<div><span>일간</span><b>' + STEMS[man.dStem] + '(' + STEM_H[man.dStem] + ') · ' + STEM_EL[man.dStem] + ' — ' + EL_DESC[STEM_EL[man.dStem]] + '</b></div>' +
         '<div><span>나이</span><b>만 ' + man.age + '세 · 올해는 ' + man.thisYear + '</b></div></div>' +
@@ -249,7 +322,7 @@
             ? '비어 있는 오행은 ' + Object.keys(man.els).filter(k => man.els[k] === 0).join('·') + '이에요. 그 기운을 생활 속에서 채워 보면 좋아요.'
             : '다섯 오행이 고루 자리 잡은 사주예요.') + '</p>' +
         (man.pillars.length < 4 ? '<p class="ft-note">태어난 시간을 넣으면 시주까지 함께 볼 수 있어요.</p>' : '')
-      : '<p class="ft-empty">위에 생년월일을 넣으면 년주·월주·일주·시주와 오행을 보여 드려요.</p>';
+      : '<p class="ft-empty">위에 생년월일을 양력 또는 음력으로 넣으면 변환한 양력·음력 생일과 년주·월주·일주·시주, 오행을 보여 드려요.</p>';
 
 
     const zodiacHtml =
@@ -272,15 +345,24 @@
       '<p class="ft-caution">' + ic('info', 'ic--s') + ' 오늘의 조심: ' + esc(zFort.caution) + '</p>' +
       (myZodiac < 0 ? '<p class="ft-note">생년월일을 넣으면 내 띠가 자동으로 강조돼요.</p>' : '') + '</div>';
 
-    return '<div class="screen ft-wrap">' + appbar({ back: true, eyebrow: '알지톡 운세', title: '오늘의 운세 · 띠별 운세 · 이름 · 만세력' }) +
+    return '<div class="screen ft-wrap">' + appbar({ eyebrow: '알지톡 운세', title: '오늘의 운세 · 띠별 운세 · 이름 · 만세력' }) +
       '<main class="content" style="gap:12px">' +
       '<section class="ft-hero"><div class="ft-rays"></div><canvas class="ft-fx" data-ft-fx></canvas>' + sparks(12) +
-      '<div class="ft-hero-in"><span class="pill pill--gold">' + ic('sparkle', 'ic--xs') + ' ' + dateLabel + '</span>' +
+      '<div class="ft-hero-in"><span class="pill pill--gold">' + ic('sparkle', 'ic--xs') + ' 양력 ' + dateLabel + (todayLunar ? ' · 음력 ' + fmtLunar(todayLunar) : '') + '</span>' +
       '<h2>한 화면에서 보는<br>오늘의 운세</h2>' +
-      '<p class="cap">이름과 생년월일시를 넣으면 오늘의 운세, 띠별 운세, 이름 풀이, 만세력이 한꺼번에 열려요.</p>' +
+      '<p class="cap">이름과 생년월일시를 양력 또는 음력으로 넣으면 변환 결과와 함께 오늘의 운세, 띠별 운세, 이름 풀이, 만세력이 한꺼번에 열려요.</p>' +
       '<div class="ft-inputs">' +
-      '<label>이름 (한글)<input id="ftName" type="text" value="' + esc(f.name) + '" maxlength="5" placeholder="예) 전찬웅" autocomplete="off" spellcheck="false"></label>' +
-      '<label>생년월일 (양력)<input id="ftBirth" type="date" value="' + esc(f.birth) + '"></label>' +
+      '<label>이름 (한글)<input id="ftName" type="text" value="' + esc(f.name) + '" maxlength="5" placeholder="예) 홍길동" autocomplete="off" spellcheck="false"></label>' +
+      '<div class="ft-cal" role="group" aria-label="생년월일 기준 선택">' +
+      '<span class="ft-cal-label">생년월일 기준</span>' +
+      '<button type="button" class="ft-cal-btn' + (f.cal !== 'lunar' ? ' is-on' : '') + '" data-act="ft-cal" data-id="solar" aria-pressed="' + (f.cal !== 'lunar') + '">☀️ 양력</button>' +
+      '<button type="button" class="ft-cal-btn' + (f.cal === 'lunar' ? ' is-on' : '') + '" data-act="ft-cal" data-id="lunar" aria-pressed="' + (f.cal === 'lunar') + '">🌙 음력</button>' +
+      (f.cal === 'lunar' ? '<button type="button" class="ft-cal-btn ft-cal-btn--leap' + (f.leap ? ' is-on' : '') + '" data-act="ft-leap" aria-pressed="' + !!f.leap + '">윤달</button>' : '') +
+      '</div>' +
+      '<label>생년월일 (' + (f.cal === 'lunar' ? '음력' + (f.leap ? ' 윤달' : '') : '양력') + ')<input id="ftBirth" type="date" value="' + esc(f.birth) + '"></label>' +
+      (birthInfo ? '<div class="ft-convert" aria-live="polite"><div><span>☀️ 양력</span><b>' + fmtSolar(birthInfo.solar) + '</b></div>' +
+        '<div class="ft-convert-arrow">⇄</div><div><span>🌙 음력</span><b>' + (birthInfo.lunar ? fmtLunar(birthInfo.lunar) : '변환 불가') + '</b></div></div>'
+        : (f.birth ? '<p class="cap">이 날짜는 변환할 수 없어요. ' + (f.cal === 'lunar' ? '음력 날짜와 윤달 여부를 확인해 주세요.' : '양력 날짜를 확인해 주세요.') + '</p>' : '')) +
       '<label>태어난 시간 (선택)<input id="ftTime" type="time" value="' + esc(f.time) + '"></label>' +
       '</div><button class="btn btn--gold wide" data-act="ft-apply">' + ic('sparkle', 'ic--s') + ' 운세 · 띠별 운세 · 이름 · 만세력 한꺼번에 보기</button>' +
       '<p class="cap" style="margin-top:8px">입력한 정보는 이 기기에만 저장돼요.</p></div></section>' +
@@ -298,8 +380,8 @@
       (man ? '<span class="cap">' + man.animal + '띠 · 일간 ' + STEMS[man.dStem] + STEM_EL[man.dStem] + '</span>' : '') + '</div>' + manHtml + '</section>' +
 
       '<p class="cap" style="text-align:center">운세와 이름 풀이는 재미와 참고용이에요. 결과를 보장하지 않아요.<br>' +
-      '만세력은 양력과 절기 근사로 계산해 음력 생일, 절기 경계일, 출생 지역 시차에서는 실제와 다를 수 있어요.</p>' +
-      '</main>' + tabbar('home') + '</div>';
+      '음력 생일은 양력으로 변환해 만세력을 계산해요. 절기 경계일과 출생 지역 시차에서는 실제와 다를 수 있어요.</p>' +
+      '</main>' + tabbar('fortune') + '</div>';
   };
 
   /* 홈 카드 */
@@ -310,6 +392,14 @@
       '<div class="row-main"><div class="row-title">오늘의 운세 · 띠별 운세 · 이름 · 만세력</div>' +
       '<div class="row-sub" style="color:var(--gold-ink)">' + (f.revealed === fort.key ? '오늘 운세 ' + fort.grade + ' · ' + fort.avg + '점' : '한 화면에서 한꺼번에 열어 보기') + '</div></div>' + ic('chevR', 'ic--s') + '</div>';
   });
+
+  function captureInputs(f) {
+    const ph = A().phone; if (!ph) return;
+    const n = ph.querySelector('#ftName'), b = ph.querySelector('#ftBirth'), t = ph.querySelector('#ftTime');
+    if (n) f.name = String(n.value || '').replace(/[^가-힣]/g, '').slice(0, 5);
+    if (b) f.birth = b.value || '';
+    if (t) f.time = t.value || '';
+  }
 
   Object.assign(X.acts, {
     'ft-reveal': () => {
@@ -324,15 +414,27 @@
       f.zodiac = i; A().save(); A().render();
       A().toast(ANIMALS[i] + '띠 운세를 열었어요', 'sparkle');
     },
+    'ft-cal': (el) => {
+      const st = A().state(), f = F(st);
+      captureInputs(f);
+      f.cal = (el && el.dataset && el.dataset.id === 'lunar') ? 'lunar' : 'solar';
+      if (f.cal !== 'lunar') f.leap = false;
+      A().save(); A().render();
+      A().toast(f.cal === 'lunar' ? '음력 생일로 입력해 주세요' : '양력 생일로 입력해 주세요', 'sparkle');
+    },
+    'ft-leap': () => {
+      const st = A().state(), f = F(st);
+      captureInputs(f);
+      f.leap = !f.leap;
+      A().save(); A().render();
+    },
     'ft-apply': () => {
-      const st = A().state(), f = F(st), ph = A().phone;
-      const n = ph.querySelector('#ftName'), b = ph.querySelector('#ftBirth'), t = ph.querySelector('#ftTime');
-      if (n) f.name = String(n.value || '').replace(/[^가-힣]/g, '').slice(0, 5);
-      if (b) f.birth = b.value || '';
-      if (t) f.time = t.value || '';
+      const st = A().state(), f = F(st);
+      captureInputs(f);
       f.revealed = todayFortune(f).key;
       A().save(); A().render();
-      A().toast('운세·띠별 운세·이름·만세력을 한꺼번에 열었어요', 'sparkle');
+      const info = resolveBirth(f);
+      A().toast(info ? '양력 ' + fmtSolar(info.solar) + (info.lunar ? ' · 음력 ' + fmtLunar(info.lunar) : '') : '운세·띠별 운세·이름·만세력을 한꺼번에 열었어요', 'sparkle');
     }
   });
 
@@ -376,5 +478,5 @@
     });
   };
 
-  window.ATFortune = { today: todayFortune, zodiac: zodiacFortune, zodiacRanking, name: nameReading, manseryeok, state: F };
+  window.ATFortune = { today: todayFortune, zodiac: zodiacFortune, zodiacRanking, name: nameReading, manseryeok, solarToLunar, lunarToSolar, resolveBirth, state: F };
 })();

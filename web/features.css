@@ -5,9 +5,10 @@
   --el-wood:#2E9D5B; --el-fire:#E0483C; --el-earth:#B9861B; --el-metal:#7B8496; --el-water:#2F6FDE;
 }
 
-/* ---------- 아래 탭 5개 · 소원 메뉴 줄 ---------- */
-.tabbar--5{grid-template-columns:repeat(5,minmax(0,1fr));padding-left:4px;padding-right:4px}
-.tabbar--5 .tab{font-size:10.5px;padding:6px 2px}
+/* ---------- 아래 탭 6개 (알지팡 옆 운세) · 소원 메뉴 줄 ---------- */
+.tabbar--6{grid-template-columns:repeat(6,minmax(0,1fr));padding-left:2px;padding-right:2px}
+.tabbar--6 .tab{font-size:10px;padding:6px 1px;gap:2px}
+.tabbar--6 .tab svg{width:20px;height:20px}
 .subnav{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;margin:0 20px 8px;padding:3px;background:var(--surface-3);border-radius:12px;flex:none}
 .subnav-b{height:36px;border-radius:9px;font-size:13px;font-weight:500;color:var(--ink-2)}
 .subnav-b.is-on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
