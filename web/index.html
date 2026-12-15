@@ -8,13 +8,12 @@
 <meta name="format-detection" content="telephone=no">
 <title>알지톡</title>
 <link rel="preload" href="fonts/ibm-plex-sans-kr-korean-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/ibm-plex-sans-kr-korean-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="features.css">
-<link rel="stylesheet" href="gold.css">
-<link rel="stylesheet" href="mypage.css">
-<link rel="stylesheet" href="fortune.css">
+<link rel="preload" href="gold.css" as="style" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="gold.css"></noscript>
+<link rel="preload" href="mypage.css" as="style" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="mypage.css"></noscript>
+<link rel="preload" href="fortune.css" as="style" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="fortune.css"></noscript>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -33,7 +32,7 @@ html.app .phone:empty{background:#120F38}
 </style>
 </head>
 <body>
-<div class="phone" id="phone"></div>
+<div class="phone" id="phone"><div class="screen screen--splash" aria-label="알지톡 시작"><main class="content content--center content--cosmos" style="justify-content:center;gap:0;position:relative;background:transparent"><div class="splash-mark">알지톡</div><div class="splash-slogan">무의식 확언 습관 엔진</div></main></div></div>
 <script>window.AT_APP = true;</script>
 <script defer src="config.js"></script>
 <script defer src="assets.js"></script>

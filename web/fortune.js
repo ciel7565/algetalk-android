@@ -166,7 +166,7 @@
   const fmtSolar = str => { const v = parseYmd(str); return v ? v.y + '년 ' + v.m + '월 ' + v.d + '일' : ''; };
   const fmtLunar = l => l ? l.y + '년 ' + (l.leap ? '윤' : '') + l.m + '월 ' + l.d + '일' : '';
 
-  /* ---------- 생년월일 쉬운 선택 (년·월·일 드롭다운 + 빠른 연도) ---------- */
+  /* ---------- 생년월일 쉬운 선택 (년·월·일 드롭다운) ---------- */
   const THIS_YEAR = new Date().getFullYear();
   const daysInMonth = (y, m, cal) => cal === 'lunar' ? 30 : (y && m ? new Date(y, m, 0).getDate() : 31);
   function birthPickerHtml(f) {
@@ -178,13 +178,11 @@
     for (let m = 1; m <= 12; m++) months += '<option value="' + m + '"' + (m === v.m ? ' selected' : '') + '>' + m + '월</option>';
     let days = '<option value="">일</option>';
     for (let d = 1; d <= maxDay; d++) days += '<option value="' + d + '"' + (d === v.d ? ' selected' : '') + '>' + d + '일</option>';
-    const decades = [1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020].map(dec =>
-      '<button type="button" class="ft-decade' + (v.y >= dec && v.y < dec + 10 ? ' is-on' : '') + '" data-act="ft-decade" data-id="' + dec + '">' + dec + '년대</button>').join('');
     return '<div class="ft-birthpick"><span class="ft-cal-label">생년월일 (' + (f.cal === 'lunar' ? '음력' + (f.leap ? ' 윤달' : '') : '양력') + ') — 눌러서 고르세요</span>' +
       '<div class="ft-ymd"><select id="ftBirthY" aria-label="태어난 해">' + years + '</select>' +
       '<select id="ftBirthM" aria-label="태어난 달">' + months + '</select>' +
       '<select id="ftBirthD" aria-label="태어난 날">' + days + '</select></div>' +
-      '<div class="ft-decades" aria-label="빠른 연도 선택">' + decades + '</div></div>';
+      '</div>';
   }
   /* ---------- 태어난 시 쉬운 선택 (12시진) ---------- */
   const SIJEON = [
@@ -717,17 +715,6 @@
       captureInputs(f);
       f.leap = !f.leap;
       A().save(); A().render();
-    },
-    'ft-decade': (el) => {
-      const st = A().state(), f = F(st);
-      captureInputs(f);
-      const dec = parseInt(el && el.dataset ? el.dataset.id : '', 10);
-      if (!(dec >= 1900 && dec <= THIS_YEAR)) return;
-      const v = parseYmd(f.birth) || { y: dec, m: 1, d: 1 };
-      const y = Math.min(dec, THIS_YEAR);
-      f.birth = ymd(y, v.m, Math.min(v.d, daysInMonth(y, v.m, f.cal)));
-      A().save(); A().render();
-      A().toast(dec + '년대로 맞췄어요. 해·월·일을 눌러서 정확히 골라 주세요', 'sparkle');
     },
     'ft-sijeon': (el) => {
       const st = A().state(), f = F(st);

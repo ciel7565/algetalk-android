@@ -361,7 +361,9 @@
 
   /* ---------- 시작 ---------- */
   if (meta.cfg) { try { applyConfig(meta.cfg); } catch (e) { /* 캐시가 깨졌으면 무시 */ } }
-  setTimeout(() => syncNow('start'), 400);
+  /* 첫 화면 로딩과 겹치지 않게 유휴 시간에 시작 동기화 */
+  if (window.requestIdleCallback) requestIdleCallback(() => syncNow('start'), { timeout: 3000 });
+  else setTimeout(() => syncNow('start'), 3000);
   setInterval(() => { if (!document.hidden && navigator.onLine !== false) syncNow('tick'); }, SYNC_MS);
   window.addEventListener('online', () => syncNow('online'));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') syncNow('hide'); });
