@@ -47,6 +47,7 @@
     if (!Array.isArray(t.q)) t.q = [];
     if (typeof t.trial !== 'boolean') t.trial = false;
     if (typeof t.myPrayer !== 'string') t.myPrayer = '';
+    if (typeof t.autoBurn !== 'boolean') t.autoBurn = false;   /* 기도 종료 후 자동 소각 옵션 (사용자 선택, 기본 끔=수동) */
     return t;
   }
   const STALE = 12 * 3600 * 1000;
@@ -152,6 +153,18 @@
       '</main>' + tabbar('tal') + '</div>';
   };
 
+  /* 기도 종료 후 소각 방식 선택: 자동 소각 켜기/끄기 + 수동 소각/삭제 */
+  const autoBurnCard = st => {
+    const on = !!T(st).autoBurn;
+    return '<div class="card"><h3 class="h3">기도 종료 후 소각 방식</h3>' +
+      '<p class="cap" style="margin:4px 0 8px">' + (on
+        ? '자동 소각이 켜져 있어요. 기도 끝을 누르면 확인 없이 바로 부적이 소각돼요.'
+        : '자동 소각이 꺼져 있어요. 기도 끝을 누르면 수동 소각·삭제·보류 중에서 직접 고를 수 있어요.') + '</p>' +
+      '<div class="chips" role="group" aria-label="자동 소각 설정">' +
+      '<button class="chip' + (on ? ' is-on' : '') + '" data-act="tal-autoburn" data-v="on" aria-pressed="' + on + '">자동 소각 켜기</button>' +
+      '<button class="chip' + (!on ? ' is-on' : '') + '" data-act="tal-autoburn" data-v="off" aria-pressed="' + (!on) + '">자동 소각 끄기 (수동)</button></div></div>';
+  };
+
   /* 내 기도 문구 — 오늘의 기도문구에 내 소원을 직접 더해 함께 읽는다 (기기 안에 저장) */
   const myPrayerCard = st => {
     const mine = (T(st).myPrayer || '').trim();
@@ -194,9 +207,12 @@
         '<div class="card card--soft"><div class="label">실천 안내</div><p class="body">' + esc(D.carry) + '</p></div>' + myPrayerCard(st);
     }
     return '<div class="screen">' + appbar({ back: true, eyebrow: '제' + d + '일 · ' + part(d), title: esc(r.n) }) +
-      '<main class="content" style="gap:12px">' + paper + body + '</main>' +
+      '<main class="content" style="gap:12px">' + paper + body + autoBurnCard(st) + '</main>' +
       '<div class="cta">' + (pray
-        ? '<button class="btn btn--dark" data-act="tal-end">' + ic('flame', 'ic--s') + ' 기도 끝 · 부적 태워 올리기</button><button class="btn btn--ghost" data-act="tal-unpray">기도 멈추고 다시 살펴보기</button>'
+        ? '<button class="btn btn--dark" data-act="tal-end">' + ic('flame', 'ic--s') + (T(st).autoBurn ? ' 기도 끝 · 자동 소각하기' : ' 기도 끝 · 소각 방식 고르기') + '</button>' +
+        '<div style="display:flex;gap:8px"><button class="btn btn--secondary" style="flex:1" data-act="tal-manual-burn">' + ic('flame', 'ic--s') + ' 수동 소각</button>' +
+        '<button class="btn btn--secondary" style="flex:1" data-act="tal-manual-delete">부적 삭제</button></div>' +
+        '<button class="btn btn--ghost" data-act="tal-unpray">기도 멈추고 다시 살펴보기</button>'
         : '<button class="btn btn--primary" data-act="tal-pray">' + ic('sparkle', 'ic--s') + ' 기도 시작</button>') + '</div></div>';
   };
 
@@ -210,8 +226,8 @@
     return '<div class="screen">' + appbar({ title: fin ? '회향' : '기도 완료', right: '<button class="iconbtn iconbtn--ghost" data-go="tal" aria-label="닫기">' + ic('x') + '</button>' }) +
       '<main class="content content--center" style="gap:12px">' +
       '<img class="dosa-hero-img" src="' + HERO + '" alt="일초선생" width="148" height="148" style="width:148px;height:148px;border-radius:50%;object-fit:cover;box-shadow:var(--shadow)">' +
-      '<h1 class="h1">' + (fin ? '모든 부적을 태워 올렸습니다' : '제' + rec.day + '일 기도가 하늘에 올랐습니다') + '</h1>' +
-      '<p class="body" style="color:var(--ink-2)">' + (fin ? '달걀 위에 달걀을 올리는 정성으로 끝까지 오셨네. 지극정성이 하늘에 닿았을 걸세.' : '오늘 부적은 재가 되어 다시 열리지 않네. 재구입하기 전에는 다시 쓸 수 없으니, 내일 새 부적으로 다시 만나세.') + '</p>' +
+      '<h1 class="h1">' + (rec.deleted ? '제' + rec.day + '일 부적을 삭제했습니다' : fin ? '모든 부적을 태워 올렸습니다' : '제' + rec.day + '일 기도가 하늘에 올랐습니다') + '</h1>' +
+      '<p class="body" style="color:var(--ink-2)">' + (rec.deleted ? '삭제한 부적은 다시 열리지 않네. 재구입하기 전에는 다시 쓸 수 없으니, 내일 새 부적으로 다시 만나세.' : fin ? '달걀 위에 달걀을 올리는 정성으로 끝까지 오셨네. 지극정성이 하늘에 닿았을 걸세.' : '오늘 부적은 재가 되어 다시 열리지 않네. 재구입하기 전에는 다시 쓸 수 없으니, 내일 새 부적으로 다시 만나세.') + '</p>' +
       '<div class="card receipt" style="width:100%;text-align:left">' + rows.map(x => '<div class="rc"><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>').join('') + '</div>' +
       (fin && p && p.code !== 'trial' ? '<div class="card card--gold" style="width:100%;text-align:left"><h3 class="h3">같은 묶음을 다시 살 수 있어요</h3><p class="cap" style="color:var(--gold-ink)">남은 부적이 0장이 되어 구매가 다시 열렸어요.</p></div>' : '') +
       (fin && p && p.code === 'trial' ? '<div class="card card--accent" style="width:100%;text-align:left"><h3 class="h3">체험은 여기까지예요</h3><p class="cap">100일 완전판으로 매일 한 장씩 이어서 올려 보세요.</p></div>' : '') +
@@ -388,10 +404,33 @@
     'tal-my-save': () => { const ta = A().phone.querySelector('#talMyPrayer'); if (ta) T(A().state()).myPrayer = ta.value; A().save(); A().render(); A().toast('내 기도 문구를 저장했어요 · 기도할 때 함께 읽어 보세요', 'check'); },
     'tal-pray': () => { const st = A().state(), p = current(st); if (!prayerAccess(st)) { A().toast(PRAY_LOCK_MSG, 'lock'); return; } if (!p || status(p, isAdmin(st)) !== 'ready') return; p.pray = { seq: p.used + 1, at: Date.now() }; A().render(); const c = A().phone.querySelector('.content'); if (c) c.scrollTop = 0; },
     'tal-unpray': () => { const p = current(A().state()); if (p) p.pray = null; A().render(); },
+    'tal-autoburn': el => {
+      const st = A().state(); T(st).autoBurn = el.dataset.v === 'on'; A().save(); A().render();
+      A().toast(T(st).autoBurn ? '자동 소각을 켰어요 · 기도 끝을 누르면 바로 소각돼요' : '자동 소각을 껐어요 · 기도 끝에서 수동으로 고를 수 있어요', 'flame');
+    },
+    'tal-manual-burn': () => {
+      const st = A().state(), p = current(st); if (!prayerAccess(st)) { A().toast(PRAY_LOCK_MSG, 'lock'); return; } if (!p || status(p, isAdmin(st)) !== 'praying') return;
+      const d = dayOf(p), r = info(d);
+      A().sheet('수동으로 소각할까요?', '제' + d + '일 부적 「' + esc(r.n) + '」을 지금 태워 올려요. 태운 부적은 다시 열 수 없고, 재구입해야 다시 사용할 수 있어요. 남은 부적은 ' + (left(p) - 1) + '장이 돼요.', '수동 소각하기', () => burnNow(p.id), true);
+    },
+    'tal-manual-delete': () => {
+      const st = A().state(), p = current(st); if (!prayerAccess(st)) { A().toast(PRAY_LOCK_MSG, 'lock'); return; } if (!p || status(p, isAdmin(st)) !== 'praying') return;
+      const d = dayOf(p), r = info(d);
+      A().sheet('부적을 삭제할까요?', '제' + d + '일 부적 「' + esc(r.n) + '」을 소각하지 않고 삭제해요. 삭제한 부적은 다시 열 수 없고, 재구입해야 다시 사용할 수 있어요. 남은 부적은 ' + (left(p) - 1) + '장이 돼요.', '삭제하기', () => deleteNow(p.id), true);
+    },
     'tal-end': () => {
       const st = A().state(), p = current(st); if (!prayerAccess(st)) { A().toast(PRAY_LOCK_MSG, 'lock'); return; } if (!p || status(p, isAdmin(st)) !== 'praying') return;
       const d = dayOf(p), r = info(d);
-      A().sheet('기도를 마치고 부적을 태울까요?', '제' + d + '일 부적 「' + esc(r.n) + '」이 불에 타 사라져요. 태운 부적은 다시 열 수 없고, 남은 부적은 ' + (left(p) - 1) + '장이 돼요.', '태워 올리기', () => burnNow(p.id), true);
+      if (T(st).autoBurn) { burnNow(p.id); return; }   /* 자동 소각 켜짐: 기도 종료 즉시 소각 */
+      /* 자동 소각 꺼짐: 수동 소각 / 삭제 / 보류 선택지 */
+      A().choiceSheet('기도를 마쳤어요 · 부적을 어떻게 할까요?', [
+        ['burn', '수동 소각하기', '제' + d + '일 「' + r.n + '」을 태워 올려요 · 다시 열 수 없어요'],
+        ['delete', '부적 삭제하기', '소각하지 않고 삭제해요 · 다시 열 수 없어요'],
+        ['keep', '아직 태우지 않기', '기도 화면으로 돌아가 계속 살펴봐요']
+      ], null, v => {
+        if (v === 'burn') burnNow(p.id);
+        else if (v === 'delete') deleteNow(p.id);
+      }, '자동 소각을 켜면 다음부터 기도 끝을 누르는 즉시 소각돼요.');
     },
     'tal-burn-preview': () => { const st = A().state(); if (burnedLocked(st, T(st), 1)) { A().toast(REBUY_MSG, 'flame'); return; } burnOverlay({ day: 1, preview: true }, () => { A().render(); }); },
     'tal-share': () => {
@@ -402,18 +441,27 @@
   });
 
   /* ---------- 태우기: 기록을 먼저 남기고(되돌릴 수 없음) → 애니메이션 ---------- */
-  function commit(st, p) {
+  function commit(st, p, deleted) {
     const t = T(st), seq = p.used + 1, d = dayOf(p);
     if (t.log.some(r => r.pack === p.id && r.seq === seq)) return t.log.find(r => r.pack === p.id && r.seq === seq);   // 같은 부적 중복 태움 방지
     const sec = p.pray ? Math.min(86400, Math.max(0, Math.round((Date.now() - p.pray.at) / 1000))) : 0;
     p.used = seq; p.last = today(); p.pray = null;
     if (p.used >= p.total) p.doneAt = today();
-    const rec = { pack: p.id, code: p.code, day: d, seq: seq, at: today(), sec: sec };
+    const rec = { pack: p.id, code: p.code, day: d, seq: seq, at: today(), sec: sec, deleted: !!deleted };
     t.log.unshift(rec); if (t.log.length > 400) t.log.length = 400;
     t.q.push(rec); if (t.q.length > 400) t.q.splice(0, t.q.length - 400);
     t.last = rec;
     A().save();
     return rec;
+  }
+  function deleteNow(packId) {
+    const st = A().state(), p = T(st).packs.find(x => x.id === packId);
+    if (!p || status(p, isAdmin(st)) !== 'praying') return;
+    const rec = commit(st, p, true);
+    A().toast('제' + rec.day + '일 부적을 삭제했어요 · 재구입해야 다시 사용할 수 있어요', 'info');
+    const s = A().state();
+    s.history = (s.history || []).filter(r => r !== 'talday' && r !== 'talinfo');
+    A().go('taldone');
   }
   function burnNow(packId) {
     const st = A().state(), p = T(st).packs.find(x => x.id === packId);

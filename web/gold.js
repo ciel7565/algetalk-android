@@ -69,6 +69,7 @@
     if (!g.burned || typeof g.burned !== 'object') g.burned = {};
     if (typeof g.prayWish !== 'string') g.prayWish = '';
     if (!g.praySel) g.praySel = 0;
+    if (typeof g.autoBurn !== 'boolean') g.autoBurn = false;   /* 기도 종료 후 자동 소각 옵션 (사용자 선택, 기본 끔=수동) */
     return g;
   }
   /* 오늘의 부적: 날짜 해시로 매일 한 장 (같은 날엔 항상 같은 부적) */
@@ -172,7 +173,17 @@
       '<p class="body gold-pray-text gold-pray-text--big">' + esc(pr[1]) + '</p></div>' +
       '<div class="card"><h3 class="h3">나의 기도내용 더하기</h3><p class="cap" style="margin:4px 0 8px">오늘의 기도문구에 자신의 기도내용을 추가해서 함께 기도해 보세요.</p>' +
       '<textarea id="gpWish" class="gold-pray-wish" rows="3" placeholder="예: 우리 가족이 건강하고, 하는 일이 순조롭게 풀리기를 기원합니다" aria-label="나의 기도내용">' + esc(g.prayWish) + '</textarea></div>' +
-      '<div class="gold-pray-done" id="gpDone" style="display:none">' + ic('sparkle', 'ic--s') + ' 7분 기도가 완성되었습니다. 당신의 정성이 하늘에 올라갔습니다.</div>' +
+      '<div class="card"><h3 class="h3">기도 종료 후 소각 방식</h3>' +
+      '<p class="cap" style="margin:4px 0 8px">' + (g.autoBurn
+        ? '자동 소각이 켜져 있어요. 7분 기도가 끝나면 부적이 자동으로 소각돼요.'
+        : '자동 소각이 꺼져 있어요. 기도가 끝나면 수동 소각·삭제 중에서 직접 고를 수 있어요.') + '</p>' +
+      '<div class="chips" role="group" aria-label="자동 소각 설정">' +
+      '<button class="chip' + (g.autoBurn ? ' is-on' : '') + '" data-act="gold-autoburn" data-v="on" aria-pressed="' + !!g.autoBurn + '">자동 소각 켜기</button>' +
+      '<button class="chip' + (!g.autoBurn ? ' is-on' : '') + '" data-act="gold-autoburn" data-v="off" aria-pressed="' + !g.autoBurn + '">자동 소각 끄기 (수동)</button></div></div>' +
+      '<div class="gold-pray-done" id="gpDone" style="display:none">' + ic('sparkle', 'ic--s') + ' 7분 기도가 완성되었습니다. 당신의 정성이 하늘에 올라갔습니다.' +
+      '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;justify-content:center">' +
+      '<button class="btn btn--gold btn--sm" data-act="gold-manual-burn" data-n="' + it.n + '">' + ic('flame', 'ic--s') + ' 수동 소각하기</button>' +
+      '<button class="btn btn--secondary btn--sm" data-act="gold-manual-delete" data-n="' + it.n + '">소각 기록 삭제</button></div></div>' +
       '<div class="gold-actions"><button class="btn btn--gold wide" id="gpToggle">' + ic('flame', 'ic--s') + ' 기도 시작</button>' +
       '<button class="btn btn--secondary" id="gpReset">처음부터</button>' +
       '<button class="btn btn--secondary" data-act="gold-pray-back">부적으로 돌아가기</button></div>' +
@@ -223,6 +234,22 @@
     'gold-today-pray': () => { const st = A().state(), g = G(st); if (!prayAccess(st)) { A().toast('기도는 부적을 구입하시면 시작할 수 있어요 · 구입 준비 중', 'lock'); return; } g.praySel = todayItem().n; A().save(); A().go('goldpray'); },
     'gold-back': () => { const st = A().state(); st.history = st.history.filter(r => r !== 'golddetail' && r !== 'goldpray'); st.route = 'gold'; A().render(); },
     'gold-pray-back': () => { const st = A().state(); st.history = st.history.filter(r => r !== 'goldpray'); st.route = 'golddetail'; A().render(); },
+    'gold-autoburn': el => {
+      const st = A().state(), g = G(st); g.autoBurn = el.dataset.v === 'on'; A().save(); A().render();
+      A().toast(g.autoBurn ? '자동 소각을 켰어요 · 기도가 끝나면 바로 소각돼요' : '자동 소각을 껐어요 · 기도가 끝나면 수동으로 고를 수 있어요', 'flame');
+    },
+    'gold-manual-burn': el => {
+      const it = item(+el.dataset.n), st = A().state(), g = G(st);
+      g.burned[it.n] = Date.now(); A().save();
+      if (window.ATTal && window.ATTal.burnPreview) window.ATTal.burnPreview(IMG(it.n), it.name, () => { A().render(); });
+      else A().toast('연소 효과를 불러오지 못했습니다', 'info');
+    },
+    'gold-manual-delete': el => {
+      const it = item(+el.dataset.n), st = A().state(), g = G(st);
+      if (A().sheet) A().sheet('소각 기록을 삭제할까요?', '「' + esc(it.name) + '」의 소각 기록을 이 기기에서 지워요. 부적 감상과 기도는 그대로 할 수 있어요.', '삭제하기', () => {
+        delete g.burned[it.n]; A().save(); A().toast('소각 기록을 삭제했어요', 'check');
+      }, true);
+    },
     'gold-buy': () => {
       if (A().sheet) A().sheet('실물 부적 구입 안내', '실물 황금부적 구입은 아직 준비 중입니다. 실제 결제 연동이 완료되면 이곳에서 안내해 드리겠습니다. 지금은 컬렉션 부적을 무료로 감상하실 수 있고, 기도는 구입 시 시작할 수 있습니다.', '확인', () => {});
       else A().toast('구입 준비 중입니다', 'info');
@@ -426,6 +453,15 @@
       if (done) done.style.display = '';
       A().toast('7분 기도가 완성되었습니다', 'sparkle');
       if (A().cheerBurst) A().cheerBurst(2600);
+      /* 자동 소각 켜짐: 기도 종료 즉시 소각 / 꺼짐: 완료 화면의 수동 소각·삭제 버튼으로 선택 */
+      const g = G(st);
+      if (g.autoBurn) {
+        const it = g.praySel ? item(g.praySel) : todayItem();
+        g.burned[it.n] = Date.now(); A().save();
+        setTimeout(() => {
+          if (window.ATTal && window.ATTal.burnPreview) window.ATTal.burnPreview(IMG(it.n), it.name, () => { A().render(); });
+        }, 900);
+      }
     };
     btn.addEventListener('click', () => {
       if (running) { stop(); btn.innerHTML = '이어서 기도하기'; return; }
