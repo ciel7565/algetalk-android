@@ -128,13 +128,16 @@
 .pg-tile.is-sel>i{box-shadow:0 0 0 3px #fff,inset 0 -3px 0 rgba(0,0,0,.18);transform:scale(1.06)}
 .pg-tile.is-pop{opacity:0}
 .pg-tile.is-pop>i{transform:scale(.2);transition:transform .16s ease}
-.pg-tile.is-hint>i{animation:pgHint .7s ease-in-out infinite}
+.pg-tile.is-hint{z-index:3}
+.pg-tile.is-hint>i{animation:pgHint .55s ease-in-out infinite;box-shadow:0 0 0 3px #FFD700,0 0 18px 6px rgba(255,215,0,.95),inset 0 0 0 2px #fff}
+.pg-hint-label{position:absolute;z-index:4;transform:translate(-50%,-190%);background:#FFD700;color:#5B3A00;font-size:13px;font-weight:800;padding:3px 10px;border-radius:999px;pointer-events:none;box-shadow:0 4px 14px rgba(255,190,0,.55);animation:pgHintLabel .55s ease-in-out infinite;white-space:nowrap}
+@keyframes pgHintLabel{0%,100%{transform:translate(-50%,-190%) scale(1)}50%{transform:translate(-50%,-215%) scale(1.12)}}
 .pg-tile.sp-row>i::after,.pg-tile.sp-col>i::after,.pg-tile.sp-bomb>i::after{content:"";position:absolute;inset:3px;border-radius:28%;pointer-events:none}
 .pg-tile.sp-row>i::after{background:linear-gradient(to bottom,transparent 38%,rgba(255,255,255,.85) 38%,rgba(255,255,255,.85) 62%,transparent 62%);mix-blend-mode:soft-light}
 .pg-tile.sp-col>i::after{background:linear-gradient(to right,transparent 38%,rgba(255,255,255,.85) 38%,rgba(255,255,255,.85) 62%,transparent 62%);mix-blend-mode:soft-light}
 .pg-tile.sp-bomb>i{background:conic-gradient(from 0deg,#F2B33D,#EE5A7B,#8E6BFF,#3DA9F2,#37B26C,#F2B33D);animation:pgSpin 2.4s linear infinite}
 .pg-tile.sp-bomb svg{animation:pgSpin 2.4s linear infinite reverse}
-@keyframes pgHint{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
+@keyframes pgHint{0%,100%{transform:scale(1) rotate(-2deg)}50%{transform:scale(1.18) rotate(2deg)}}
 @keyframes pgSpin{to{transform:rotate(360deg)}}
 .pg-float{position:absolute;z-index:3;font-size:18px;font-weight:800;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.5);pointer-events:none;animation:pgFloat .8s ease-out both;transform:translate(-50%,-50%)}
 @keyframes pgFloat{0%{opacity:0;margin-top:6px}20%{opacity:1}100%{opacity:0;margin-top:-34px}}
@@ -171,7 +174,7 @@
 .count{font-size:12px;color:var(--ink-3);text-align:right;font-variant-numeric:tabular-nums}
 
 @media (prefers-reduced-motion:reduce){
-  .tal-cell.is-today,.tal-paper--pray,.pg-tile.is-hint>i,.pg-tile.sp-bomb>i,.pg-tile.sp-bomb svg,.burn-ov{animation:none!important}
+  .tal-cell.is-today,.tal-paper--pray,.pg-tile.is-hint>i,.pg-hint-label,.pg-tile.sp-bomb>i,.pg-tile.sp-bomb svg,.burn-ov{animation:none!important}
   .pg-tile{transition:none}
 }
 
