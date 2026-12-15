@@ -198,11 +198,15 @@
   }
   function sijeonHtml(f) {
     const sel = sijeonIndex(f.time);
-    return '<div class="ft-birthpick"><span class="ft-cal-label">태어난 시 (선택) — 12시진에서 눌러서 고르세요</span>' +
-      '<div class="ft-sijeon">' +
-      '<button type="button" class="ft-sijeon-btn ft-sijeon-btn--unknown' + (sel < 0 ? ' is-on' : '') + '" data-act="ft-sijeon" data-id="-1" aria-pressed="' + (sel < 0) + '"><b>모름</b><small>시주 없이 보기</small></button>' +
-      SIJEON.map((sj, i) => '<button type="button" class="ft-sijeon-btn' + (i === sel ? ' is-on' : '') + '" data-act="ft-sijeon" data-id="' + i + '" aria-pressed="' + (i === sel) + '"><b>' + sj[1] + ' ' + sj[0] + '</b><small>' + sj[2] + '</small></button>').join('') +
-      '</div>' + (sel >= 0 ? '<p class="cap">선택: ' + SIJEON[sel][0] + '(' + SIJEON[sel][1] + ') · ' + SIJEON[sel][2] + ' — 만세력 시주에 반영돼요.</p>' : '') + '</div>';
+    /* 입력 박스(드롭다운)를 눌러 모름·12시진을 고른다 — 아래 버튼 그리드는 없음 */
+    const exact = f.time && SIJEON.some(sj => sj[3] === f.time);
+    const custom = (f.time && sel >= 0 && !exact)
+      ? '<option value="' + f.time + '" selected>' + f.time + ' · ' + SIJEON[sel][1] + ' ' + SIJEON[sel][0] + ' (' + SIJEON[sel][2] + ')</option>' : '';
+    return '<div class="ft-birthpick"><span class="ft-cal-label">태어난 시 (선택) — 눌러서 고르세요</span>' +
+      '<select id="ftTime" class="ft-time-input" aria-label="태어난 시 선택">' +
+      '<option value=""' + (sel < 0 ? ' selected' : '') + '>모름 (시주 없이 보기)</option>' + custom +
+      SIJEON.map((sj, i) => '<option value="' + sj[3] + '"' + (exact && i === sel ? ' selected' : '') + '>' + sj[1] + ' ' + sj[0] + ' · ' + sj[2] + '</option>').join('') +
+      '</select></div>';
   }
   /* 입력 생년월일(양력/음력)을 양력·음력 양쪽으로 풀어 준다 */
   function resolveBirth(f) {
@@ -679,6 +683,10 @@
     const ph = A().phone; if (!ph) return;
     const n = ph.querySelector('#ftName');
     if (n) f.name = String(n.value || '').replace(/[^가-힣]/g, '').slice(0, 5);
+    const tm = ph.querySelector('#ftTime');
+    if (tm) { const v = String(tm.value || '').trim(); const mm = /^(\d{1,2}):(\d{2})$/.exec(v);
+      if (!v) f.time = '';
+      else if (mm && +mm[1] <= 23 && +mm[2] <= 59) f.time = String(+mm[1]).padStart(2, '0') + ':' + mm[2]; }
     const by = ph.querySelector('#ftBirthY'), bm = ph.querySelector('#ftBirthM'), bd = ph.querySelector('#ftBirthD');
     if (by && bm && bd) {
       const y = +by.value, m = +bm.value;
@@ -715,14 +723,6 @@
       captureInputs(f);
       f.leap = !f.leap;
       A().save(); A().render();
-    },
-    'ft-sijeon': (el) => {
-      const st = A().state(), f = F(st);
-      captureInputs(f);
-      const i = parseInt(el && el.dataset ? el.dataset.id : '', 10);
-      f.time = (i >= 0 && i <= 11) ? SIJEON[i][3] : '';
-      A().save(); A().render();
-      A().toast(i >= 0 && i <= 11 ? SIJEON[i][0] + '(' + SIJEON[i][2] + ')로 골랐어요' : '태어난 시를 모름으로 뒀어요', 'sparkle');
     },
     'ft-man-detail': () => { const st = A().state(), f = F(st); captureInputs(f); f.manDetail = !f.manDetail; A().save(); A().render(); },
     'ft-fort-detail': () => { const st = A().state(), f = F(st); captureInputs(f); f.fortDetail = !f.fortDetail; f.revealed = todayFortune(f).key; A().save(); A().render(); },
@@ -790,6 +790,15 @@
         }
       });
     });
+    const ftTimeEl = phone.querySelector('#ftTime');
+    if (ftTimeEl) {
+      ftTimeEl.addEventListener('change', () => {
+        const st = A().state(), f = F(st);
+        captureInputs(f); A().save(); A().render();
+        const i = sijeonIndex(f.time);
+        A().toast(i >= 0 ? SIJEON[i][0] + '(' + SIJEON[i][2] + ')로 골랐어요' : '태어난 시를 모름으로 뒀어요', 'sparkle');
+      });
+    }
     ['#ftName'].forEach(sel => {
       const el = phone.querySelector(sel); if (!el) return;
       el.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); X.acts['ft-apply'](); } });
