@@ -109,3 +109,29 @@
   .ft-card,.ft-score,.ft-name-char,.ft-pillar,.ft-el{animation-name:ftInSoft}
   @keyframes ftInSoft{from{opacity:0}to{opacity:1}}
 }
+
+/* 띠별 운세 */
+.ft-zodiac-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.ft-zodiac-btn{position:relative;border:1.5px solid #EFD488;border-radius:16px;padding:10px 2px 8px;cursor:pointer;
+  background:linear-gradient(160deg,rgba(255,255,255,.85),rgba(255,243,214,.9));color:#4A3200;font-family:inherit;
+  display:flex;flex-direction:column;align-items:center;gap:1px;transition:transform .18s ease,box-shadow .18s ease;
+  animation:ftIn .55s cubic-bezier(.2,.9,.25,1.15) backwards;-webkit-tap-highlight-color:transparent}
+.ft-zodiac-btn:active{transform:scale(.95)}
+.ft-zodiac-btn .ft-zodiac-emoji{font-size:26px;line-height:1.15;filter:drop-shadow(0 3px 6px rgba(185,127,22,.4))}
+.ft-zodiac-btn b{font-size:13px;font-weight:900}
+.ft-zodiac-btn small{font-size:10.5px;font-weight:800;color:#9A6B12}
+.ft-zodiac-btn em{position:absolute;top:-7px;right:-4px;font-style:normal;font-size:9.5px;font-weight:900;color:#FFF6DE;
+  background:linear-gradient(90deg,#B97F16,#E9B949);border-radius:99px;padding:2px 7px;box-shadow:0 4px 10px rgba(185,127,22,.45)}
+.ft-zodiac-btn.is-mine{border-color:#B97F16;box-shadow:0 0 0 2px rgba(233,185,73,.55),0 10px 22px rgba(185,127,22,.25)}
+.ft-zodiac-btn.is-sel{color:#FFF6DE;background:radial-gradient(120% 140% at 50% 0%,#5A3696,#241447 70%);
+  border-color:rgba(255,233,168,.95);box-shadow:0 14px 30px rgba(42,24,80,.45),0 0 26px rgba(233,185,73,.55);transform:translateY(-3px) scale(1.03)}
+.ft-zodiac-btn.is-sel small{color:#FFE9A8}
+.ft-zodiac-btn.is-sel .ft-zodiac-emoji{animation:ftFloat 3.6s ease-in-out infinite}
+.ft-zodiac-detail{animation:ftIn .6s cubic-bezier(.2,.9,.25,1.12) backwards}
+.ft-grade-ring--zodiac .ft-zodiac-big{font-size:44px;line-height:1.1;filter:drop-shadow(0 4px 12px rgba(233,185,73,.8))}
+.ft-zodiac-text{font-size:14.5px;font-weight:800;line-height:1.65;color:#4A3200;margin:2px 0 4px;
+  background:rgba(233,185,73,.14);border:1px solid #EFD488;border-radius:12px;padding:10px 12px}
+@media (prefers-reduced-motion:reduce){
+  .ft-zodiac-btn,.ft-zodiac-detail{animation-name:ftInSoft}
+  .ft-zodiac-btn.is-sel .ft-zodiac-emoji{animation-duration:12s}
+}

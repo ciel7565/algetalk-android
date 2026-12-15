@@ -1,4 +1,4 @@
-/* 알지톡 운세 통합 페이지 — 오늘의 운세 · 이름 풀이 · 만세력을 한 화면에서 입력하고 함께 본다.
+/* 알지톡 운세 통합 페이지 — 오늘의 운세 · 띠별 운세 · 이름 풀이 · 만세력을 한 화면에서 입력하고 함께 본다.
    모션: 황금 파티클 캔버스 · 3D 틸트 카드 · 카드 플립 · 회전 링 · 스태거 등장 · 점수 바 애니메이션.
    전 기능 무료, 가격/결제 표시 없음. 운세·이름 풀이는 재미와 참고용이며 결과를 보장하지 않는다.
    만세력은 양력·절기 근사 계산이라 음력 생일, 절기 경계일, 출생 지역 시차에서는 실제와 다를 수 있다. */
@@ -16,6 +16,7 @@
     if (typeof f.birth !== 'string') f.birth = '';
     if (typeof f.time !== 'string') f.time = '';
     if (typeof f.revealed !== 'string') f.revealed = '';
+    if (typeof f.zodiac !== 'number' || f.zodiac < 0 || f.zodiac > 11) f.zodiac = -1;
     return f;
   }
 
@@ -153,6 +154,39 @@
       yearName: STEMS[yStem] + BRANCHES[yBranch], thisYear: STEMS[thisYearStem] + BRANCHES[thisYearBranch] + '년' };
   }
 
+
+  /* ---------- 띠별 운세 (12띠 오늘의 운세) ---------- */
+  const ANIMAL_EMOJI = ['🐭','🐮','🐯','🐰','🐲','🐍','🐴','🐑','🐵','🐔','🐶','🐷'];
+  const ANIMAL_TRAIT = ['재치와 순발력','끈기와 성실함','용기와 추진력','온화함과 섬세함','기상과 리더십','지혜와 집중력',
+    '열정과 자유로움','따뜻함과 예술성','재주와 유연함','꼼꼼함과 성실함','의리와 충직함','복과 넉넉함'];
+  const ZODIAC_TEXT = [
+    '오늘은 {trait}이 빛나는 날이에요. 먼저 움직이면 좋은 흐름을 잡아요.',
+    '{trait}을 살리면 막힌 일이 풀리는 날이에요. 차분히 한 걸음씩 가 보세요.',
+    '주변의 응원이 힘이 되는 날이에요. {trait}으로 답하면 복이 돌아와요.',
+    '작은 기회가 크게 자라는 날이에요. {trait}을 믿고 시작해 보세요.',
+    '마음을 비울수록 길이 보이는 날이에요. {trait}이 길잡이가 돼요.'];
+  function zodiacFortune(idx) {
+    const r = rng(hash(AT.dayKey() + '|zodiac|' + idx));
+    const score = () => 58 + Math.floor(r() * 41);
+    const cats = [
+      ['총운', score(), pick(r, FORTUNE_TEXT.total)],
+      ['재물운', score(), pick(r, FORTUNE_TEXT.wealth)],
+      ['애정운', score(), pick(r, FORTUNE_TEXT.love)],
+      ['건강운', score(), pick(r, FORTUNE_TEXT.health)],
+      ['일·학업운', score(), pick(r, FORTUNE_TEXT.work)]
+    ];
+    const avg = Math.round(cats.reduce((a, c) => a + c[1], 0) / cats.length);
+    const grade = avg >= 90 ? '대길' : avg >= 82 ? '길' : avg >= 74 ? '평길' : '평온';
+    const mates = [0,1,2].map(k => (idx % 4) + k * 4).filter(i => i !== idx);
+    return { idx, cats, avg, grade, color: pick(r, LUCKY_COLORS), num: 1 + Math.floor(r() * 45),
+      dir: pick(r, LUCKY_DIRS), food: pick(r, LUCKY_FOODS), caution: pick(r, CAUTIONS),
+      text: pick(r, ZODIAC_TEXT).replace('{trait}', ANIMAL_TRAIT[idx]),
+      mates, clash: (idx + 6) % 12 };
+  }
+  function zodiacRanking() {
+    return ANIMALS.map((_, i) => zodiacFortune(i)).sort((a, b) => b.avg - a.avg || a.idx - b.idx);
+  }
+
   /* ---------- 화면 (한 페이지 통합) ---------- */
   const sparks = n => Array.from({ length: n }, (_, i) =>
     '<i class="ft-spark" style="left:' + ((i * 37 + 9) % 94) + '%;top:' + ((i * 53 + 12) % 82) + '%;animation-delay:' + (i * 0.37).toFixed(2) + 's"></i>').join('');
@@ -166,6 +200,10 @@
     const revealed = f.revealed === fort.key;
     const name = nameReading(f.name);
     const man = manseryeok(f.birth, f.time);
+    const myZodiac = man ? man.yBranch : -1;
+    const selZodiac = f.zodiac >= 0 ? f.zodiac : (myZodiac >= 0 ? myZodiac : 0);
+    const zFort = zodiacFortune(selZodiac);
+    const zRank = zodiacRanking().findIndex(z => z.idx === selZodiac) + 1;
     const today = new Date();
     const dateLabel = today.getFullYear() + '년 ' + (today.getMonth() + 1) + '월 ' + today.getDate() + '일';
 
@@ -213,21 +251,45 @@
         (man.pillars.length < 4 ? '<p class="ft-note">태어난 시간을 넣으면 시주까지 함께 볼 수 있어요.</p>' : '')
       : '<p class="ft-empty">위에 생년월일을 넣으면 년주·월주·일주·시주와 오행을 보여 드려요.</p>';
 
-    return '<div class="screen ft-wrap">' + appbar({ back: true, eyebrow: '알지톡 운세', title: '오늘의 운세 · 이름 · 만세력' }) +
+
+    const zodiacHtml =
+      '<div class="ft-zodiac-grid">' + ANIMALS.map((a, i) =>
+        '<button type="button" class="ft-zodiac-btn' + (i === selZodiac ? ' is-sel' : '') + (i === myZodiac ? ' is-mine' : '') +
+        '" data-act="ft-zodiac" data-id="' + i + '" style="animation-delay:' + (i * 45) + 'ms" aria-pressed="' + (i === selZodiac) + '">' +
+        '<span class="ft-zodiac-emoji">' + ANIMAL_EMOJI[i] + '</span><b>' + a + '띠</b>' +
+        '<small>' + BRANCH_H[i] + ' · ' + zodiacFortune(i).avg + '점</small>' +
+        (i === myZodiac ? '<em>내 띠</em>' : '') + '</button>').join('') + '</div>' +
+      '<div class="ft-zodiac-detail" key="' + selZodiac + '">' +
+      '<div class="ft-grade"><div class="ft-grade-ring ft-grade-ring--zodiac"><span class="ft-zodiac-big">' + ANIMAL_EMOJI[selZodiac] + '</span><small>' + ANIMALS[selZodiac] + '띠 · ' + zFort.grade + ' ' + zFort.avg + '점</small></div>' +
+      '<div class="ft-lucky"><div><span>오늘 12띠 순위</span><b>' + zRank + '위 / 12띠</b></div>' +
+      '<div><span>행운의 색</span><b><i class="ft-dot" style="background:' + zFort.color[1] + '"></i>' + zFort.color[0] + '</b></div>' +
+      '<div><span>행운의 숫자</span><b>' + zFort.num + '</b></div><div><span>행운의 방향</span><b>' + zFort.dir + '</b></div>' +
+      '<div><span>행운의 음식</span><b>' + zFort.food + '</b></div>' +
+      '<div><span>잘 맞는 띠</span><b>' + zFort.mates.map(i => ANIMALS[i] + '띠').join(' · ') + '</b></div>' +
+      '<div><span>조심할 띠</span><b>' + ANIMALS[zFort.clash] + '띠</b></div></div></div>' +
+      '<p class="ft-zodiac-text">' + esc(zFort.text) + '</p>' +
+      zFort.cats.map((c, i) => scoreBar(c[0], c[1], c[2], i)).join('') +
+      '<p class="ft-caution">' + ic('info', 'ic--s') + ' 오늘의 조심: ' + esc(zFort.caution) + '</p>' +
+      (myZodiac < 0 ? '<p class="ft-note">생년월일을 넣으면 내 띠가 자동으로 강조돼요.</p>' : '') + '</div>';
+
+    return '<div class="screen ft-wrap">' + appbar({ back: true, eyebrow: '알지톡 운세', title: '오늘의 운세 · 띠별 운세 · 이름 · 만세력' }) +
       '<main class="content" style="gap:12px">' +
       '<section class="ft-hero"><div class="ft-rays"></div><canvas class="ft-fx" data-ft-fx></canvas>' + sparks(12) +
       '<div class="ft-hero-in"><span class="pill pill--gold">' + ic('sparkle', 'ic--xs') + ' ' + dateLabel + '</span>' +
       '<h2>한 화면에서 보는<br>오늘의 운세</h2>' +
-      '<p class="cap">이름과 생년월일시를 넣으면 오늘의 운세, 이름 풀이, 만세력이 한꺼번에 열려요.</p>' +
+      '<p class="cap">이름과 생년월일시를 넣으면 오늘의 운세, 띠별 운세, 이름 풀이, 만세력이 한꺼번에 열려요.</p>' +
       '<div class="ft-inputs">' +
       '<label>이름 (한글)<input id="ftName" type="text" value="' + esc(f.name) + '" maxlength="5" placeholder="예) 전찬웅" autocomplete="off" spellcheck="false"></label>' +
       '<label>생년월일 (양력)<input id="ftBirth" type="date" value="' + esc(f.birth) + '"></label>' +
       '<label>태어난 시간 (선택)<input id="ftTime" type="time" value="' + esc(f.time) + '"></label>' +
-      '</div><button class="btn btn--gold wide" data-act="ft-apply">' + ic('sparkle', 'ic--s') + ' 운세 · 이름 · 만세력 한꺼번에 보기</button>' +
+      '</div><button class="btn btn--gold wide" data-act="ft-apply">' + ic('sparkle', 'ic--s') + ' 운세 · 띠별 운세 · 이름 · 만세력 한꺼번에 보기</button>' +
       '<p class="cap" style="margin-top:8px">입력한 정보는 이 기기에만 저장돼요.</p></div></section>' +
 
       '<section class="card ft-card"><div class="ft-card-head"><span class="pill pill--gold">' + ic('sun', 'ic--xs') + ' 오늘의 운세</span>' +
       '<span class="cap">' + (f.name ? esc(f.name) + '님' : '주인님') + '의 ' + dateLabel + '</span></div>' + fortuneHtml + '</section>' +
+
+      '<section class="card ft-card"><div class="ft-card-head"><span class="pill pill--gold">' + ic('sparkle', 'ic--xs') + ' 띠별 운세</span>' +
+      '<span class="cap">' + ANIMALS[selZodiac] + '띠 · 오늘 ' + zRank + '위</span></div>' + zodiacHtml + '</section>' +
 
       '<section class="card ft-card"><div class="ft-card-head"><span class="pill pill--gold">' + ic('brush', 'ic--xs') + ' 이름 풀이</span>' +
       (name ? '<span class="cap">' + esc(name.clean) + '</span>' : '') + '</div>' + nameHtml + '</section>' +
@@ -245,7 +307,7 @@
     const f = F(st), fort = todayFortune(f);
     return '<div class="card card--gold card--tap" style="width:100%;flex-direction:row;align-items:center;gap:12px;text-align:left" data-go="fortune" role="button" tabindex="0">' +
       '<span class="row-ic" style="background:#241447;color:#FFE9A8;font-weight:900">運</span>' +
-      '<div class="row-main"><div class="row-title">오늘의 운세 · 이름 · 만세력</div>' +
+      '<div class="row-main"><div class="row-title">오늘의 운세 · 띠별 운세 · 이름 · 만세력</div>' +
       '<div class="row-sub" style="color:var(--gold-ink)">' + (f.revealed === fort.key ? '오늘 운세 ' + fort.grade + ' · ' + fort.avg + '점' : '한 화면에서 한꺼번에 열어 보기') + '</div></div>' + ic('chevR', 'ic--s') + '</div>';
   });
 
@@ -255,6 +317,13 @@
       f.revealed = todayFortune(f).key; A().save(); A().render();
       A().toast('오늘의 운세가 열렸어요', 'sparkle');
     },
+    'ft-zodiac': (el) => {
+      const st = A().state(), f = F(st);
+      const i = parseInt(el && el.dataset ? el.dataset.id : '', 10);
+      if (!(i >= 0 && i <= 11)) return;
+      f.zodiac = i; A().save(); A().render();
+      A().toast(ANIMALS[i] + '띠 운세를 열었어요', 'sparkle');
+    },
     'ft-apply': () => {
       const st = A().state(), f = F(st), ph = A().phone;
       const n = ph.querySelector('#ftName'), b = ph.querySelector('#ftBirth'), t = ph.querySelector('#ftTime');
@@ -263,7 +332,7 @@
       if (t) f.time = t.value || '';
       f.revealed = todayFortune(f).key;
       A().save(); A().render();
-      A().toast('운세·이름·만세력을 한꺼번에 열었어요', 'sparkle');
+      A().toast('운세·띠별 운세·이름·만세력을 한꺼번에 열었어요', 'sparkle');
     }
   });
 
@@ -307,5 +376,5 @@
     });
   };
 
-  window.ATFortune = { today: todayFortune, name: nameReading, manseryeok, state: F };
+  window.ATFortune = { today: todayFortune, zodiac: zodiacFortune, zodiacRanking, name: nameReading, manseryeok, state: F };
 })();
