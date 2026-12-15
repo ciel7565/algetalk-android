@@ -71,7 +71,7 @@
   S.sns = function (st) {
     const n = N(st), list = visible(st, n), cs = st.clubStats;
     const chip = (k, l) => '<button class="chip' + (n.filter === k ? ' is-on' : '') + '" data-set="sns.filter" data-val="' + k + '">' + l + '</button>';
-    return '<div class="screen">' + appbar({ title: '광장', eyebrow: '함께 나누는 이야기', right: '<button class="iconbtn" data-act="sn-nick" aria-label="내 이름 바꾸기">' + ic('user') + '</button>' }) +
+    return '<div class="screen">' + appbar({ title: '광장', eyebrow: '함께 나누는 이야기', right: '<button class="iconbtn" data-go="mypage" aria-label="마이페이지">' + ic('user') + '</button>' }) +
       '<main class="content" style="gap:12px;padding-bottom:96px">' +
       '<div class="card card--cosmos"><div class="label" style="color:var(--cosmos-muted)">이번 주 올라온 이야기</div><div class="section-head"><span class="num num--lg" style="color:#fff">' + (cs ? fmt(cs.week) : fmt(st.club.length)) + '개</span><span class="pill pill--cosmos">' + ic('sparkle', 'ic--xs') + ' 누적 ' + (cs ? fmt(cs.total) : fmt(st.club.length)) + '개</span></div></div>' +
       '<div class="chips chips--scroll">' + chip('all', '전체') + Object.keys(KIND).map(k => chip(k, KIND[k][0])).join('') + '</div>' +
