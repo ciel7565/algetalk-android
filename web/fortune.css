@@ -154,3 +154,32 @@
 .ft-convert b{display:block;margin-top:3px;font-size:15px;font-weight:900;color:#FFF6DE;text-shadow:0 2px 10px rgba(233,185,73,.6)}
 .ft-convert .ft-convert-arrow{flex:none;font-size:20px;font-weight:900;color:#FFE9A8;animation:ftFloat 3.6s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.ft-convert .ft-convert-arrow{animation-duration:12s}}
+
+/* 생년월일 쉬운 선택 (년·월·일 드롭다운 + 빠른 연도) · 태어난 시 12시진 */
+.ft-birthpick{display:grid;gap:8px}
+.ft-ymd{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:8px}
+.ft-ymd select{height:52px;width:100%;border-radius:14px;border:1.5px solid rgba(255,233,168,.55);
+  padding:0 10px;font-family:inherit;font-size:16px;font-weight:900;color:#FFF6DE;cursor:pointer;
+  background:linear-gradient(160deg,rgba(255,233,168,.16),rgba(124,92,214,.28));outline:none;
+  -webkit-tap-highlight-color:transparent}
+.ft-ymd select:focus{border-color:var(--ft-gold);box-shadow:0 0 0 3px rgba(233,185,73,.4)}
+.ft-ymd select option{color:#241447;background:#FFF9E8;font-weight:700}
+.ft-decades{display:flex;gap:6px;flex-wrap:wrap}
+.ft-decade{height:36px;padding:0 12px;border-radius:999px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:900;
+  color:#E6D9FF;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,233,168,.35);
+  transition:transform .15s ease,box-shadow .15s ease;-webkit-tap-highlight-color:transparent}
+.ft-decade:active{transform:scale(.94)}
+.ft-decade.is-on{color:#3A2410;background:linear-gradient(135deg,#FFE9A8,#E9B949);border-color:#FFE9A8;
+  box-shadow:0 6px 18px rgba(233,185,73,.5)}
+.ft-sijeon{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.ft-sijeon-btn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:14px;cursor:pointer;
+  font-family:inherit;color:#E6D9FF;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,233,168,.35);
+  transition:transform .15s ease,box-shadow .15s ease;-webkit-tap-highlight-color:transparent}
+.ft-sijeon-btn:active{transform:scale(.95)}
+.ft-sijeon-btn b{font-size:15px;font-weight:900;color:#FFF6DE}
+.ft-sijeon-btn small{font-size:10.5px;font-weight:800;color:#CDBBF2}
+.ft-sijeon-btn.is-on{background:linear-gradient(135deg,#FFE9A8,#E9B949);border-color:#FFE9A8;
+  box-shadow:0 8px 22px rgba(233,185,73,.55),0 0 16px rgba(255,214,110,.5)}
+.ft-sijeon-btn.is-on b{color:#3A2410}
+.ft-sijeon-btn.is-on small{color:#7A5510}
+@media (max-width:360px){.ft-sijeon{grid-template-columns:repeat(2,1fr)}}

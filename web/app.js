@@ -107,7 +107,13 @@
       });
     }
     if (st.route === 'numbers') {
-      const b = phone.querySelector('#birthIn'); if (b) b.addEventListener('change', () => { st.num.birth = b.value; render(); });
+      ['#birthY', '#birthM', '#birthD'].forEach(sel => { const el = phone.querySelector(sel); if (!el) return;
+        el.addEventListener('change', () => {
+          const y = +(phone.querySelector('#birthY') || {}).value, m = +(phone.querySelector('#birthM') || {}).value, d = +(phone.querySelector('#birthD') || {}).value;
+          if (y && m && d) { const dd = Math.min(d, new Date(y, m, 0).getDate()); st.num.birth = y + '-' + String(m).padStart(2, '0') + '-' + String(dd).padStart(2, '0'); save(); render(); }
+          else if (y && m) { const keep = st.num.birth; st.num.birth = y + '-' + String(m).padStart(2, '0') + '-01'; render();
+            const dEl = phone.querySelector('#birthD'); if (dEl) dEl.value = ''; st.num.birth = keep; save(); }
+        }); });
       const ph = phone.querySelector('#phoneIn'); if (ph) ph.addEventListener('keydown', e => { if (e.key === 'Enter') acts['num-check'](); });
     }
     if (st.route === 'roadmap') phone.querySelectorAll('.rm-ta').forEach(ta => ta.addEventListener('input', () => { st.roadmap[ta.id.replace('rm-', '')] = clean(ta.value); save(); }));
@@ -549,7 +555,13 @@
     pay: () => toast('결제 기능은 준비 중입니다', 'info'),
     'billing-auth': () => toast('카드 등록 기능은 준비 중입니다', 'info'),
     /* 행운의 전화번호 */
-    'num-calc': () => { const b = phone.querySelector('#birthIn'); if (b && b.value) st.num.birth = b.value; render(); const bs = AT.birthSuri(st.num.birth); if (bs) toast('생년월일 수리 ' + bs.key + ' · ' + bs.name.split('(')[0], 'sparkle'); else toast('생년월일 8자리를 넣어주세요', 'info'); },
+    'num-decade': (el) => { const dec = +el.dataset.val; const p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(st.num.birth || '');
+      const m = p ? +p[2] : 1, d = p ? Math.min(+p[3], new Date(dec, m, 0).getDate()) : 1;
+      st.num.birth = dec + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0'); save(); render();
+      toast(dec + '년대로 맞췄어요. 해·월·일을 눌러서 정확히 골라 주세요', 'sparkle'); },
+    'num-calc': () => { const y = +(phone.querySelector('#birthY') || {}).value, m = +(phone.querySelector('#birthM') || {}).value, d = +(phone.querySelector('#birthD') || {}).value;
+      if (y && m && d) st.num.birth = y + '-' + String(m).padStart(2, '0') + '-' + String(Math.min(d, new Date(y, m, 0).getDate())).padStart(2, '0');
+      render(); const bs = AT.birthSuri(st.num.birth); if (bs) toast('생년월일 수리 ' + bs.key + ' · ' + bs.name.split('(')[0], 'sparkle'); else toast('생년월일 8자리를 넣어주세요', 'info'); },
     'num-purpose': (el) => { st.num.purpose = el.dataset.val; st.num.target = AT.PURPOSES[el.dataset.val][2][0]; render(); },
     'num-reroll': () => { st.num.seed = (st.num.seed || 1) + 1; render(); toast('다른 번호 5개를 뽑았어요', 'refresh'); },
     'num-check': () => { const ph = phone.querySelector('#phoneIn'); const v = ph ? ph.value : ''; const r = AT.phoneSuri(v); if (!r) { toast('010-0000-0000 형식으로 넣어주세요', 'info'); return; } st.num.myPhone = clean(v); render(); toast(AT.fmtPhone(v) + ' → ' + r.key + ' ' + r.name.split('(')[0] + ' · ' + r.read[1], 'phone'); },

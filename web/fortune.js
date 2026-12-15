@@ -158,6 +158,47 @@
   }
   const fmtSolar = str => { const v = parseYmd(str); return v ? v.y + '년 ' + v.m + '월 ' + v.d + '일' : ''; };
   const fmtLunar = l => l ? l.y + '년 ' + (l.leap ? '윤' : '') + l.m + '월 ' + l.d + '일' : '';
+
+  /* ---------- 생년월일 쉬운 선택 (년·월·일 드롭다운 + 빠른 연도) ---------- */
+  const THIS_YEAR = new Date().getFullYear();
+  const daysInMonth = (y, m, cal) => cal === 'lunar' ? 30 : (y && m ? new Date(y, m, 0).getDate() : 31);
+  function birthPickerHtml(f) {
+    const v = parseYmd(f.birth) || { y: 0, m: 0, d: 0 };
+    const maxDay = daysInMonth(v.y, v.m, f.cal);
+    let years = '<option value="">년</option>';
+    for (let y = THIS_YEAR; y >= 1900; y--) years += '<option value="' + y + '"' + (y === v.y ? ' selected' : '') + '>' + y + '년</option>';
+    let months = '<option value="">월</option>';
+    for (let m = 1; m <= 12; m++) months += '<option value="' + m + '"' + (m === v.m ? ' selected' : '') + '>' + m + '월</option>';
+    let days = '<option value="">일</option>';
+    for (let d = 1; d <= maxDay; d++) days += '<option value="' + d + '"' + (d === v.d ? ' selected' : '') + '>' + d + '일</option>';
+    const decades = [1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020].map(dec =>
+      '<button type="button" class="ft-decade' + (v.y >= dec && v.y < dec + 10 ? ' is-on' : '') + '" data-act="ft-decade" data-id="' + dec + '">' + dec + '년대</button>').join('');
+    return '<div class="ft-birthpick"><span class="ft-cal-label">생년월일 (' + (f.cal === 'lunar' ? '음력' + (f.leap ? ' 윤달' : '') : '양력') + ') — 눌러서 고르세요</span>' +
+      '<div class="ft-ymd"><select id="ftBirthY" aria-label="태어난 해">' + years + '</select>' +
+      '<select id="ftBirthM" aria-label="태어난 달">' + months + '</select>' +
+      '<select id="ftBirthD" aria-label="태어난 날">' + days + '</select></div>' +
+      '<div class="ft-decades" aria-label="빠른 연도 선택">' + decades + '</div></div>';
+  }
+  /* ---------- 태어난 시 쉬운 선택 (12시진) ---------- */
+  const SIJEON = [
+    ['자시', '子', '밤 11시~새벽 1시', '00:00'], ['축시', '丑', '새벽 1~3시', '02:00'],
+    ['인시', '寅', '새벽 3~5시', '04:00'], ['묘시', '卯', '아침 5~7시', '06:00'],
+    ['진시', '辰', '아침 7~9시', '08:00'], ['사시', '巳', '오전 9~11시', '10:00'],
+    ['오시', '午', '낮 11시~오후 1시', '12:00'], ['미시', '未', '오후 1~3시', '14:00'],
+    ['신시', '申', '오후 3~5시', '16:00'], ['유시', '酉', '저녁 5~7시', '18:00'],
+    ['술시', '戌', '저녁 7~9시', '20:00'], ['해시', '亥', '밤 9~11시', '22:00']];
+  function sijeonIndex(time) {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(time || '');
+    return m && +m[1] <= 23 ? Math.floor(((+m[1] + 1) % 24) / 2) : -1;
+  }
+  function sijeonHtml(f) {
+    const sel = sijeonIndex(f.time);
+    return '<div class="ft-birthpick"><span class="ft-cal-label">태어난 시 (선택) — 12시진에서 눌러서 고르세요</span>' +
+      '<div class="ft-sijeon">' +
+      '<button type="button" class="ft-sijeon-btn ft-sijeon-btn--unknown' + (sel < 0 ? ' is-on' : '') + '" data-act="ft-sijeon" data-id="-1" aria-pressed="' + (sel < 0) + '"><b>모름</b><small>시주 없이 보기</small></button>' +
+      SIJEON.map((sj, i) => '<button type="button" class="ft-sijeon-btn' + (i === sel ? ' is-on' : '') + '" data-act="ft-sijeon" data-id="' + i + '" aria-pressed="' + (i === sel) + '"><b>' + sj[1] + ' ' + sj[0] + '</b><small>' + sj[2] + '</small></button>').join('') +
+      '</div>' + (sel >= 0 ? '<p class="cap">선택: ' + SIJEON[sel][0] + '(' + SIJEON[sel][1] + ') · ' + SIJEON[sel][2] + ' — 만세력 시주에 반영돼요.</p>' : '') + '</div>';
+  }
   /* 입력 생년월일(양력/음력)을 양력·음력 양쪽으로 풀어 준다 */
   function resolveBirth(f) {
     const v = parseYmd(f.birth);
@@ -359,11 +400,11 @@
       '<button type="button" class="ft-cal-btn' + (f.cal === 'lunar' ? ' is-on' : '') + '" data-act="ft-cal" data-id="lunar" aria-pressed="' + (f.cal === 'lunar') + '">🌙 음력</button>' +
       (f.cal === 'lunar' ? '<button type="button" class="ft-cal-btn ft-cal-btn--leap' + (f.leap ? ' is-on' : '') + '" data-act="ft-leap" aria-pressed="' + !!f.leap + '">윤달</button>' : '') +
       '</div>' +
-      '<label>생년월일 (' + (f.cal === 'lunar' ? '음력' + (f.leap ? ' 윤달' : '') : '양력') + ')<input id="ftBirth" type="date" value="' + esc(f.birth) + '"></label>' +
+      birthPickerHtml(f) +
       (birthInfo ? '<div class="ft-convert" aria-live="polite"><div><span>☀️ 양력</span><b>' + fmtSolar(birthInfo.solar) + '</b></div>' +
         '<div class="ft-convert-arrow">⇄</div><div><span>🌙 음력</span><b>' + (birthInfo.lunar ? fmtLunar(birthInfo.lunar) : '변환 불가') + '</b></div></div>'
         : (f.birth ? '<p class="cap">이 날짜는 변환할 수 없어요. ' + (f.cal === 'lunar' ? '음력 날짜와 윤달 여부를 확인해 주세요.' : '양력 날짜를 확인해 주세요.') + '</p>' : '')) +
-      '<label>태어난 시간 (선택)<input id="ftTime" type="time" value="' + esc(f.time) + '"></label>' +
+      sijeonHtml(f) +
       '</div><button class="btn btn--gold wide" data-act="ft-apply">' + ic('sparkle', 'ic--s') + ' 운세 · 띠별 운세 · 이름 · 만세력 한꺼번에 보기</button>' +
       '<p class="cap" style="margin-top:8px">입력한 정보는 이 기기에만 저장돼요.</p></div></section>' +
 
@@ -395,10 +436,16 @@
 
   function captureInputs(f) {
     const ph = A().phone; if (!ph) return;
-    const n = ph.querySelector('#ftName'), b = ph.querySelector('#ftBirth'), t = ph.querySelector('#ftTime');
+    const n = ph.querySelector('#ftName');
     if (n) f.name = String(n.value || '').replace(/[^가-힣]/g, '').slice(0, 5);
-    if (b) f.birth = b.value || '';
-    if (t) f.time = t.value || '';
+    const by = ph.querySelector('#ftBirthY'), bm = ph.querySelector('#ftBirthM'), bd = ph.querySelector('#ftBirthD');
+    if (by && bm && bd) {
+      const y = +by.value, m = +bm.value;
+      let d = +bd.value;
+      if (y && m && d) { d = Math.min(d, daysInMonth(y, m, f.cal)); f.birth = ymd(y, m, d); }
+      else if (!y && !m && !d) f.birth = '';
+      /* 일부만 고른 상태에서는 기존 값을 지우지 않고 선택이 완성될 때 반영한다 */
+    }
   }
 
   Object.assign(X.acts, {
@@ -427,6 +474,25 @@
       captureInputs(f);
       f.leap = !f.leap;
       A().save(); A().render();
+    },
+    'ft-decade': (el) => {
+      const st = A().state(), f = F(st);
+      captureInputs(f);
+      const dec = parseInt(el && el.dataset ? el.dataset.id : '', 10);
+      if (!(dec >= 1900 && dec <= THIS_YEAR)) return;
+      const v = parseYmd(f.birth) || { y: dec, m: 1, d: 1 };
+      const y = Math.min(dec, THIS_YEAR);
+      f.birth = ymd(y, v.m, Math.min(v.d, daysInMonth(y, v.m, f.cal)));
+      A().save(); A().render();
+      A().toast(dec + '년대로 맞췄어요. 해·월·일을 눌러서 정확히 골라 주세요', 'sparkle');
+    },
+    'ft-sijeon': (el) => {
+      const st = A().state(), f = F(st);
+      captureInputs(f);
+      const i = parseInt(el && el.dataset ? el.dataset.id : '', 10);
+      f.time = (i >= 0 && i <= 11) ? SIJEON[i][3] : '';
+      A().save(); A().render();
+      A().toast(i >= 0 && i <= 11 ? SIJEON[i][0] + '(' + SIJEON[i][2] + ')로 골랐어요' : '태어난 시를 모름으로 뒀어요', 'sparkle');
     },
     'ft-apply': () => {
       const st = A().state(), f = F(st);
@@ -472,11 +538,26 @@
     }
     const flip = phone.querySelector('#ftFlip');
     if (flip) flip.addEventListener('click', () => { flip.classList.add('is-flipped'); setTimeout(() => X.acts['ft-reveal'](), 420); });
-    ['#ftName', '#ftBirth', '#ftTime'].forEach(sel => {
+    ['#ftBirthY', '#ftBirthM', '#ftBirthD'].forEach(sel => {
+      const el = phone.querySelector(sel); if (!el) return;
+      el.addEventListener('change', () => {
+        const st = A().state(), f = F(st);
+        const y = +(phone.querySelector('#ftBirthY') || {}).value, m = +(phone.querySelector('#ftBirthM') || {}).value, d = +(phone.querySelector('#ftBirthD') || {}).value;
+        captureInputs(f);
+        if (y && m && d) { A().save(); A().render(); }
+        else if (y && m) { /* 일 선택지를 그 달 일수에 맞게 다시 그림 (고른 해·월 유지) */
+          const keep = f.birth; f.birth = ymd(y, m, Math.min(d || 1, daysInMonth(y, m, f.cal)));
+          A().save(); A().render();
+          const dEl = phone.querySelector('#ftBirthD'); if (dEl && !d) { dEl.value = ''; }
+          if (!d) { const st2 = A().state(), f2 = F(st2); f2.birth = keep; A().save(); }
+        }
+      });
+    });
+    ['#ftName'].forEach(sel => {
       const el = phone.querySelector(sel); if (!el) return;
       el.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); X.acts['ft-apply'](); } });
     });
   };
 
-  window.ATFortune = { today: todayFortune, zodiac: zodiacFortune, zodiacRanking, name: nameReading, manseryeok, solarToLunar, lunarToSolar, resolveBirth, state: F };
+  window.ATFortune = { today: todayFortune, zodiac: zodiacFortune, zodiacRanking, name: nameReading, manseryeok, solarToLunar, lunarToSolar, resolveBirth, state: F, sijeon: SIJEON, sijeonIndex, daysInMonth };
 })();

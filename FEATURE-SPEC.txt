@@ -1,5 +1,5 @@
 알지톡 전체 기능 명세 (다른 AI에 복사해 넣는 용도)
-버전: 0.14.18 (code 36) / 2026-12-15 기준
+버전: 0.14.18 (code 37) / 2026-12-15 기준
 패키지: com.museedle.algetalk / minSdk 25 / targetSdk 36
 권한: INTERNET, RECORD_AUDIO, MODIFY_AUDIO_SETTINGS 만
 서명 지문 SHA-256: dcf3bdffc0b724f365220cf9f0fe9065f322357be326f277bae01ede39b86440
@@ -108,7 +108,7 @@
 - 보장 표현 금지 (기도문/부적 설명은 "기원" 표현)
 - 키스토어/비밀번호를 ZIP·GitHub에 넣지 않기
 - ONE Store: 0.12.1 code6 심사 중, 심사 중 바이너리 교체 금지,
-  승인 후 최신본(0.14.18 code36)으로 등록 예정
+  승인 후 최신본(0.14.19 code37)으로 등록 예정
 
 [소스 구조]
 web/: index.html, app.js(라우터·상태·통합 로그인), screens.js, gold.js/css(황금부적),
@@ -118,7 +118,7 @@ android-lite/: WebView 셸 (MainActivity.java, AndroidManifest.xml)
 상태 저장: localStorage 'algetalk-proto-v5', 관리자 'algetalk-admin-v1'
 
 [빌드 방법]
-스크립트: build-algetalk-0.14.18-code36.sh (aapt2 + bundletool, Gradle 없음)
+스크립트: build-algetalk-0.14.19-code37.sh (aapt2 + bundletool, Gradle 없음)
 JDK 21, Android SDK build-tools 36.0.0, bundletool.jar, 업로드 키스토어로 서명
 검증: bundletool validate, jarsigner, aapt2 dump badging, JS 문법 검사
 산출물: AAB(스토어 제출용), APK(설치용), 패키지 ZIP(키스토어 제외)
@@ -146,8 +146,8 @@ GitHub: ciel7565/algetalk-android, ciel7565/algetalk-ios (텍스트 배치 업�
 - 5초간 유효한 수를 못 찾으면 가능한 타일 쌍을 금빛 링+글로우+흔들림+"✨ 여기!" 라벨로 표시. 타일 누름/이동 시 힌트 사라지고 타이머 리셋. 애니메이션·아이템 발동 중에는 판이 멈춘 뒤 표시. 움직임 줄이기에서도 금빛 링 정적 표시.
 
 [스토어/IPA 상태 2026-12-15]
-- ONE Store: 0.12.1 code6 재검증 심사 중, 심사 중 바이너리 교체 잠금·취소 버튼 없음. 승인/반려 결과 후 최신본 0.14.18 code36 등록 예정. 체크리스트: ~/workspace/play-store-assets/onestore/algetalk-0.13.4-submission.md (내용 0.14.14 기준)
-- IPA: Apple 개발자 멤버십 없음 + Linux VM에 Xcode 없음 → IPA 빌드/업로드 불가. iOS 소스는 0.14.18/빌드36 동기화됨 (web + mobile/www).
+- ONE Store: 0.12.1 code6 재검증 심사 중, 심사 중 바이너리 교체 잠금·취소 버튼 없음. 승인/반려 결과 후 최신본 0.14.19 code37 등록 예정. 체크리스트: ~/workspace/play-store-assets/onestore/algetalk-0.13.4-submission.md (내용 0.14.14 기준)
+- IPA: Apple 개발자 멤버십 없음 + Linux VM에 Xcode 없음 → IPA 빌드/업로드 불가. iOS 소스는 0.14.19/빌드37 동기화됨 (web + mobile/www).
 - GitHub: ciel7565/algetalk-android, ciel7565/algetalk-ios 텍스트 배치 업로드. 부적 이미지 15종 webp는 바이너리라 Contents API 불가, 웹 업로드 필요.
 
 [0.14.14 추가] 부적기도 종료 후 자동 소각 옵션: 100일 기도·황금부적 7분 기도 모두 자동 소각 켜기/끄기 설정(기본 끔=수동), 끈 경우 기도 종료 시 수동 소각/삭제/보류 선택지, 기도 중 수동 소각·삭제 버튼. 삭제한 100일 부적도 재사용 불가·재구입 시만 가능.
@@ -159,3 +159,4 @@ GitHub: ciel7565/algetalk-android, ciel7565/algetalk-ios (텍스트 배치 업�
 [0.14.17 추가] 운세 페이지 구조 변경: 하단 탭 6개(소원·부적·작명·알지팡·운세·광장)로 운세를 알지팡 바로 옆 별도 페이지로 분리. 생년월일 양력/음력 선택(음력 윤달 토글), 양력⇄음력 변환 결과 표시(기기 내장 한국 달력 단기, 음력 생일은 양력 변환 후 만세력 계산, 없는 음력 날짜는 변환 불가 안내), 오늘 날짜 양력·음력 동시 표시, 이름 입력 예시 홍길동으로 변경.
 
 [0.14.18 추가] 작명 성씨 대폭 확장: 한국 성씨 전체 231개(복성 21개 남궁·황보·제갈·사공·선우·서문·독고·동방·어금·망절·무본·황목·등정·장곡·강전·소봉·서촌·흑치·석말·사마·을지, 희귀 성·두음 표기 포함) 탑재, 작명 화면 성씨 검색/선택 목록, 이름 풀이 복성 자동 인식 확장. 복성은 성의 마지막 글자 기준으로 소리오행 판정해 제갈·선우 등 추천 0개 문제 수정, 이름 재료 확장+조건 완화 폴백으로 성씨 231개×조건 10종 전수 검사 빈 조합 0개.
+[0.14.19 추가] 생년월일·태어난 시 선택 쉽게: 운세 페이지와 행운의 전화번호 페이지 생년월일을 년·월·일 드롭다운 + 빠른 연도 선택(1950년대~2020년대)으로 변경(일 선택지 달 일수 자동 조정, 양력/음력·윤달·변환 표시 유지). 태어난 시는 자시~해시 12시진 버튼(+모름)으로 골라 만세력 시주에 반영.
