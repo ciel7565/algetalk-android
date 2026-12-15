@@ -1,5 +1,5 @@
 알지톡 전체 기능 명세 (다른 AI에 복사해 넣는 용도)
-버전: 0.14.14 (code 32) / 2026-12-15 기준
+버전: 0.14.15 (code 33) / 2026-12-15 기준
 패키지: com.museedle.algetalk / minSdk 25 / targetSdk 36
 권한: INTERNET, RECORD_AUDIO, MODIFY_AUDIO_SETTINGS 만
 서명 지문 SHA-256: dcf3bdffc0b724f365220cf9f0fe9065f322357be326f277bae01ede39b86440
@@ -108,7 +108,7 @@
 - 보장 표현 금지 (기도문/부적 설명은 "기원" 표현)
 - 키스토어/비밀번호를 ZIP·GitHub에 넣지 않기
 - ONE Store: 0.12.1 code6 심사 중, 심사 중 바이너리 교체 금지,
-  승인 후 최신본(0.14.14 code32)으로 등록 예정
+  승인 후 최신본(0.14.15 code33)으로 등록 예정
 
 [소스 구조]
 web/: index.html, app.js(라우터·상태·통합 로그인), screens.js, gold.js/css(황금부적),
@@ -118,7 +118,7 @@ android-lite/: WebView 셸 (MainActivity.java, AndroidManifest.xml)
 상태 저장: localStorage 'algetalk-proto-v5', 관리자 'algetalk-admin-v1'
 
 [빌드 방법]
-스크립트: build-algetalk-0.14.14-code32.sh (aapt2 + bundletool, Gradle 없음)
+스크립트: build-algetalk-0.14.15-code33.sh (aapt2 + bundletool, Gradle 없음)
 JDK 21, Android SDK build-tools 36.0.0, bundletool.jar, 업로드 키스토어로 서명
 검증: bundletool validate, jarsigner, aapt2 dump badging, JS 문법 검사
 산출물: AAB(스토어 제출용), APK(설치용), 패키지 ZIP(키스토어 제외)
@@ -146,8 +146,10 @@ GitHub: ciel7565/algetalk-android, ciel7565/algetalk-ios (텍스트 배치 업�
 - 5초간 유효한 수를 못 찾으면 가능한 타일 쌍을 금빛 링+글로우+흔들림+"✨ 여기!" 라벨로 표시. 타일 누름/이동 시 힌트 사라지고 타이머 리셋. 애니메이션·아이템 발동 중에는 판이 멈춘 뒤 표시. 움직임 줄이기에서도 금빛 링 정적 표시.
 
 [스토어/IPA 상태 2026-12-15]
-- ONE Store: 0.12.1 code6 재검증 심사 중, 심사 중 바이너리 교체 잠금·취소 버튼 없음. 승인/반려 결과 후 최신본 0.14.14 code32 등록 예정. 체크리스트: ~/workspace/play-store-assets/onestore/algetalk-0.13.4-submission.md (내용 0.14.14 기준)
-- IPA: Apple 개발자 멤버십 없음 + Linux VM에 Xcode 없음 → IPA 빌드/업로드 불가. iOS 소스는 0.14.14/빌드31 동기화됨 (web + mobile/www).
+- ONE Store: 0.12.1 code6 재검증 심사 중, 심사 중 바이너리 교체 잠금·취소 버튼 없음. 승인/반려 결과 후 최신본 0.14.15 code33 등록 예정. 체크리스트: ~/workspace/play-store-assets/onestore/algetalk-0.13.4-submission.md (내용 0.14.14 기준)
+- IPA: Apple 개발자 멤버십 없음 + Linux VM에 Xcode 없음 → IPA 빌드/업로드 불가. iOS 소스는 0.14.15/빌드33 동기화됨 (web + mobile/www).
 - GitHub: ciel7565/algetalk-android, ciel7565/algetalk-ios 텍스트 배치 업로드. 부적 이미지 15종 webp는 바이너리라 Contents API 불가, 웹 업로드 필요.
 
 [0.14.14 추가] 부적기도 종료 후 자동 소각 옵션: 100일 기도·황금부적 7분 기도 모두 자동 소각 켜기/끄기 설정(기본 끔=수동), 끈 경우 기도 종료 시 수동 소각/삭제/보류 선택지, 기도 중 수동 소각·삭제 버튼. 삭제한 100일 부적도 재사용 불가·재구입 시만 가능.
+
+[0.14.15 추가] 오늘의 운세·이름 풀이·만세력 통합 페이지: 한 화면에서 이름·생년월일(양력)·태어난 시간 입력 시 세 결과가 함께 표시. 오늘의 운세는 날짜+이름+생년월일 결정적 계산(총운/재물/애정/건강/일·학업 점수, 등급, 행운 색·숫자·방향·음식, 조심), 이름 풀이는 글자별 획수·소리 오행·총 획수 수리·세종대왕 작명법 연동, 만세력은 년/월/일/시주 간지·띠·일간·오행 분포(양력·절기 근사, 음력/절기 경계/시차 한계 명시). 럭셔리 다크 퍼플·골드, 파티클·3D 틸트·플립·12지 회전 링·스태거·바 애니메이션. 홈 카드·마이페이지 진입, 입력은 기기에만 저장, 전 기능 무료.

@@ -73,7 +73,8 @@
       sec('알지팡 · 광장 · 작명',
         row('trophy', '알지팡 기록', '최고 ' + fmt(pang.best | 0) + '점 · 스테이지 ' + (pang.stageBest | 0) + '단계 · 하트 ♥×' + (typeof pang.h === 'number' ? pang.h : 3), chev, ' data-go="pang"') +
         row('chat', '광장 내 글', '내가 쓴 글 ' + myPosts + '개', chev, ' data-go="sns"') +
-        row('edit', '한글이름 작명', savedNames.length ? '저장한 이름 ' + savedNames.length + '개' : '세종대왕 작명법으로 이름 짓기', chev, ' data-go="naming"')) +
+        row('edit', '한글이름 작명', savedNames.length ? '저장한 이름 ' + savedNames.length + '개' : '세종대왕 작명법으로 이름 짓기', chev, ' data-go="naming"') +
+        row('sparkle', '오늘의 운세 · 이름 · 만세력', '한 화면에서 한꺼번에 보기', chev, ' data-go="fortune"')) +
 
       /* 구입 · 결제 내역 — 실제 연동 전: 없음 상태만 */
       sec('구입 내역',
