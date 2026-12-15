@@ -19,7 +19,7 @@
   if (!AT || !X) return;
   const S = AT.screens, ic = AT.ic, fmt = AT.fmt, appbar = AT.appbar, tabbar = AT.tabbar;
   const A = () => window.ATApp;
-  const SIZE = 7, FEVER = 10000, HEART_MAX = 5, HEART_MS = 20 * 60000;
+  const SIZE = 7, FEVER = 10000, HEART_MAX = 5, HEART_MS = 20 * 60000, STAGE_MAX = 100;
   const DIFFS = {
     easy:   { label: '쉬움',   kinds: 5, time: 90000, target: 2200, itemRate: 0.050, lives: 1, desc: '그림 5종 · 90초 · 목숨 1개로 시작' },
     normal: { label: '보통',   kinds: 6, time: 75000, target: 3400, itemRate: 0.042, lives: 0, desc: '그림 6종 · 75초' },
@@ -31,8 +31,10 @@
     star:   { badge: '★', name: '별',     desc: '12초 동안 점수 ×2', color: '#F2B33D' },
     magnet: { badge: '◎', name: '자석',   desc: '가장 많은 그림 전부 수집', color: '#8E6BFF' },
     shield: { badge: '⛨', name: '실드',   desc: '6초 동안 시간 정지', color: '#37B26C' },
-    bomb:   { badge: '✸', name: '폭탄',   desc: '3×3 폭발', color: '#F27E3D' },
-    cross:  { badge: '✚', name: '십자',   desc: '가로·세로줄 제거', color: '#E0483C' },
+    bomb:   { badge: '✸', name: '폭탄',   desc: '5×5 대폭발 (눌러도 발동)', color: '#F27E3D' },
+    rowline:{ badge: '↔', name: '가로줄', desc: '눌러서 가로 한 줄 삭제', color: '#E0483C' },
+    colline:{ badge: '↕', name: '세로줄', desc: '눌러서 세로 한 줄 삭제', color: '#5B3FE0' },
+    cross:  { badge: '✚', name: '십자',   desc: '가로·세로줄 동시 제거 (눌러도 발동)', color: '#E0483C' },
     shuffle:{ badge: '⇄', name: '섞기',   desc: '판 섞기 + 힌트', color: '#5B8DEF' }
   };
   const ITEM_KEYS = Object.keys(ITEMS);
@@ -84,6 +86,8 @@
     if (!st.pang || typeof st.pang !== 'object') st.pang = {};
     const p = st.pang;
     p.best = p.best | 0; p.plays = p.plays | 0; p.stageBest = p.stageBest | 0; p.items = p.items | 0;
+    p.unlocked = Math.min(STAGE_MAX, Math.max(1, p.unlocked | 0, p.stageBest | 0));
+    p.selStage = Math.min(p.unlocked, Math.max(1, p.selStage | 0 || 1));
     if (!DIFFS[p.diff]) p.diff = 'normal';
     if (typeof p.h !== 'number') { p.h = HEART_MAX; p.hAt = 0; }
     if (!Array.isArray(p.q)) p.q = [];
@@ -281,6 +285,26 @@
     b.appendChild(el); setTimeout(() => el.remove(), 1500);
   }
 
+  /* 줄 삭제·폭탄 빛줄기 연출 */
+  function beam(r, c, dir) {
+    const b = boardEl(); if (!b || window.AT_FAST_PANG) return;
+    const el = document.createElement('div');
+    el.className = 'pg-beam pg-beam--' + dir;
+    if (dir === 'row') el.style.top = ((r + 0.5) / SIZE * 100) + '%';
+    else if (dir === 'col') el.style.left = ((c + 0.5) / SIZE * 100) + '%';
+    else { el.style.left = ((c + 0.5) / SIZE * 100) + '%'; el.style.top = ((r + 0.5) / SIZE * 100) + '%'; }
+    b.appendChild(el); setTimeout(() => el.remove(), 520);
+  }
+  /* 줄 삭제·폭탄 빛줄기 연출 */
+  function beam(r, c, dir) {
+    const b = boardEl(); if (!b || window.AT_FAST_PANG) return;
+    const el = document.createElement('div');
+    el.className = 'pg-beam pg-beam--' + dir;
+    if (dir === 'row') el.style.top = ((r + 0.5) / SIZE * 100) + '%';
+    else if (dir === 'col') el.style.left = ((c + 0.5) / SIZE * 100) + '%';
+    else { el.style.left = ((c + 0.5) / SIZE * 100) + '%'; el.style.top = ((r + 0.5) / SIZE * 100) + '%'; }
+    b.appendChild(el); setTimeout(() => el.remove(), 520);
+  }
   function mount() {
     const b = boardEl(); if (!b || !G) return;
     b.querySelectorAll('.pg-tile,.pg-fx').forEach(e => e.remove());
@@ -309,7 +333,7 @@
       const lb = ph.querySelector('#pgTargetLb');
       if (lb) lb.textContent = '목표 ' + fmt(got) + ' / ' + fmt(need);
     }
-    if (lv) lv.innerHTML = '♥'.repeat(Math.max(0, G.lives)) || '<span class="off">♥</span>';
+    if (lv) lv.innerHTML = G.lives > 0 ? '♥×' + G.lives : '<span class="off">♥×0</span>';
     if (fx) {
       const tags = [];
       if (starOn()) tags.push('★ 점수 ×2 ' + Math.ceil((G.starUntil - Date.now()) / 1000) + '초');
@@ -466,9 +490,9 @@
     game.itemsGot++;
     if (G === game) { float(got.r, got.c, it.badge + ' ' + it.name + '!', 'is-item'); itemPop(got.r, got.c, it); fxRing(got.r, got.c, it.color); setTimeout(() => fxRing(got.r, got.c, '#fff'), 110); fxBurst(got.r, got.c, it.color, 36, 1.6); fxBurst(got.r, got.c, '#FFD27A', 14, 1.1); sndItem(got.item); }
     if (got.item === 'life') {
-      game.lives = Math.min(3, game.lives + 1);
+      game.lives = game.lives + 1;   // 목숨 한도 없음 — 숫자로 무제한 누적
       const st = A().state(), p = P(st); if (p.h < HEART_MAX) { p.h++; if (p.h >= HEART_MAX) p.hAt = 0; A().save(); }
-      if (G === game) banner('♥ 목숨 +1', '시간이 끝나도 20초 부활해요', 'is-life');
+      if (G === game) banner('♥ 목숨 +1 (총 ' + game.lives + '개)', '시간이 끝나도 20초 부활해요 · 목숨은 한도 없이 쌓여요', 'is-life');
     } else if (got.item === 'clock') {
       addTime(game, 8000, '시간 아이템');
     } else if (got.item === 'star') {
@@ -488,10 +512,18 @@
       await resolve(game, null);
     } else if (got.item === 'bomb') {
       const cells = [];
-      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const r = got.r + dr, c = got.c + dc; if (r >= 0 && r < SIZE && c >= 0 && c < SIZE) cells.push([r, c]); }
-      await clearCells(game, cells, '✸ 폭탄', '#F27E3D');
+      for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) { const r = got.r + dr, c = got.c + dc; if (r >= 0 && r < SIZE && c >= 0 && c < SIZE && !(Math.abs(dr) === 2 && Math.abs(dc) === 2)) cells.push([r, c]); }
+      beam(got.r, got.c, 'bomb'); shake(true);
+      await clearCells(game, cells, '✸ 대폭탄', '#F27E3D');
+      await resolve(game, null);
+    } else if (got.item === 'rowline' || got.item === 'colline') {
+      const cells = [];
+      for (let i = 0; i < SIZE; i++) cells.push(got.item === 'rowline' ? [got.r, i] : [i, got.c]);
+      beam(got.r, got.c, got.item === 'rowline' ? 'row' : 'col');
+      await clearCells(game, cells, got.item === 'rowline' ? '↔ 가로줄 삭제' : '↕ 세로줄 삭제', ITEMS[got.item].color);
       await resolve(game, null);
     } else if (got.item === 'cross') {
+      beam(got.r, got.c, 'row'); beam(got.r, got.c, 'col');
       const cells = [];
       for (let i = 0; i < SIZE; i++) { cells.push([got.r, i]); cells.push([i, got.c]); }
       await clearCells(game, cells, '✚ 십자', '#E0483C');
@@ -509,7 +541,8 @@
       const fast = elapsed <= 30000 ? 5000 : elapsed <= 45000 ? 3000 : 0;
       const combo = (game.stageCombo || 0) >= 4 ? 4000 : (game.stageCombo || 0) >= 3 ? 2000 : 0;
       const bonus = base + fast + combo;
-      game.stage++; game.stageStart = game.score; game.stageStartAt = Date.now(); game.stageCombo = 0;
+      game.stage++; game.stageStart = game.score;
+      const pp = P(A().state()); if (game.stage > pp.unlocked) { pp.unlocked = Math.min(STAGE_MAX, game.stage); A().save(); } game.stageStartAt = Date.now(); game.stageCombo = 0;
       game.score += boss ? 1000 : 500;
       if (G === game) {
         const parts = ['기본 +' + (base / 1000) + '초'];
@@ -552,6 +585,21 @@
     game.hintT = setTimeout(hint, 5000);
   }
 
+  /* 아이템 타일을 누르면 바로 발동 — 줄 삭제·폭탄·십자·자석은 그 자리에서 터지고, 나머지는 효과만 적용 */
+  async function activateItem(r, c) {
+    const game = G; if (!playing() || game.busy) return;
+    const t = game.g[r][c]; if (!t || !t.item) return;
+    game.busy = true; clearMarks();
+    const got = { item: t.item, r: r, c: c }; t.item = '';
+    const el = game.els.get(t.id);
+    if (el) { el.classList.remove('has-item'); const badge = el.querySelector('.pg-item'); if (badge) badge.remove(); }
+    await applyItem(game, got);
+    while (game.itemQ.length && G === game) await applyItem(game, game.itemQ.shift());
+    if (G !== game) return;
+    checkStage(game);
+    game.busy = false; hud();
+    if (game.left <= 0) maybeFinish();
+  }
   function bindBoard(b) {
     let drag = null;
     const cellAt = e => { const q = b.getBoundingClientRect(); return [Math.min(SIZE - 1, Math.max(0, Math.floor((e.clientY - q.top) / q.height * SIZE))), Math.min(SIZE - 1, Math.max(0, Math.floor((e.clientX - q.left) / q.width * SIZE)))]; };
@@ -575,6 +623,8 @@
       if (G.busy) return;
       const s = G.sel;
       if (s && Math.abs(s[0] - c[0]) + Math.abs(s[1] - c[1]) === 1) { trySwap(s, c); return; }
+      const tile = G.g[c[0]][c[1]];
+      if (tile && tile.item && !(s && Math.abs(s[0] - c[0]) + Math.abs(s[1] - c[1]) === 1)) { activateItem(c[0], c[1]); return; }
       const same = s && s[0] === c[0] && s[1] === c[1];
       clearMarks();
       if (!same) { G.sel = c; const el = G.els.get(G.g[c[0]][c[1]].id); if (el) el.classList.add('is-sel'); }
@@ -596,7 +646,7 @@
     G = {
       g: newBoard(d.kinds), diff: p.diff, score: 0, maxCombo: 0, cleared: 0, moves: 0,
       left: d.time, timeCap: d.time, state: 'play', busy: false, sel: null, els: new Map(),
-      last: Date.now(), hintT: 0, iv: 0, stage: 1, stageStart: 0, lives: d.lives,
+      last: Date.now(), hintT: 0, iv: 0, stage: p.selStage || 1, stageStart: 0, lives: d.lives,
       starUntil: 0, freezeUntil: 0, itemQ: [], sinceItem: 14, itemsGot: 0, stageStartAt: Date.now(), stageCombo: 0, dispLeft: null, dispRate: 20
     };
     /* 시작 판에 아이템 2개 미리 심어 재미를 바로 보여 준다 */
@@ -605,7 +655,7 @@
     A().save(); A().render();
     G.iv = setInterval(tick, 100);
     G.hintT = setTimeout(hint, 5000);
-    setTimeout(() => { if (playing()) banner('스테이지 1', '목표 ' + fmt(stageTarget(G.diff, 1)) + '점 · ' + DIFFS[G.diff].label, 'is-stage'); }, 350);
+    setTimeout(() => { if (playing()) banner((G.stage % 5 === 0 ? '보스 스테이지 ' : '스테이지 ') + G.stage, '목표 ' + fmt(stageTarget(G.diff, G.stage)) + '점 · ' + DIFFS[G.diff].label, 'is-stage'); }, 350);
   }
   function tick() {
     if (!playing()) return;
@@ -636,6 +686,7 @@
     const st = A().state(), p = P(st), best = game.score > p.best;
     p.plays++; if (best) p.best = game.score;
     if (game.stage > p.stageBest) p.stageBest = game.stage;
+    if (game.stage > p.unlocked) p.unlocked = Math.min(STAGE_MAX, game.stage);
     p.items += game.itemsGot;
     game.newBest = best && game.score > 0;
     p.last = { score: game.score, combo: game.maxCombo, stage: game.stage, at: AT.dayKey() };
@@ -667,8 +718,9 @@
       cover = '<div class="pg-cover" id="pgCover"><div class="h2">알지팡</div><div class="cap">같은 그림 3개 이상을 한 줄로!<br>스테이지 목표를 채우면 시간이 늘어나요.</div>' +
         '<div class="pill pill--cosmos">' + ic('trophy', 'ic--xs') + ' 내 최고 ' + fmt(p.best) + '점' + (p.stageBest ? ' · 스테이지 ' + p.stageBest : '') + '</div>' +
         diffChips(p) +
+        '<button class="btn btn--cosmos btn--sm" data-go="pangstage">스테이지 선택 · 지금 ' + (p.selStage || 1) + '단계 (해금 ' + p.unlocked + '/' + STAGE_MAX + ')</button>' +
         (empty ? '<div class="cap">하트가 없어요 · <b id="pgNext">' + nextHeart(p) + '</b> 뒤에 1개가 채워져요</div>'
-          : '<button class="btn btn--primary" data-act="pg-start">' + ic('play', 'ic--s') + ' 시작 (하트 1개)</button>') +
+          : '<button class="btn btn--primary" data-act="pg-start">' + ic('play', 'ic--s') + ' 스테이지 ' + (p.selStage || 1) + ' 시작 (하트 1개)</button>') +
         '<button class="btn btn--cosmos btn--sm" data-go="pangrank">이번 주 랭킹</button></div>';
     }
     return '<div class="screen">' + appbar({ title: '알지팡', eyebrow: '스테이지 그림 맞추기', right: play ? '<button class="iconbtn" data-act="pg-quit" aria-label="게임 그만두기">' + ic('x') + '</button>' : '<button class="iconbtn" data-go="pangrank" aria-label="랭킹">' + ic('trophy') + '</button>' }) +
@@ -676,11 +728,11 @@
       '<div class="pg-hud"><div><div class="label">점수</div><div class="sc" id="pgScore">' + fmt(G ? G.score : 0) + '</div></div><div class="pill pill--muted" id="pgTime">' + (G ? Math.ceil(Math.max(0, G.left) / 1000) : Math.round(DIFFS[p.diff].time / 1000)) + '초</div><div style="display:flex;justify-content:flex-end">' + hearts(st, p) + '</div></div>' +
       '<div class="pg-sub"><span id="pgStage">' + (G ? (G.stage % 5 === 0 ? '보스 스테이지 ' : '스테이지 ') + G.stage : '스테이지 1') + '</span>' +
       '<span class="pg-target" id="pgTarget"><i style="transform:scaleX(0)"></i></span><span id="pgTargetLb">목표 0 / ' + fmt(stageTarget(p.diff, G ? G.stage : 1)) + '</span>' +
-      '<span class="pg-lives" id="pgLives" aria-label="목숨">' + (G && G.lives ? '♥'.repeat(G.lives) : '<span class="off">♥</span>') + '</span></div>' +
+      '<span class="pg-lives" id="pgLives" aria-label="목숨">' + (G && G.lives ? '♥×' + G.lives : '<span class="off">♥×0</span>') + '</span></div>' +
       '<div class="pg-fxtags" id="pgFx" style="display:none"></div>' +
       '<div class="pg-time"><i id="pgBar" style="transform:scaleX(' + (G ? Math.min(1, Math.max(0, G.left) / G.timeCap) : 1) + ')"></i></div>' +
       '<div class="pg-wrap"><div class="pg-board" role="application" aria-label="알지팡 판 · 이웃한 두 그림을 밀어서 바꿔요">' + '</div>' + cover + '</div>' +
-      (play ? '<p class="cap" style="text-align:center">밀거나 두 칸을 눌러 바꿔요 · 배지 타일이 터지면 아이템 발동</p>'
+      (play ? '<p class="cap" style="text-align:center">밀거나 두 칸을 눌러 바꿔요 · 아이템 배지를 누르면 바로 발동 (줄 삭제·폭탄)</p>'
         : '<div class="card card--soft" style="gap:6px"><div class="section-head"><span class="cap">지금까지 ' + fmt(p.plays) + '판 · 아이템 ' + fmt(p.items) + '개 획득</span><span class="cap">' + NAME.slice(0, DIFFS[p.diff].kinds).join(' · ') + '</span></div>' +
           '<p class="cap">4개는 줄 폭탄, 5개·ㄱ 모양은 별 폭탄. 스테이지 목표를 채우면 +15초(보스는 +25초, 빠른 클리어·콤보 보너스 추가), 아이템은 전부 무료예요.</p>' + itemLegend + '</div>') +
       '</main>' + (play ? '' : tabbar('pang')) + '</div>';
@@ -704,6 +756,28 @@
     X.acts['pg-quit'](); return true;
   });
 
+  /* 스테이지 선택 — 100단계, 클리어하면 다음 단계 해금, 5단계마다 보스 */
+  S.pangstage = function (st) {
+    const p = P(st);
+    let cells = '';
+    for (let n = 1; n <= STAGE_MAX; n++) {
+      const locked = n > p.unlocked, boss = n % 5 === 0;
+      cells += '<button class="pg-stage-cell' + (boss ? ' is-boss' : '') + (n === p.selStage ? ' is-on' : '') + (locked ? ' is-locked' : '') + '"' +
+        (locked ? ' disabled aria-label="스테이지 ' + n + ' 잠김"' : ' data-act="pg-stage-pick" data-n="' + n + '" aria-label="스테이지 ' + n + ' 선택"') + '>' +
+        (locked ? ic('lock', 'ic--s') : '<b>' + n + '</b>') + (boss ? '<span>보스</span>' : '') + '</button>';
+    }
+    const sel = p.selStage || 1;
+    return '<div class="screen">' + appbar({ back: true, title: '스테이지 선택', eyebrow: '알지팡 · 해금 ' + p.unlocked + '/' + STAGE_MAX }) +
+      '<main class="content" style="gap:12px">' +
+      '<div class="card card--cosmos"><div class="label" style="color:var(--cosmos-muted)">선택한 스테이지</div>' +
+      '<div class="num num--lg" style="color:#fff">' + (sel % 5 === 0 ? '보스 ' : '') + sel + '단계</div>' +
+      '<p class="cap" style="color:var(--cosmos-muted)">' + DIFFS[p.diff].label + ' 기준 목표 ' + fmt(stageTarget(p.diff, sel)) + '점 · 클리어하면 다음 스테이지 해금 + 시간 보너스' + (sel % 5 === 0 ? ' · 보스는 목표가 높고 보너스도 커요' : '') + '</p>' +
+      '<button class="btn btn--primary" data-act="pg-stage-go">' + ic('play', 'ic--s') + ' 이 스테이지로 시작</button></div>' +
+      '<div class="pg-stage-grid">' + cells + '</div>' +
+      '<p class="cap">잠긴 스테이지는 앞 단계를 클리어하면 열려요. 난이도는 단계가 오를수록 목표 점수가 높아져요.</p>' +
+      '</main></div>';
+  };
+
   S.pangrank = function (st) {
     const p = P(st), R = st.pangRank;
     const rows = R && Array.isArray(R.top) && R.top.length ? '<div class="list list--card">' + R.top.map((x, i) => '<div class="pg-rank' + (x.mine ? ' is-me' : '') + '"><span class="no">' + (i + 1) + '</span><span>' + AT.escHtml(x.nick) + (x.mine ? ' (나)' : '') + '</span><span class="pt">' + fmt(x.score) + '</span></div>').join('') + '</div>'
@@ -725,6 +799,8 @@
 
   Object.assign(X.acts, {
     'pg-start': start,
+    'pg-stage-pick': el => { const p = P(A().state()); const n = +el.dataset.n; if (n >= 1 && n <= p.unlocked) { p.selStage = n; A().save(); A().render(); } },
+    'pg-stage-go': () => { A().go('pang'); setTimeout(start, 60); },
     'pg-diff': el => { const p = P(A().state()); if (DIFFS[el.dataset.d]) { p.diff = el.dataset.d; A().save(); A().render(); } },
     'pg-quit': () => A().sheet('게임을 그만둘까요?', '지금 점수는 기록되지 않고, 쓴 하트는 돌아오지 않아요.', '그만두기', () => { stopGame(); A().render(); }, true),
     'pg-share': () => {
