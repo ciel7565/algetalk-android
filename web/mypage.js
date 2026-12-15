@@ -117,8 +117,8 @@
       '<span class="pill pill--accent">관리자</span></div>' +
       sec('기능 잠금 해제 상태',
         row('sparkle', '프리미엄 기능', st.user.premium ? '해제됨 (관리자)' : '잠김', '<span class="pill ' + (st.user.premium ? 'pill--accent' : 'pill--muted') + '">' + (st.user.premium ? '해제' : '잠김') + '</span>') +
-        row('flame', '부적 · 기도', '100일 기도 · 황금부적 15종 무료', '<span class="pill pill--accent">해제</span>') +
-        row('trophy', '알지팡', '스테이지 100단계 · 목숨 무제한', '<span class="pill pill--accent">해제</span>') +
+        row('flame', '부적 · 기도', '100일 전체 날짜 해금 · 하루 제한 없음 · 황금부적 15종', '<span class="pill pill--accent">해제</span>') +
+        row('trophy', '알지팡', '스테이지 100단계 전부 해금 · 목숨 무제한', '<span class="pill pill--accent">해제</span>') +
         row('mic', '녹음 · 재생', '길이 제한 없음 · 소리 없이 재생', '<span class="pill pill--accent">해제</span>')) +
       sec('앱 상태',
         row('sparkle', '버전', '알지톡', '<span class="row-val">' + esc(window.AT_VERSION || '') + '</span>') +

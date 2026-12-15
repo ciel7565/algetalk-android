@@ -87,7 +87,7 @@
     const p = st.pang;
     p.best = p.best | 0; p.plays = p.plays | 0; p.stageBest = p.stageBest | 0; p.items = p.items | 0;
     p.unlocked = Math.min(STAGE_MAX, Math.max(1, p.unlocked | 0, p.stageBest | 0));
-    p.selStage = Math.min(p.unlocked, Math.max(1, p.selStage | 0 || 1));
+    p.selStage = Math.min(st.admin ? STAGE_MAX : p.unlocked, Math.max(1, p.selStage | 0 || 1));   // 관리자: 100단계 전부 해금 (저장 해금값은 안 건드림)
     if (!DIFFS[p.diff]) p.diff = 'normal';
     if (typeof p.h !== 'number') { p.h = HEART_MAX; p.hAt = 0; }
     if (!Array.isArray(p.q)) p.q = [];
@@ -542,7 +542,7 @@
       const combo = (game.stageCombo || 0) >= 4 ? 4000 : (game.stageCombo || 0) >= 3 ? 2000 : 0;
       const bonus = base + fast + combo;
       game.stage++; game.stageStart = game.score;
-      const pp = P(A().state()); if (game.stage > pp.unlocked) { pp.unlocked = Math.min(STAGE_MAX, game.stage); A().save(); } game.stageStartAt = Date.now(); game.stageCombo = 0;
+      const _st = A().state(), pp = P(_st); if (!_st.admin && game.stage > pp.unlocked) { pp.unlocked = Math.min(STAGE_MAX, game.stage); A().save(); } game.stageStartAt = Date.now(); game.stageCombo = 0;
       game.score += boss ? 1000 : 500;
       if (G === game) {
         const parts = ['기본 +' + (base / 1000) + '초'];
@@ -686,7 +686,7 @@
     const st = A().state(), p = P(st), best = game.score > p.best;
     p.plays++; if (best) p.best = game.score;
     if (game.stage > p.stageBest) p.stageBest = game.stage;
-    if (game.stage > p.unlocked) p.unlocked = Math.min(STAGE_MAX, game.stage);
+    if (!st.admin && game.stage > p.unlocked) p.unlocked = Math.min(STAGE_MAX, game.stage);
     p.items += game.itemsGot;
     game.newBest = best && game.score > 0;
     p.last = { score: game.score, combo: game.maxCombo, stage: game.stage, at: AT.dayKey() };
@@ -718,7 +718,7 @@
       cover = '<div class="pg-cover" id="pgCover"><div class="h2">알지팡</div><div class="cap">같은 그림 3개 이상을 한 줄로!<br>스테이지 목표를 채우면 시간이 늘어나요.</div>' +
         '<div class="pill pill--cosmos">' + ic('trophy', 'ic--xs') + ' 내 최고 ' + fmt(p.best) + '점' + (p.stageBest ? ' · 스테이지 ' + p.stageBest : '') + '</div>' +
         diffChips(p) +
-        '<button class="btn btn--cosmos btn--sm" data-go="pangstage">스테이지 선택 · 지금 ' + (p.selStage || 1) + '단계 (해금 ' + p.unlocked + '/' + STAGE_MAX + ')</button>' +
+        '<button class="btn btn--cosmos btn--sm" data-go="pangstage">스테이지 선택 · 지금 ' + (p.selStage || 1) + '단계 (해금 ' + (st.admin ? STAGE_MAX : p.unlocked) + '/' + STAGE_MAX + ')</button>' +
         (empty ? '<div class="cap">하트가 없어요 · <b id="pgNext">' + nextHeart(p) + '</b> 뒤에 1개가 채워져요</div>'
           : '<button class="btn btn--primary" data-act="pg-start">' + ic('play', 'ic--s') + ' 스테이지 ' + (p.selStage || 1) + ' 시작 (하트 1개)</button>') +
         '<button class="btn btn--cosmos btn--sm" data-go="pangrank">이번 주 랭킹</button></div>';
@@ -758,23 +758,23 @@
 
   /* 스테이지 선택 — 100단계, 클리어하면 다음 단계 해금, 5단계마다 보스 */
   S.pangstage = function (st) {
-    const p = P(st);
+    const p = P(st), unl = st.admin ? STAGE_MAX : p.unlocked;
     let cells = '';
     for (let n = 1; n <= STAGE_MAX; n++) {
-      const locked = n > p.unlocked, boss = n % 5 === 0;
+      const locked = n > unl, boss = n % 5 === 0;
       cells += '<button class="pg-stage-cell' + (boss ? ' is-boss' : '') + (n === p.selStage ? ' is-on' : '') + (locked ? ' is-locked' : '') + '"' +
         (locked ? ' disabled aria-label="스테이지 ' + n + ' 잠김"' : ' data-act="pg-stage-pick" data-n="' + n + '" aria-label="스테이지 ' + n + ' 선택"') + '>' +
         (locked ? ic('lock', 'ic--s') : '<b>' + n + '</b>') + (boss ? '<span>보스</span>' : '') + '</button>';
     }
     const sel = p.selStage || 1;
-    return '<div class="screen">' + appbar({ back: true, title: '스테이지 선택', eyebrow: '알지팡 · 해금 ' + p.unlocked + '/' + STAGE_MAX }) +
+    return '<div class="screen">' + appbar({ back: true, title: '스테이지 선택', eyebrow: '알지팡 · 해금 ' + unl + '/' + STAGE_MAX + (st.admin ? ' · 관리자 테스트' : '') }) +
       '<main class="content" style="gap:12px">' +
       '<div class="card card--cosmos"><div class="label" style="color:var(--cosmos-muted)">선택한 스테이지</div>' +
       '<div class="num num--lg" style="color:#fff">' + (sel % 5 === 0 ? '보스 ' : '') + sel + '단계</div>' +
       '<p class="cap" style="color:var(--cosmos-muted)">' + DIFFS[p.diff].label + ' 기준 목표 ' + fmt(stageTarget(p.diff, sel)) + '점 · 클리어하면 다음 스테이지 해금 + 시간 보너스' + (sel % 5 === 0 ? ' · 보스는 목표가 높고 보너스도 커요' : '') + '</p>' +
       '<button class="btn btn--primary" data-act="pg-stage-go">' + ic('play', 'ic--s') + ' 이 스테이지로 시작</button></div>' +
       '<div class="pg-stage-grid">' + cells + '</div>' +
-      '<p class="cap">잠긴 스테이지는 앞 단계를 클리어하면 열려요. 난이도는 단계가 오를수록 목표 점수가 높아져요.</p>' +
+      '<p class="cap">' + (st.admin ? '관리자 테스트 모드: 100단계 전부 열려 있어요. 원하는 단계를 눌러 바로 시작하세요.' : '잠긴 스테이지는 앞 단계를 클리어하면 열려요.') + ' 난이도는 단계가 오를수록 목표 점수가 높아져요.</p>' +
       '</main></div>';
   };
 
@@ -799,7 +799,7 @@
 
   Object.assign(X.acts, {
     'pg-start': start,
-    'pg-stage-pick': el => { const p = P(A().state()); const n = +el.dataset.n; if (n >= 1 && n <= p.unlocked) { p.selStage = n; A().save(); A().render(); } },
+    'pg-stage-pick': el => { const st = A().state(), p = P(st); const n = +el.dataset.n; if (n >= 1 && n <= (st.admin ? STAGE_MAX : p.unlocked)) { p.selStage = n; A().save(); A().render(); } },
     'pg-stage-go': () => { A().go('pang'); setTimeout(start, 60); },
     'pg-diff': el => { const p = P(A().state()); if (DIFFS[el.dataset.d]) { p.diff = el.dataset.d; A().save(); A().render(); } },
     'pg-quit': () => A().sheet('게임을 그만둘까요?', '지금 점수는 기록되지 않고, 쓴 하트는 돌아오지 않아요.', '그만두기', () => { stopGame(); A().render(); }, true),

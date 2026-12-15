@@ -53,10 +53,11 @@
   const dayOf = p => p.from + p.used;                         // 지금 올릴 차례인 부적의 일차
   const live = t => t.packs.filter(p => !p.void && p.used < p.total);
   /* ready 열 수 있음 · praying 기도 중 · wait 오늘은 이미 올림(내일 열림) · done 모두 올림 */
-  function status(p) {
+  const isAdmin = st => !!(st && st.admin);
+  function status(p, admin) {
     if (p.void) return 'void';
     if (p.used >= p.total) return 'done';
-    if (p.last && p.last >= today()) return 'wait';           // 기기 날짜를 뒤로 돌려도 다시 열리지 않는다
+    if (!admin && p.last && p.last >= today()) return 'wait';   // 관리자 테스트: 하루 한 장 제한 없음           // 기기 날짜를 뒤로 돌려도 다시 열리지 않는다
     /* 기도를 시작해 놓고 반나절 넘게 돌아오지 않았으면(또는 시작 시각이 앞날이면) 처음부터 — 기도 시간이 하루를 넘게 찍히지 않는다 */
     if (p.pray && (Date.now() - p.pray.at > STALE || p.pray.at - Date.now() > 60000)) p.pray = null;
     return p.pray && p.pray.seq === p.used + 1 ? 'praying' : 'ready';
@@ -102,13 +103,13 @@
       (doneN ? '<div class="card card--gold"><div class="section-head"><h3 class="h3">회향한 묶음 ' + doneN + '개</h3>' + ic('sparkle') + '</div><p class="cap" style="color:var(--gold-ink)">부적을 모두 태워 올렸어요. 새 묶음으로 다시 시작할 수 있어요.</p></div>' : '') +
       '<button class="link" data-go="tallist" style="align-self:center">100일 차례 미리 보기 ' + ic('chevR', 'ic--xs') + '</button>' +
       '</main><div class="cta"><button class="btn btn--primary" data-go="talshop">' + ic('talis', 'ic--s') + ' 부적 묶음 고르기</button>' +
-      (canTrial ? '<button class="btn btn--gold" data-act="tal-trial">제1일 부적 무료로 올려 보기</button>' : '') + '<button class="btn btn--ghost" data-act="tal-burn-preview">' + ic('flame', 'ic--s') + ' 부적 타는 효과 미리보기</button><button class="btn btn--gold" data-go="gold">' + ic('sparkle', 'ic--s') + ' 황금부적 컬렉션 15종 보기</button></div>' + tabbar('tal') + '</div>';
+      (isAdmin(st) ? '<button class="btn btn--gold" data-act="tal-admin-start">' + ic('shield', 'ic--s') + ' 관리자 테스트 · 100일 전체 해금으로 시작</button>' : canTrial ? '<button class="btn btn--gold" data-act="tal-trial">제1일 부적 무료로 올려 보기</button>' : '') + '<button class="btn btn--ghost" data-act="tal-burn-preview">' + ic('flame', 'ic--s') + ' 부적 타는 효과 미리보기</button><button class="btn btn--gold" data-go="gold">' + ic('sparkle', 'ic--s') + ' 황금부적 컬렉션 15종 보기</button></div>' + tabbar('tal') + '</div>';
   }
 
   S.tal = function (st) {
     const t = T(st), packs = live(t), p = current(st);
     if (!p) return intro(st, t);
-    const stt = status(p), d = dayOf(p), r = info(d), rem = left(p);
+    const stt = status(p, isAdmin(st)), d = dayOf(p), r = info(d), rem = left(p);
     const chips = packs.length > 1 ? '<div class="chips chips--scroll">' + packs.map(x => '<button class="chip' + (x.id === p.id ? ' is-on' : '') + '" data-act="tal-sel" data-id="' + esc(x.id) + '">' + esc(packName(x)) + ' · ' + left(x) + '장</button>').join('') + '</div>' : '';
     let card;
     if (stt === 'wait') {
@@ -122,7 +123,7 @@
     }
     const cells = p.total > 1 ? Array.from({ length: p.total }, (_, i) => {
       const day = p.from + i, c = i < p.used ? ' is-burn' : (i === p.used && stt !== 'wait' ? ' is-today' : '');
-      return '<button class="tal-cell' + c + (day === 28 || day === 100 ? ' is-part' : '') + '" data-act="tal-cell" data-i="' + i + '" aria-label="제' + day + '일' + (i < p.used ? ' · 태워 올림' : i === p.used ? (stt === 'wait' ? ' · 내일 열림' : ' · 오늘') : ' · 잠김') + '"><span>' + day + '</span></button>';
+      return '<button class="tal-cell' + c + (day === 28 || day === 100 ? ' is-part' : '') + '" data-act="tal-cell" data-i="' + i + '" aria-label="제' + day + '일' + (isAdmin(st) ? ' · 관리자 테스트 열기' : i < p.used ? ' · 태워 올림' : i === p.used ? (stt === 'wait' ? ' · 내일 열림' : ' · 오늘') : ' · 잠김') + '"><span>' + day + '</span></button>';
     }).join('') : '';
     return '<div class="screen">' + appbar({ title: '기도부적', eyebrow: '지극정성 100일', right: '<button class="iconbtn" data-go="talshop" aria-label="부적 묶음 · 낱개 구매">' + ic('plus') + '</button>' }) +
       '<main class="content" style="gap:12px">' + chips +
@@ -132,7 +133,7 @@
       '<p class="cap">' + (p.last ? '마지막 기도 ' + dot(p.last) + ' · ' : '') + '0장이 되면 같은 묶음을 다시 살 수 있어요.</p></div>' +
       card +
       (cells ? '<div class="card"><div class="section-head"><h3 class="h3">기도 달력</h3><span class="cap">숫자 = 일차</span></div><div class="tal-grid">' + cells + '</div>' +
-        '<p class="cap">검은 칸은 태워 올린 부적이에요. 한 번 올린 부적은 다시 열 수 없어요.</p></div>' : '') +
+        '<p class="cap">' + (isAdmin(st) ? '관리자 테스트 모드: 어느 칸이든 눌러 그날 부적을 바로 열 수 있어요.' : '검은 칸은 태워 올린 부적이에요. 한 번 올린 부적은 다시 열 수 없어요.') + '</p></div>' : '') +
       (p.code === 'tal100' ? '<div class="card card--tap" data-go="talguard" role="button" tabindex="0"><div class="card-head"><span class="row-ic">' + ic('shield') + '</span><div class="row-main"><div class="row-title">100일간 지니는 수호 부적 2종</div><div class="row-sub">28숙 성부 · 태을부</div></div>' + ic('chevR', 'ic--s') + '</div></div>' : '') +
       dosa(esc(D.carry)) +
       '<div class="list list--card"><div class="row row--tap" data-go="tallist" role="button" tabindex="0"><span class="row-ic">' + ic('book') + '</span><div class="row-main"><div class="row-title">100일 차례 보기</div><div class="row-sub">날마다 어떤 기도를 올리는지</div></div>' + ic('chevR', 'ic--s') + '</div>' +
@@ -153,7 +154,7 @@
 
   /* ---------- 오늘의 부적: 살펴보기 → 기도 시작 → 기도 끝(태우기) ---------- */
   S.talday = function (st) {
-    const p = current(st), stt = p ? status(p) : 'none';
+    const p = current(st), stt = p ? status(p, isAdmin(st)) : 'none';
     if (stt !== 'ready' && stt !== 'praying') {
       return '<div class="screen">' + appbar({ back: true, title: '오늘의 부적' }) + '<main class="content content--center" style="justify-content:center;gap:12px">' + ashStrip +
         '<h2 class="h2">' + (stt === 'wait' ? '오늘 부적은 이미 태워 올렸어요' : '열 수 있는 부적이 없어요') + '</h2><p class="body" style="color:var(--ink-2)">' + (stt === 'wait' ? '다음 부적은 내일 0시에 열려요.' : '묶음을 고르면 오늘 첫 부적이 열려요.') + '</p></main>' +
@@ -221,7 +222,7 @@
     const trial = CFG.trial && !t.trial ? '<div class="card card--gold"><div class="section-head"><h3 class="h3">제1일 부적 무료 체험</h3><span class="pill pill--gold">0원</span></div><p class="cap" style="color:var(--gold-ink)">28숙 각성부를 열어 기도하고 태워 올리는 과정을 먼저 해 볼 수 있어요. 기기마다 한 번.</p><button class="btn btn--dark btn--sm" style="width:100%" data-act="tal-trial">무료로 올려 보기</button></div>' : '';
     return '<div class="screen">' + appbar({ back: true, title: '부적 묶음', eyebrow: '지극정성 100일 기도부적' }) +
       '<main class="content" style="gap:14px">' +
-      dosa('묶음을 고르면 <b>하루에 한 장씩</b> 열리네. 남은 부적을 모두 태워 올려야 같은 묶음을 다시 시작할 수 있으니, 정성껏 이어 가게.') +
+      (isAdmin(st) ? '<div class="card card--gold"><h3 class="h3">관리자 테스트 해금</h3><p class="cap">묶음·낱개를 누르면 결제 없이 바로 지급돼요. 100일 어느 날이든 차례에서 골라 열 수 있어요.</p></div>' : '') + dosa('묶음을 고르면 <b>하루에 한 장씩</b> 열리네. 남은 부적을 모두 태워 올려야 같은 묶음을 다시 시작할 수 있으니, 정성껏 이어 가게.') +
       trial + prod('tal100', true) + prod('tal28') + prod('tal72') + one +
       '<p class="cap">결제 기능은 준비 중이에요. 지금은 무료 체험 부적만 열 수 있고, 기도 끝을 누른 부적은 되돌릴 수 없어요.</p>' +
       '</main></div>';
@@ -229,13 +230,13 @@
 
   /* ---------- 100일 차례 · 부적 소개 (그림은 흐리게 — 연 날에만 또렷이 보인다) ---------- */
   S.tallist = function (st) {
-    const f = st.talF === 'a' || st.talF === 'b' ? st.talF : 'all', p = current(st), wait = !!p && status(p) === 'wait';   // 오늘 이미 올렸으면 다음 부적은 내일 열린다
+    const f = st.talF === 'a' || st.talF === 'b' ? st.talF : 'all', p = current(st), wait = !!p && status(p, isAdmin(st)) === 'wait';   // 오늘 이미 올렸으면 다음 부적은 내일 열린다
     const chip = (k, l) => '<button class="chip' + (f === k ? ' is-on' : '') + '" data-set="talF" data-val="' + k + '">' + l + '</button>';
     const rows = D.days.filter(r => f === 'all' || (f === 'a') === (r.d <= 28)).map(r => {
       const own = p && r.d >= p.from && r.d < p.from + p.total, burned = own && r.d < p.from + p.used, now = own && r.d === dayOf(p);
       return '<button class="tal-row" data-act="tal-info" data-d="' + r.d + '">' + (burned ? '<span class="tal-thumb is-burn" aria-hidden="true"></span>' : '<span class="tal-thumb"><img src="' + IMG + 't/' + pad3(r.d) + '.webp" alt="" width="40" height="78" loading="lazy"></span>') +
         '<span class="row-main"><span class="row-title">제' + r.d + '일 · ' + esc(r.n) + '</span><span class="row-sub">' + esc(gist(r)) + '</span></span>' +
-        (burned ? '<span class="pill pill--muted pill--xs">올림</span>' : now ? (wait ? '<span class="pill pill--muted pill--xs">내일</span>' : '<span class="pill pill--gold pill--xs">오늘</span>') : ic('chevR', 'ic--s')) + '</button>';
+        (isAdmin(st) ? '<span class="pill pill--gold pill--xs">해금</span>' : burned ? '<span class="pill pill--muted pill--xs">올림</span>' : now ? (wait ? '<span class="pill pill--muted pill--xs">내일</span>' : '<span class="pill pill--gold pill--xs">오늘</span>') : ic('chevR', 'ic--s')) + '</button>';
     }).join('');
     return '<div class="screen">' + appbar({ back: true, title: '100일 차례', eyebrow: '기도부적' }) +
       '<main class="content" style="gap:10px"><div class="chips chips--scroll">' + chip('all', '전체 100일') + chip('a', '북두칠성 28일') + chip('b', '진택 72일') + '</div>' +
@@ -244,24 +245,24 @@
 
   S.talinfo = function (st) {
     const d = Math.min(100, Math.max(1, st.talD | 0 || 1)), r = info(d), t = T(st), p = current(st), a = d <= 28;
-    const mine = p && d === dayOf(p) && (status(p) === 'ready' || status(p) === 'praying');
+    const mine = p && d === dayOf(p) && (status(p, isAdmin(st)) === 'ready' || status(p, isAdmin(st)) === 'praying');
     const burned = live(t).concat(t.packs.filter(x => x.used >= x.total)).some(x => d >= x.from && d < x.from + x.used);
     const why = blocked(t, 'tal1', d);
     return '<div class="screen">' + appbar({ back: true, eyebrow: '제' + d + '일 · ' + part(d), title: esc(r.n) }) +
       '<main class="content" style="gap:12px">' +
-      '<div class="tal-today">' + (burned ? ashStrip : '<div class="tal-strip tal-strip--blur"><img src="' + IMG + 't/' + pad3(d) + '.webp" width="92" height="' + Math.round(92 * hOf(d) / D.w) + '" alt=""><span class="lock">' + ic('lock') + '</span></div>') +
+      '<div class="tal-today">' + (isAdmin(st) ? strip(d) : burned ? ashStrip : '<div class="tal-strip tal-strip--blur"><img src="' + IMG + 't/' + pad3(d) + '.webp" width="92" height="' + Math.round(92 * hOf(d) / D.w) + '" alt=""><span class="lock">' + ic('lock') + '</span></div>') +
       '<div class="row-main" style="gap:8px"><h3 class="h3">' + esc(gist(r)) + '</h3>' + (a ? '<p class="cap">' + esc(r.lf) + '<br>' + esc(r.s) + ' · ' + esc(r.c) + '</p>' : '<p class="cap">원전 명문 ' + esc(r.o) + '</p>') +
       (burned ? '<span class="pill pill--muted" style="align-self:flex-start">이미 태워 올린 부적</span>' : '') + '</div></div>' +
-      '<div class="card"><h3 class="h3">기도 내용</h3><p class="body">' + esc(r.w) + '</p></div>' +
+      (isAdmin(st) ? '<div class="card card--gold"><h3 class="h3">기도 문구 (관리자 테스트)</h3><div class="tal-prayer">' + esc(r.p) + '</div></div>' : '') + '<div class="card"><h3 class="h3">기도 내용</h3><p class="body">' + esc(r.w) + '</p></div>' +
       '<div class="card"><h3 class="h3">효험</h3>' + bul(r.e) + '</div>' +
-      '<p class="cap">부적 그림과 기도 문구는 부적을 연 날에 또렷이 볼 수 있어요.</p></main>' +
-      '<div class="cta">' + (mine ? '<button class="btn btn--primary" data-go="talday">오늘의 부적 열기</button>'
+      '<p class="cap">' + (isAdmin(st) ? '관리자 테스트 모드: 그림·기도 문구가 전부 열려 있어요.' : '부적 그림과 기도 문구는 부적을 연 날에 또렷이 볼 수 있어요.') + '</p></main>' +
+      '<div class="cta">' + (isAdmin(st) ? '<button class="btn btn--primary" data-act="tal-admin-day" data-d="' + d + '">제' + d + '일 부적 열기 (관리자 테스트)</button>' : mine ? '<button class="btn btn--primary" data-go="talday">오늘의 부적 열기</button>'
         : P.tal1 && P.tal1.active !== false ? '<button class="btn btn--primary" data-act="tal-buy1" data-d="' + d + '"' + (why ? ' disabled' : '') + '>이 부적 한 장 시작하기</button>' + (why ? '<p class="cap" style="text-align:center">' + esc(why) + '</p>' : '') : '') +
       '</div></div>';
   };
 
   S.talguard = function (st) {
-    const ok = live(T(st)).some(p => p.code === 'tal100');
+    const ok = isAdmin(st) || live(T(st)).some(p => p.code === 'tal100');
     return '<div class="screen">' + appbar({ back: true, title: '수호 부적 2종', eyebrow: '100일간 지니는 공통 부적' }) +
       '<main class="content" style="gap:12px">' + (ok
         ? '<div class="tal-guard">' + D.guardians.map((g, i) => '<figure><img src="' + IMG + 'g' + (i + 1) + '.webp" width="' + D.w + '" height="' + g.h + '" alt="' + esc(g.n) + '" draggable="false"><figcaption class="cap">(' + (i + 1) + ') ' + esc(g.n) + '</figcaption></figure>').join('') + '</div>' +
@@ -273,7 +274,7 @@
   /* ---------- 홈 카드 (묶음을 진행 중일 때만) ---------- */
   X.home.push(function (st) {
     const p = current(st); if (!p) return '';
-    const stt = status(p), d = dayOf(p);
+    const stt = status(p, isAdmin(st)), d = dayOf(p);
     return '<div class="card card--gold card--tap" style="width:100%;flex-direction:row;align-items:center;gap:12px;text-align:left" data-go="' + (stt === 'wait' ? 'tal' : 'talday') + '" role="button" tabindex="0"><span class="row-ic" style="background:#fff;color:var(--tal-red)">' + ic('talis') + '</span>' +
       '<div class="row-main"><div class="row-title">' + (stt === 'wait' ? '오늘 기도 완료 · 남은 부적 ' + left(p) + '장' : '오늘의 부적 · 제' + d + '일 ' + esc(info(d).n)) + '</div><div class="row-sub">' + (stt === 'wait' ? '다음 부적은 내일 열려요' : '기도하고 태워 올리기') + '</div></div>' + ic('chevR', 'ic--s') + '</div>';
   });
@@ -325,19 +326,24 @@
     'tal-sel': el => { T(A().state()).sel = el.dataset.id; A().render(); },
     'tal-cell': el => {
       const st = A().state(), p = current(st); if (!p) return;
-      const i = +el.dataset.i, stt = status(p);
+      if (isAdmin(st)) { p.used = Math.min(p.total - 1, Math.max(0, +el.dataset.i || 0)); p.last = ''; p.pray = null; A().save(); A().go('talday'); return; }
+      const i = +el.dataset.i, stt = status(p, isAdmin(st));
       if (i < p.used) A().toast('이미 태워 올린 부적은 다시 열 수 없어요', 'flame');
       else if (i === p.used && stt !== 'wait') A().go('talday');
       else A().toast('제' + (p.from + i) + '일 부적은 ' + (i - p.used + (stt === 'wait' ? 1 : 0)) + '일 뒤에 열려요 · 하루 한 장', 'lock');
     },
     'tal-info': el => A().go('talinfo', { talD: +el.dataset.d || 1 }),
     'tal-buy': el => {
-      const st = A().state(), why = blocked(T(st), el.dataset.code, 0);
+      const st = A().state();
+      if (isAdmin(st)) { const code = el.dataset.code, have = live(T(st)).find(x => x.code === code); if (have) { T(st).sel = have.id; A().save(); A().go('tal'); } else { const pp = P[code]; addPack(st, { id: 'ADM-' + Date.now().toString(36), code: code, from: pp.from || 1, total: pp.total, used: 0, last: '', bought: today(), pray: null }); A().save(); A().go('talday'); } A().toast('관리자 테스트 해금 · 묶음이 지급됐어요', 'sparkle'); return; }
+      const why = blocked(T(st), el.dataset.code, 0);
       if (why) { A().toast(why, 'info'); return; }
       A().toast('결제 기능은 준비 중입니다 · 지금은 무료 기능만 쓸 수 있어요', 'info');
     },
     'tal-buy1': el => {
-      const st = A().state(), d = +el.dataset.d || 1, why = blocked(T(st), 'tal1', d);
+      const st = A().state(), d = +el.dataset.d || 1;
+      if (isAdmin(st)) { X.acts['tal-admin-day']({ dataset: { d: d } }); return; }
+      const why = blocked(T(st), 'tal1', d);
       if (why) { A().toast(why, 'info'); return; }
       A().toast('결제 기능은 준비 중입니다 · 지금은 무료 기능만 쓸 수 있어요', 'info');
     },
@@ -349,11 +355,21 @@
       st.history = st.history.filter(r => r !== 'talshop');
       A().go('talday'); A().toast('제1일 부적이 열렸어요', 'sparkle');
     },
+    'tal-admin-start': () => { X.acts['tal-admin-day']({ dataset: { d: 1 } }); },
+    'tal-admin-day': el => {
+      const st = A().state(); if (!isAdmin(st)) return;
+      const d = Math.min(100, Math.max(1, +el.dataset.d || 1)), t = T(st);
+      let p = live(t).find(x => x.code === 'tal100');
+      if (!p) p = addPack(st, { id: 'ADM-' + Date.now().toString(36), code: 'tal100', from: 1, total: 100, used: 0, last: '', bought: today(), pray: null });
+      t.sel = p.id; p.used = d - 1; p.last = ''; p.pray = null;
+      st.history = (st.history || []).filter(r => r !== 'talshop' && r !== 'tallist' && r !== 'talinfo');
+      A().save(); A().go('talday'); A().toast('관리자 테스트 · 제' + d + '일 부적이 열렸어요', 'sparkle');
+    },
     'tal-my-save': () => { const ta = A().phone.querySelector('#talMyPrayer'); if (ta) T(A().state()).myPrayer = ta.value; A().save(); A().render(); A().toast('내 기도 문구를 저장했어요 · 기도할 때 함께 읽어 보세요', 'check'); },
-    'tal-pray': () => { const p = current(A().state()); if (!p || status(p) !== 'ready') return; p.pray = { seq: p.used + 1, at: Date.now() }; A().render(); const c = A().phone.querySelector('.content'); if (c) c.scrollTop = 0; },
+    'tal-pray': () => { const st = A().state(), p = current(st); if (!p || status(p, isAdmin(st)) !== 'ready') return; p.pray = { seq: p.used + 1, at: Date.now() }; A().render(); const c = A().phone.querySelector('.content'); if (c) c.scrollTop = 0; },
     'tal-unpray': () => { const p = current(A().state()); if (p) p.pray = null; A().render(); },
     'tal-end': () => {
-      const st = A().state(), p = current(st); if (!p || status(p) !== 'praying') return;
+      const st = A().state(), p = current(st); if (!p || status(p, isAdmin(st)) !== 'praying') return;
       const d = dayOf(p), r = info(d);
       A().sheet('기도를 마치고 부적을 태울까요?', '제' + d + '일 부적 「' + esc(r.n) + '」이 불에 타 사라져요. 태운 부적은 다시 열 수 없고, 남은 부적은 ' + (left(p) - 1) + '장이 돼요.', '태워 올리기', () => burnNow(p.id), true);
     },
@@ -380,7 +396,7 @@
   }
   function burnNow(packId) {
     const st = A().state(), p = T(st).packs.find(x => x.id === packId);
-    if (!p || status(p) !== 'praying') return;
+    if (!p || status(p, isAdmin(st)) !== 'praying') return;
     const rec = commit(st, p);
     burnOverlay(rec, () => {
       const s = A().state();
