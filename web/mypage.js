@@ -6,7 +6,7 @@
   const AT = window.AT, X = window.ATX;
   if (!AT || !X) return;
   const S = AT.screens, ic = AT.ic, esc = AT.escHtml, fmt = AT.fmt, appbar = AT.appbar, tabbar = AT.tabbar;
-  const GOLD = ['사업번창·금옥만당 재신부','관우 여의 재원광진부','10조원 적갑부','장원급제부적','팔만사천조왕성부','대인관계 원만부적','질병소멸 가내평안부','수복강녕장수부','가운번성번창부','문서체결 인수부','삼재액운 소멸부','관재구설 시비 소멸부','대중인기 구독자수 무량증가부','학업성취부','복돼지 사업번창부'];
+  const GOLD = ["문재신 초재만당부", "관성제군 상고흥왕부", "홍옥신호 십조황금노적부", "장원급제 출세성취부", "삼족오 성왕 가화만사성부", "호토화합 대인관계원만부", "질병소멸 가내평안부", "수복강녕 선학연실 무병장수부", "가운만사 태극팔괘 행복성취부", "문서계약성사부", "삼두응호 탁진삼재부", "구사대길 관재구설소멸부", "만인래집 구독자무량증가부", "세종대왕 훈민개지부", "만복 부귀장생돈부"];
   const gimg = n => 'img/gold/g' + String(n).padStart(2, '0') + '.webp';
   const chev = '<span class="row-val">' + ic('chevR', 'ic--s') + '</span>';
   function row(icon, title, sub, right, attrs) {
