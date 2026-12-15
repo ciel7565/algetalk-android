@@ -21,6 +21,30 @@
   const COLORS = ['#5B3FE0', '#D9453D', '#1F9D61', '#C9861B', '#2F6FDE', '#B0418F', '#4B5563'];
   const hue = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return COLORS[h % COLORS.length]; };
   const avatar = nick => '<span class="sn-av" style="background:' + hue(nick) + '" aria-hidden="true">' + esc(nick === '나' ? '나' : nick.replace(/^주인님\s*/, '').slice(0, 1) || '주') + '</span>';
+  /* 실명 마스킹: 본인인증 후 실명으로 등록돼도 화면에는 가려서 보인다.
+     2자: 전* / 3자: 전**웅? 규칙: 첫 글자 + * + 마지막 글자 (전찬웅→전*웅), 4자 이상: 첫 글자+**+마지막 글자.
+     이미 마스킹된 이름(하늘**)과 '나'는 그대로. 광장 이름(닉네임)도 같은 규칙으로 가린다. */
+  const maskName = v => {
+    const n = String(v || '').trim(); if (!n || n === '나' || n.indexOf('*') >= 0) return n;
+    const ch = Array.from(n.replace(/^주인님\s*/, ''));
+    if (ch.length <= 1) return n;
+    if (ch.length === 2) return ch[0] + '*';
+    if (ch.length === 3) return ch[0] + '*' + ch[2];
+    return ch[0] + '**' + ch[ch.length - 1];
+  };
+  window.ATMaskName = maskName;
+  /* 로그인 게이트: 글·댓글 등록은 로그인 상태에서만. 현재 실제 로그인은 관리자 로그인뿐이고
+     일반 로그인은 연동 준비 중이라, 비로그인 시 로그인 안내로 유도한다 (가짜 인증 금지). */
+  const loggedIn = st => !!(st && st.admin);
+  function loginGate() {
+    const A = window.ATApp;
+    if (A && A.sheet) A.sheet('로그인 후 등록할 수 있어요', '광장 글과 댓글은 로그인한 분만 등록할 수 있어요. 본인인증으로 등록한 실명은 가려서(예: 전*웅) 표시돼요. 일반 로그인·본인인증은 준비 중이며, 관리자 로그인은 지금 사용할 수 있어요.', '관리자 로그인', () => {
+      const b = document.createElement('button'); b.dataset.act = 'admin-login'; b.style.display = 'none';
+      document.getElementById('phone').appendChild(b); b.click(); b.remove();
+    });
+    else if (A) A.toast('로그인 후 등록할 수 있어요', 'info');
+    return false;
+  }
   function ago(t) {
     if (!t) return '';
     const s = Math.max(0, Math.floor((Date.now() - t) / 1000));
@@ -57,7 +81,7 @@
     const c = x.c, k = kindOf(c), me = mine(c), nick = me ? (N(st).nick || '나') : c.nick;
     const sub = k === 'wish' && (c.days || c.plays) ? (c.days | 0) + '일 재생 · ' + fmt(c.plays | 0) + '번 전달' : '';
     const meta = [ago(c.t), sub, c.sid > 0 || !me ? '' : c.sid === -1 ? '이 기기에만 있어요' : '올리는 중…'].filter(Boolean).join(' · ');
-    return '<article class="card sn-post" data-i="' + x.i + '"><div class="card-head">' + avatar(me ? '나' : c.nick) + '<div class="row-main"><div class="row-title">' + esc(nick) + (me ? ' <span class="pill pill--xs pill--outline">내 글</span>' : '') + (c.sample === true && !me ? ' <span class="pill pill--xs pill--muted sn-sample">예시</span>' : '') + '</div><div class="sn-meta">' + esc(meta) + '</div></div>' +
+    return '<article class="card sn-post" data-i="' + x.i + '"><div class="card-head">' + avatar(me ? '나' : c.nick) + '<div class="row-main"><div class="row-title">' + esc(maskName(nick)) + (me ? ' <span class="pill pill--xs pill--outline">내 글</span>' : '') + (c.sample === true && !me ? ' <span class="pill pill--xs pill--muted sn-sample">예시</span>' : '') + '</div><div class="sn-meta">' + esc(meta) + '</div></div>' +
       '<span class="pill pill--xs pill--' + KIND[k][1] + '">' + KIND[k][0] + (k === 'wish' && AT.CATS[c.cat] ? ' · ' + AT.CATS[c.cat][0] : '') + '</span></div>' +
       '<p class="sn-text"' + (full ? '' : ' data-act="sn-open" data-i="' + x.i + '" role="button" tabindex="0"') + '>' + esc(c.text) + '</p>' +
       '<div class="sn-acts"><button class="btn btn--xs btn--outline" data-act="cheer" data-i="' + x.i + '" aria-label="응원 ' + (c.cheers | 0) + '개">' + ic('heart', 'ic--xs') + ' 응원 ' + fmt(c.cheers | 0) + '</button>' +
@@ -109,7 +133,7 @@
     const sid = x.c.sid > 0 ? x.c.sid : 0, cache = sid ? n.cache[sid] : null, list = cache && Array.isArray(cache.list) ? cache.list : null;
     const cm = !sid ? '<p class="cap" style="text-align:center;padding:12px">글이 서버에 올라간 뒤 댓글을 쓸 수 있어요.</p>'
       : !list ? '<p class="cap" id="snLoading" style="text-align:center;padding:12px">' + (cache && cache.error ? '댓글을 불러오지 못했어요. 연결을 확인해 주세요.' : '댓글을 불러오는 중…') + '</p>'
-        : list.length ? '<div class="list list--card">' + list.map(c => '<div class="sn-cmt">' + avatar(c.mine ? '나' : c.nick) + '<div class="row-main"><div class="sn-meta"><b style="color:var(--ink)">' + esc(c.mine ? (n.nick || '나') : c.nick) + '</b> · ' + esc(ago(c.t)) + '</div><p class="sn-text" style="font-size:14px">' + esc(c.text) + '</p></div>' +
+        : list.length ? '<div class="list list--card">' + list.map(c => '<div class="sn-cmt">' + avatar(c.mine ? '나' : c.nick) + '<div class="row-main"><div class="sn-meta"><b style="color:var(--ink)">' + esc(maskName(c.mine ? (n.nick || '나') : c.nick)) + '</b> · ' + esc(ago(c.t)) + '</div><p class="sn-text" style="font-size:14px">' + esc(c.text) + '</p></div>' +
           (c.mine ? '<button class="btn btn--xs btn--ghost" data-act="sn-cdel" data-id="' + (c.id | 0) + '" aria-label="내 댓글 지우기">' + ic('trash', 'ic--s') + '</button>' : '') + '</div>').join('') + '</div>'
           : '<p class="cap" style="text-align:center;padding:12px">첫 댓글을 남겨 보세요.</p>';
     return '<div class="screen">' + appbar({ back: true, title: KIND[kindOf(x.c)][0], eyebrow: '광장' }) +
@@ -184,9 +208,9 @@
 
   /* ---------- 동작 ---------- */
   Object.assign(X.acts, {
-    'sn-write': () => { const n = N(A().state()); if (WRITE.indexOf(n.draft.kind) < 0) n.draft.kind = 'free'; A().go('snswrite'); },
+    'sn-write': () => { if (!loggedIn(A().state())) { loginGate(); return; } const n = N(A().state()); if (WRITE.indexOf(n.draft.kind) < 0) n.draft.kind = 'free'; A().go('snswrite'); },
     'sn-kind': el => { const n = N(A().state()), ta = A().phone.querySelector('#snText'); if (ta) n.draft.text = clean(ta.value, MAX); n.draft.kind = WRITE.indexOf(el.dataset.k) >= 0 ? el.dataset.k : 'free'; A().render(); },
-    'sn-post': () => {
+    'sn-post': () => { if (!loggedIn(A().state())) { loginGate(); return; }
       const st = A().state(), n = N(st), ta = A().phone.querySelector('#snText'), text = clean(ta ? ta.value : n.draft.text, MAX).trim();
       if (text.length < 2) { A().toast('두 글자 이상 적어 주세요', 'info'); return; }
       const why = blocked(text); if (why) { A().toast(why, 'info'); return; }
@@ -224,7 +248,7 @@
         }, true);
       }));
     },
-    'sn-csend': () => {
+    'sn-csend': () => { if (!loggedIn(A().state())) { loginGate(); return; }
       const st = A().state(), x = findPost(st), ta = A().phone.querySelector('#snCmt'), text = clean(ta ? ta.value : '', CMAX).trim(), sv = server();
       if (!x || !(x.c.sid > 0)) return;
       if (text.length < 1) { A().toast('댓글을 적어 주세요', 'info'); return; }

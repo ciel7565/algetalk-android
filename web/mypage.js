@@ -52,6 +52,8 @@
         : row('user', '일반 로그인', '로그인 기능 준비 중 · 지금은 로그인 없이 전 기능 무료', '<span class="row-val">준비 중</span>', ' data-act="login"') +
           row('shield', '관리자 로그인', '관리자 전용 입구', chev, ' data-act="admin-login"')) +
 
+      sec('본인인증', row('shield', '본인인증 상태', '본인인증 연동 준비 중 · 인증 후 실명은 가려서 표시돼요 (예: 전*웅)', '<span class="row-val">준비 중</span>', ' data-act="verify"') +
+        row('user', '광장 표시 이름', esc(window.ATMaskName ? window.ATMaskName(nick || st.user.name || '주인님') : (nick || '주인님')) + ' 로 표시돼요', '')) +
       /* 내 활동 요약 */
       '<div class="mp-stats">' + stat(fmt(st.todayPlays | 0), '오늘 전달') + stat((st.streak | 0) + '일', '연속 기록') +
       stat(wishes.length + '개', '내 소원') + stat(seen.length + '/15', '황금부적') + '</div>' +
@@ -84,6 +86,10 @@
         row('card', '결제 내역이 없어요', '구독·결제 기능 준비 중 · 결제된 금액이 없습니다', '<span class="row-val">준비 중</span>', ' data-go="paywall"') +
         row('card', '구독 관리', '지금은 모든 기능을 무료로 쓸 수 있어요', chev, ' data-go="paywall"')) +
 
+      sec('연동 상태 (로그인 · 본인인증 · 결제)',
+        row('user', '1단계 로그인', st.admin ? '관리자 로그인됨 · 일반 로그인 연동 준비 중' : '일반 로그인 연동 준비 중', '<span class="row-val">' + (st.admin ? '관리자' : '준비 중') + '</span>', st.admin ? '' : ' data-act="admin-login"') +
+        row('shield', '2단계 본인인증', '연동 준비 중 · 인증 후 실명은 가려서 표시 (예: 전*웅)', '<span class="row-val">준비 중</span>', ' data-act="verify"') +
+        row('card', '3단계 결제', '결제 연동 준비 중 · 지금은 전 기능 무료', '<span class="row-val">준비 중</span>', ' data-go="paywall"')) +
       sec('설정 · 지원',
         row('sliders', '설정', '재생 · 알림 · 언어 · 볼륨', chev, ' data-go="settings"') +
         row('bell', '알림 설정', '스트릭 · 챌린지 알림', chev, ' data-go="settings"') +
