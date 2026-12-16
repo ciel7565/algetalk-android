@@ -189,6 +189,7 @@
         '<div class="cta"><button class="btn btn--primary" data-go="' + (stt === 'wait' ? 'tal' : 'talshop') + '">' + (stt === 'wait' ? '기도부적으로' : '부적 묶음 고르기') + '</button></div></div>';
     }
     const d = dayOf(p), r = info(d), pray = stt === 'praying', a = d <= 28;
+    const illu = '<figure class="tal-illu" style="margin:0"><img loading="lazy" decoding="async" src="img/tal-illu/' + pad3(d) + '.webp" width="440" height="363" style="width:100%;height:auto;border-radius:16px" alt="제' + d + '일 성신 일러스트"><figcaption class="cap">제' + d + '일 · ' + esc(r.l) + '</figcaption></figure>';
     const paper = '<div class="tal-paper' + (pray ? ' tal-paper--pray' : '') + '"><img decoding="async" src="' + IMG + pad3(d) + '.webp" width="' + D.w + '" height="' + hOf(d) + '" alt="제' + d + '일 부적 ' + esc(r.n) + '" draggable="false"></div>';
     let body;
     if (pray) {
@@ -207,7 +208,7 @@
         '<div class="card card--soft"><div class="label">실천 안내</div><p class="body">' + esc(D.carry) + '</p></div>' + myPrayerCard(st);
     }
     return '<div class="screen">' + appbar({ back: true, eyebrow: '제' + d + '일 · ' + part(d), title: esc(r.n) }) +
-      '<main class="content" style="gap:12px">' + (window.AT_HERITAGE?window.AT_HERITAGE.jangdok(d,r):'') + paper + body + autoBurnCard(st) + (window.AT_HERITAGE?window.AT_HERITAGE.orderCard('지극정성 100일 기도부적 (정사각 카드형)'):'') + '</main>' +
+      '<main class="content" style="gap:12px">' + (window.AT_HERITAGE?window.AT_HERITAGE.jangdok(d,r):'') + illu + paper + body + autoBurnCard(st) + (window.AT_HERITAGE?window.AT_HERITAGE.orderCard('지극정성 100일 기도부적 (정사각 카드형)'):'') + '</main>' +
       '<div class="cta">' + (pray
         ? '<button class="btn btn--dark" data-act="tal-end">' + ic('flame', 'ic--s') + (T(st).autoBurn ? ' 기도 끝 · 자동 소각하기' : ' 기도 끝 · 소각 방식 고르기') + '</button>' +
         '<div style="display:flex;gap:8px"><button class="btn btn--secondary" style="flex:1" data-act="tal-manual-burn">' + ic('flame', 'ic--s') + ' 수동 소각</button>' +
