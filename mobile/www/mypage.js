@@ -30,6 +30,7 @@
     const savedNames = (st.naming && st.naming.saved) || st.savedNames || [];
     st.user = st.user || {};
     const badge = st.admin ? '<span class="pill pill--accent">관리자 · 무제한 무료</span>'
+      : window.AT_FREE ? '<span class="pill pill--muted">무료 · 모든 기능</span>'
       : st.user.premium ? '<span class="pill pill--accent">프리미엄</span>' : '<span class="pill pill--muted">무료 이용 중</span>';
     const goldThumbs = list => Array.from(new Set((Array.isArray(list) ? list : []).filter(n => Number.isInteger(n) && n >= 1 && n <= 15))).slice(0, 8).map(n =>
       '<button class="mp-thumb" data-act="gold-open" data-n="' + n + '"><img src="' + gimg(n) + '" alt="" loading="lazy" decoding="async" decoding="async" draggable="false"><span>' + esc(GOLD[n - 1] || '') + '</span></button>').join('');
@@ -45,15 +46,15 @@
       '<button class="btn btn--xs btn--secondary" data-act="sn-nick">이름 바꾸기</button></div>' +
 
       /* 로그인 */
-      sec('로그인', st.admin
+      ((window.AT_FREE || window.AT_ADMIN_LOGIN !== true) && !st.admin ? '' : sec('로그인', st.admin
         ? row('shield', '관리자 모드 로그인 중', '모든 기능 무제한 무료 (테스트용)', '<span class="pill pill--accent">관리자</span>') +
           row('shield', '관리자 페이지', '관리자 전용 기능', chev, ' data-go="adminpage"') +
-          row('lock', '비밀번호 변경', '', chev, ' data-act="admin-change"') +
+          row('lock', '비밀번호 변경', '서버 관리자 웹에서 바꿔요', chev, ' data-act="admin-change"') +
           row('user', '로그아웃', '', chev, ' data-act="admin-logout"')
-        : row('user', '로그인', '아이디로 로그인 · 지금은 로그인 없이도 전 기능 무료', chev, ' data-act="login-id"')) +
+        : row('user', '로그인', '아이디로 로그인 · 지금은 로그인 없이도 전 기능 무료', chev, ' data-act="login-id"'))) +
 
-      sec('본인인증', row('shield', '본인인증 상태', '본인인증 연동 준비 중 · 인증 후 실명은 가려서 표시돼요 (예: 전*웅)', '<span class="row-val">준비 중</span>', ' data-act="verify"') +
-        row('user', '광장 표시 이름', esc(window.ATMaskName ? window.ATMaskName(nick || st.user.name || '주인님') : (nick || '주인님')) + ' 로 표시돼요', '')) +
+      (window.AT_FREE ? '' : sec('본인인증', row('shield', '본인인증 상태', '본인인증 연동 준비 중 · 인증 후 실명은 가려서 표시돼요 (예: 전*웅)', '<span class="row-val">준비 중</span>', ' data-act="verify"') +
+        row('user', '광장 표시 이름', esc(window.ATMaskName ? window.ATMaskName(nick || st.user.name || '주인님') : (nick || '주인님')) + ' 로 표시돼요', ''))) +
       /* 내 활동 요약 */
       '<div class="mp-stats">' + stat(fmt(st.todayPlays | 0), '오늘 전달') + stat((st.streak | 0) + '일', '연속 기록') +
       stat(wishes.length + '개', '내 소원') + stat(seen.length + '/15', '황금부적') + '</div>' +
@@ -64,9 +65,9 @@
         row('chart', '성장 기록', '스트릭 ' + (st.streak | 0) + '일 · 최고 ' + (st.bestStreak | 0) + '일', chev, ' data-go="growth"')) +
 
       sec('기도 · 부적',
-        row('flame', '100일 기도부적', packs.length ? '태워 올린 부적 ' + talUsed + ' / ' + talTotal + '장' : '아직 시작한 기도가 없어요', chev, ' data-go="tal"') +
+        (window.AT_FREE ? '' : row('flame', '100일 기도부적', packs.length ? '태워 올린 부적 ' + talUsed + ' / ' + talTotal + '장' : '아직 시작한 기도가 없어요', chev, ' data-go="tal"')) +
         row('sparkle', '황금부적 컬렉션', '열어 본 부적 ' + seen.length + '종 · 마음에 담은 부적 ' + fav.length + '종', chev, ' data-go="gold"') +
-        (tal.myPrayer ? row('edit', '내 기도 문구', esc(String(tal.myPrayer).slice(0, 40)), chev, ' data-go="tal"') : '')) +
+        (!window.AT_FREE && tal.myPrayer ? row('edit', '내 기도 문구', esc(String(tal.myPrayer).slice(0, 40)), chev, ' data-go="tal"') : '')) +
 
       (fav.length ? '<div><div class="section-head"><h3 class="h3">마음에 담은 부적</h3><span class="cap">' + fav.length + '종</span></div><div class="mp-thumbs">' + goldThumbs(fav) + '</div></div>' : '') +
       (recent.length ? '<div><div class="section-head"><h3 class="h3">최근 본 부적</h3></div><div class="mp-thumbs">' + goldThumbs(recent) + '</div></div>' : '') +
@@ -78,19 +79,19 @@
         row('sparkle', '오늘의 운세 · 띠별 운세 · 이름 · 만세력', '양력·음력 변환까지 한 화면에서 보기', chev, ' data-go="fortune"')) +
 
       /* 구입 · 결제 내역 — 실제 연동 전: 없음 상태만 */
-      sec('구입 내역',
+      (window.AT_FREE ? '' : sec('구입 내역',
         (orders.length || library.length
           ? row('book', '구입한 전자책', library.length + '권 · 내 서재에서 읽기', chev, ' data-go="library"')
           : row('gift', '구입한 내역이 없어요', '실물 부적 구입은 준비 중이에요 · 지금은 전 기능 무료', '<span class="row-val">준비 중</span>', ' data-act="gold-buy"')) +
-        row('sparkle', '실물 부적 구입 안내', '황금부적 실물 소장 안내', chev, ' data-go="gold"')) +
-      sec('결제 내역',
+        row('sparkle', '실물 부적 구입 안내', '황금부적 실물 소장 안내', chev, ' data-go="gold"'))) +
+      (window.AT_FREE ? '' : sec('결제 내역',
         row('card', '결제 내역이 없어요', '구독·결제 기능 준비 중 · 결제된 금액이 없습니다', '<span class="row-val">준비 중</span>', ' data-go="paywall"') +
-        row('card', '구독 관리', '지금은 모든 기능을 무료로 쓸 수 있어요', chev, ' data-go="paywall"')) +
+        row('card', '구독 관리', '지금은 모든 기능을 무료로 쓸 수 있어요', chev, ' data-go="paywall"'))) +
 
-      sec('연동 상태 (로그인 · 본인인증 · 결제)',
+      (window.AT_FREE ? '' : sec('연동 상태 (로그인 · 본인인증 · 결제)',
         row('user', '1단계 로그인', st.admin ? '로그인됨' : '로그인 연동 준비 중', '<span class="row-val">' + (st.admin ? '로그인됨' : '준비 중') + '</span>', st.admin ? '' : ' data-act="login-id"') +
         row('shield', '2단계 본인인증', '연동 준비 중 · 인증 후 실명은 가려서 표시 (예: 전*웅)', '<span class="row-val">준비 중</span>', ' data-act="verify"') +
-        row('card', '3단계 결제', '결제 연동 준비 중 · 지금은 전 기능 무료', '<span class="row-val">준비 중</span>', ' data-go="paywall"')) +
+        row('card', '3단계 결제', '결제 연동 준비 중 · 지금은 전 기능 무료', '<span class="row-val">준비 중</span>', ' data-go="paywall"'))) +
       sec('설정 · 지원',
         row('sliders', '설정', '재생 · 알림 · 언어 · 볼륨', chev, ' data-go="settings"') +
         row('bell', '알림 설정', '스트릭 · 챌린지 알림', chev, ' data-go="settings"') +
@@ -133,7 +134,7 @@
         row('download', '데이터 백업 (복사)', '현재 상태를 클립보드에 복사해요', chev, ' data-act="admin-backup"') +
         row('trash', '모든 데이터 초기화', '녹음·소원·기록을 지워요 (확인 후 실행)', chev, ' data-act="reset"')) +
       sec('계정',
-        row('lock', '비밀번호 변경', '출시 전 반드시 바꿔 주세요', chev, ' data-act="admin-change"') +
+        row('lock', '비밀번호 변경', '서버 관리자 웹에서 바꿔요', chev, ' data-act="admin-change"') +
         row('user', '로그아웃', '', chev, ' data-act="admin-logout"')) +
       '<p class="cap" style="text-align:center">관리자 페이지는 관리자 로그인 상태에서만 열려요.</p>' +
       '<div style="height:8px"></div></main>' + tabbar(st.route) + '</div>';

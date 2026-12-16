@@ -318,6 +318,8 @@
 
   async function syncNow(reason) {
     if (blocked) { setStatus('blocked'); return; }
+    /* 무료판: 시작 화면에서 약관·개인정보 수집에 동의하기 전에는 기기 등록을 포함해 서버로 아무것도 보내지 않는다 */
+    if (window.AT_FREE) { const c = (st() || {}).consent; if (!c || !c.at) { setStatus('offline'); return; } }
     if (busy) { again = true; return; }
     busy = true;
     try {
