@@ -295,3 +295,8 @@
 @media (prefers-reduced-motion:reduce){.pg-beam,.pg-combo,.pg-item-pop,.pg-banner,.pg-stage-cell,.pg-tile.is-sel>i{animation-duration:.01s!important}}
 
 /* 성씨 전체 목록 선택/검색 */
+
+/* ===== 0.15.24 소각 부적 전체 표시 (잘림 방지) ===== */
+.burn-ov{gap:8px}
+.burn-stage{max-height:46dvh}
+.burn-stage canvas.paper{width:100%;height:100%;object-fit:contain}

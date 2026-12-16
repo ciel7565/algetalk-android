@@ -116,7 +116,7 @@
       (list.length ? list.map((it, i) => card(it, g, i)).join('')
         : '<div class="gold-empty">' + ic('heart') + '<p>아직 마음에 담은 부적이 없습니다.<br>마음에 드는 부적의 하트를 눌러 담아 보세요.</p></div>') +
       '<div class="gold-empty" id="goldNoResult" style="display:none">' + ic('search') + '<p>찾으시는 부적이 보이지 않습니다. 다른 말로 찾아 보세요.</p></div></div>' +
-      '<div class="card gold-buy"><h3 class="h3">실물 부적 구입 안내</h3><p class="body" style="color:var(--ink-2)">특수목적부적을 카드 크기로 제작해 주문자 주소(외국 포함)로 택배 발송하는 서비스를 준비하고 있습니다. 지금은 주문 문의만 접수합니다.</p><button class="btn btn--gold wide" style="margin-top:10px" data-act="gold-buy">' + ic('sparkle', 'ic--s') + ' 구입 안내 보기</button></div>' +
+      '<div class="card gold-buy"><h3 class="h3">통합 쇼핑몰 · 실물 부적 구입문의</h3><p class="body" style="color:var(--ink-2)">특수목적부적을 카드 크기로 제작해 주문자 주소(외국 포함)로 택배 발송하는 서비스를 준비하고 있습니다. 지금은 주문 문의만 접수합니다.</p><button class="btn btn--gold wide" style="margin-top:10px" data-go="store">' + ic('sparkle', 'ic--s') + ' 쇼핑몰에서 구입문의</button></div>' +
       '<p class="cap" style="text-align:center">부적을 누르면 크게 감상하고, 정성을 담아 태워 올리는 미리보기도 하실 수 있습니다. 감상은 무료이고, 기도는 구입 시 시작할 수 있습니다.</p>' +
       '</main>' + tabbar('tal') + '</div>';
   };
@@ -140,8 +140,8 @@
       : '<div class="card gold-pray"><span class="pill pill--gold">' + ic('lock', 'ic--xs') + ' 기도문</span><h3 class="h3" style="margin-top:8px">기도는 구입 시 시작할 수 있어요</h3>' +
       '<p class="body">기도문과 7분 기도는 부적을 구입하시면 열려요. 구입 기능은 준비 중이라 지금은 구입할 수 없어요.</p>' +
       '<button class="btn btn--gold wide" style="margin-top:10px" data-act="gold-buy" data-n="' + it.n + '">' + ic('sparkle', 'ic--s') + ' 구입 안내 보기</button></div>') +
-      (window.AT_HERITAGE?window.AT_HERITAGE.orderCard(it.name):'') + '<div class="card gold-buy"><h3 class="h3">실물 부적 구입</h3><p class="body" style="color:var(--ink-2)">이 부적을 카드 크기로 제작해 국내·외 주소로 택배 발송하는 서비스를 준비하고 있습니다.</p>' +
-      '<button class="btn btn--gold wide" style="margin-top:10px" data-act="gold-buy" data-n="' + it.n + '">' + ic('sparkle', 'ic--s') + ' 구입 안내 보기</button></div>' +
+      '<div class="card gold-buy"><h3 class="h3">실물 부적 구입</h3><p class="body" style="color:var(--ink-2)">이 부적을 <b>카드 크기</b>로 제작해 주문자 주소(외국 포함)로 택배 발송하는 서비스를 준비하고 있습니다. 실제 결제·배송 연동 전이라 지금은 주문 문의만 접수하며, 결제나 카드 입력은 받지 않습니다.</p>' +
+      '<div class="shop-actions" style="margin-top:10px"><button class="btn btn--secondary" data-act="shop-add" data-kind="talisman" data-id="' + it.n + '">장바구니 담기</button><button class="btn btn--gold" data-act="shop-buy" data-kind="talisman" data-id="' + it.n + '">' + ic('sparkle', 'ic--s') + ' 바로 구입문의</button></div></div>' +
       '<div class="gold-actions">' +
       '<button class="btn btn--gold wide" data-act="gold-burn" data-n="' + it.n + '">' + ic('flame', 'ic--s') + ' 정성 담아 태워 올리기</button>' +
       '<button class="btn btn--secondary" data-act="gold-fav" data-n="' + it.n + '">' + ic('heart', 'ic--s') + (fav ? ' 담기 해제' : ' 마음에 담기') + '</button>' +

@@ -562,7 +562,7 @@
     'watch-ad': () => toast('광고 기능은 준비 중입니다 · 지금은 슬롯 제한 없이 무료로 쓸 수 있어요', 'info'),
     /* 결제 — 실제 결제 연동 전까지 구매·구독·카드 등록을 제공하지 않는다 (준비 중 안내만) */
     'buy-single': () => toast('결제 기능은 준비 중입니다 · 지금은 모든 기능을 무료로 쓸 수 있어요', 'info'),
-    'buy-book': () => toast('결제 기능은 준비 중입니다 · 미리보기까지 무료로 읽을 수 있어요', 'info'),
+    'buy-book': (el) => { const id = (el && el.dataset.book) || st.bookId || 'b1'; st.shopCart = Array.isArray(st.shopCart) ? st.shopCart : []; if (!st.shopCart.some(x => x && x.kind === 'book' && String(x.id) === String(id))) st.shopCart.push({ kind: 'book', id: String(id), qty: 1 }); save(); go('shoporder'); },
     subscribe: () => toast('구독 기능은 준비 중입니다 · 지금은 모든 기능을 무료로 쓸 수 있어요', 'info'),
     pay: () => toast('결제 기능은 준비 중입니다', 'info'),
     'billing-auth': () => toast('카드 등록 기능은 준비 중입니다', 'info'),

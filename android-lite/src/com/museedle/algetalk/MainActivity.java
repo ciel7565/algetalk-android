@@ -26,6 +26,8 @@ import android.webkit.WebSettings;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebResourceError;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -206,6 +208,20 @@ public class MainActivity extends Activity {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) { }
                 return true;
             }
+
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                // WebView 렌더러가 죽어도 앱 전체가 종료되지 않게 새 화면으로 복구
+                try { view.loadUrl(START); } catch (Exception ignored) { }
+                return true;
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError err) {
+                if (req != null && req.isForMainFrame()) {
+                    try { view.loadUrl(START); } catch (Exception ignored) { }
+                }
+            }
         });
 
         web.setWebChromeClient(new WebChromeClient() {
@@ -245,7 +261,13 @@ public class MainActivity extends Activity {
                     @Override public void onBackInvoked() { onBackPressed(); }
                 });
         }
-        if (saved != null) web.restoreState(saved);
+        // 업데이트 후 옛 WebView 캐시가 새 화면과 섞여 실행이 깨지는 것을 막는다 (버전당 1회)
+        try {
+            int vc = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+            android.content.SharedPreferences sp = getSharedPreferences("at", MODE_PRIVATE);
+            if (sp.getInt("cacheVc", 0) != vc) { web.clearCache(true); sp.edit().putInt("cacheVc", vc).apply(); }
+        } catch (Exception ignored) { }
+        if (saved != null && web.restoreState(saved) != null) { /* restored */ }
         else web.loadUrl(START);
     }
 

@@ -1,0 +1,37 @@
+/* 0.15.3 모션 극대화 + 태블릿/iPad 레이아웃 */
+@keyframes mp-in{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes mp-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes mp-glow{0%,100%{box-shadow:0 0 0 rgba(255,205,90,0)}50%{box-shadow:0 8px 32px rgba(255,190,70,.35)}}
+@keyframes mp-shine{from{background-position:-200% 0}to{background-position:200% 0}}
+@keyframes mp-pop{0%{transform:scale(1)}40%{transform:scale(.94)}100%{transform:scale(1)}}
+.mp-enter{animation:mp-in .55s cubic-bezier(.22,1,.36,1) both}
+.mp-stagger>*{animation:mp-in .55s cubic-bezier(.22,1,.36,1) both}
+.mp-stagger>*:nth-child(2){animation-delay:.05s}.mp-stagger>*:nth-child(3){animation-delay:.1s}
+.mp-stagger>*:nth-child(4){animation-delay:.15s}.mp-stagger>*:nth-child(5){animation-delay:.2s}
+.mp-stagger>*:nth-child(6){animation-delay:.25s}.mp-stagger>*:nth-child(7){animation-delay:.3s}
+.mp-stagger>*:nth-child(8){animation-delay:.35s}.mp-stagger>*:nth-child(n+9){animation-delay:.4s}
+button,.btn,[role="button"]{transition:transform .18s ease,filter .18s ease,box-shadow .25s ease}
+button:active,.btn:active{animation:mp-pop .28s ease;filter:brightness(1.08)}
+@media(hover:hover){button:hover,.btn:hover{transform:translateY(-2px);filter:brightness(1.05)}}
+.card,[class*="card"]{transition:transform .3s cubic-bezier(.22,1,.36,1),box-shadow .3s ease;will-change:transform}
+.mp-tilt{transform-style:preserve-3d;backface-visibility:hidden}
+.mp-float{animation:mp-float 4.5s ease-in-out infinite}
+.mp-glow{animation:mp-glow 3.2s ease-in-out infinite}
+#mp-particles{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.55}
+.screen{position:relative;z-index:2}
+/* 태블릿 / iPad: 넓은 화면에서 콘텐츠 폭 확장 + 그리드 다열 */
+@media(min-width:700px){
+  html.app .phone{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+  .content{max-width:880px;margin-left:auto;margin-right:auto;width:100%}
+  .grid,[class*="grid"]{grid-template-columns:repeat(3,1fr)!important}
+}
+@media(min-width:1024px){
+  .content{max-width:1080px}
+  .grid,[class*="grid"]{grid-template-columns:repeat(4,1fr)!important}
+  body{font-size:17px}
+}
+@media(prefers-reduced-motion:reduce){
+  .mp-enter,.mp-stagger>*,.mp-float,.mp-glow{animation:none!important}
+  button,.btn,.card{transition:none!important}
+  #mp-particles{display:none}
+}

@@ -31,7 +31,7 @@
   const dosa = (html, cls) => '<div class="dosa' + (cls ? ' ' + cls : '') + '"><img decoding="async" class="dosa-face" src="' + FACE + '" alt="일초선생" width="60" height="60"><div class="dosa-say"><span class="dosa-name">일초선생</span>' + html + '</div></div>';
 
   /* ---------- 상품 (이름·가격·판매 여부는 관리자 › 부적에서 바꾸면 sync.js 가 여기를 덮어쓴다) ---------- */
-  P.tal100 = { id: 'tal100', name: '지극정성 100일 기도부적 완전판', price: 99000, kind: 'once', from: 1, total: 100, desc: '북두칠성 28일 + 진택 72일 · 100일간 지니는 수호 부적 2종 포함', active: true };
+  P.tal100 = { id: 'tal100', name: '지극정성 100일 기도부적 완전판', price: 99000, kind: 'once', from: 1, total: 100, desc: '북두칠성 28일 + 진택 72일 · 100일간 지니는 수호 부적 2종 포함 (100일 기도 결제자 전용 · 100일 후 자동 삭제)', active: true };
   P.tal28 = { id: 'tal28', name: '북두칠성 28일 기도부적', price: 33000, kind: 'once', from: 1, total: 28, desc: '제1~28일 · 북두칠성과 28성군 기도부', active: true };
   P.tal72 = { id: 'tal72', name: '진택 72일 기도부적', price: 77000, kind: 'once', from: 29, total: 72, desc: '제29~100일 · 집과 가족을 지키는 진택 72령부', active: true };
   P.tal1 = { id: 'tal1', name: '낱개 기도부적', price: 1900, kind: 'once', total: 1, desc: '원하는 날의 부적 한 장', active: true };
@@ -84,10 +84,23 @@
   /* 기도 제한: 기도(100일 기도 진행·기도문)는 구입한 부적이 있을 때만 가능. 관리자만 모든 제한 해제 */
   const prayerAccess = st => isAdmin(st) || T(st).packs.some(x => !x.void && x.code !== 'trial');
   const PRAY_LOCK_MSG = '기도는 부적을 구입하시면 시작할 수 있어요 · 구입 준비 중';
+  /* 수호 부적 2종: 100일 기도(완전판) 결제한 사람만 제공. 100일 완료 또는 결제 후 100일이 지나면 자동 삭제돼 볼 수 없다. 관리자 예외. */
+  const GUARD_NOTICE = '수호 부적 2종은 100일 기도를 결제한 분께만 제공돼요. 100일이 지나면 자동으로 삭제돼서 더 이상 볼 수 없어요.';
+  const dayDiff = (a, b) => { const pa = String(a || '').split('-').map(Number), pb = String(b || '').split('-').map(Number); if (pa.length !== 3 || pb.length !== 3 || pa.some(isNaN) || pb.some(isNaN)) return 0; return Math.round((Date.UTC(pb[0], pb[1] - 1, pb[2]) - Date.UTC(pa[0], pa[1] - 1, pa[2])) / 86400000); };
+  const guardExpired = p => p.code === 'tal100' && !p.void && (p.used >= p.total || dayDiff(p.bought, today()) >= 100);
+  function purgeGuardians(st) {   /* 100일 지난 수호 부적 자동 삭제 표시 (한 번 삭제되면 되돌리지 않는다) */
+    if (isAdmin(st)) return false;
+    let changed = false;
+    T(st).packs.forEach(p => { if (guardExpired(p) && !p.guardGone) { p.guardGone = true; p.guardGoneAt = today(); changed = true; } });
+    if (changed && A() && A().save) A().save();
+    return changed;
+  }
+  const guardPack = st => { purgeGuardians(st); return T(st).packs.find(p => p.code === 'tal100' && !p.void && !p.guardGone && p.used < p.total && dayDiff(p.bought, today()) < 100) || null; };
+  const guardWasDeleted = st => T(st).packs.some(p => p.code === 'tal100' && (p.guardGone || guardExpired(p)));
   const REBUY_MSG = '태워 올린 부적은 다시 사용할 수 없어요 · 재구입하시면 다시 사용할 수 있어요 (구입 준비 중)';
 
   /* ---------- 부품 ---------- */
-  const strip = (d, cls) => '<div class="tal-strip' + (cls ? ' ' + cls : '') + '"><img src="' + IMG + pad3(d) + '.webp" width="' + D.w + '" height="' + hOf(d) + '" alt="제' + d + '일 부적" loading="lazy" decoding="async" draggable="false"></div>';
+  const strip = (d, cls) => '<div class="tal-strip' + (cls ? ' ' + cls : '') + '"><img src="img/tal-burn/' + pad3(d) + '.webp" width="250" height="596" alt="제' + d + '일 부적" loading="lazy" decoding="async" draggable="false"></div>';
   const ashStrip = '<div class="tal-strip tal-strip--ash" role="img" aria-label="태워 올린 부적">' + ic('flame') + '</div>';
   const bul = a => '<ul class="bul">' + a.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
   function untilMidnight() {
@@ -145,7 +158,7 @@
       card +
       (cells ? '<div class="card"><div class="section-head"><h3 class="h3">기도 달력</h3><span class="cap">숫자 = 일차</span></div><div class="tal-grid">' + cells + '</div>' +
         '<p class="cap">' + (isAdmin(st) ? '관리자 테스트 모드: 어느 칸이든 눌러 그날 부적을 바로 열 수 있어요.' : '검은 칸은 태워 올린 부적이에요. 한 번 올린 부적은 다시 열 수 없고, 재구입해야 다시 사용할 수 있어요.') + '</p></div>' : '') +
-      (p.code === 'tal100' ? '<div class="card card--tap" data-go="talguard" role="button" tabindex="0"><div class="card-head"><span class="row-ic">' + ic('shield') + '</span><div class="row-main"><div class="row-title">100일간 지니는 수호 부적 2종</div><div class="row-sub">28숙 성부 · 태을부</div></div>' + ic('chevR', 'ic--s') + '</div></div>' : '') +
+      (p.code === 'tal100' && (isAdmin(st) || guardPack(st)) ? '<div class="card card--tap" data-go="talguard" role="button" tabindex="0"><div class="card-head"><span class="row-ic">' + ic('shield') + '</span><div class="row-main"><div class="row-title">100일간 지니는 수호 부적 2종</div><div class="row-sub">28숙 성부 · 태을부 · 100일 기도 결제자 전용 · 100일 후 자동 삭제</div></div>' + ic('chevR', 'ic--s') + '</div></div>' : '') +
       dosa(esc(D.carry)) +
       '<div class="list list--card"><div class="row row--tap" data-go="tallist" role="button" tabindex="0"><span class="row-ic">' + ic('book') + '</span><div class="row-main"><div class="row-title">100일 차례 보기</div><div class="row-sub">날마다 어떤 기도를 올리는지</div></div>' + ic('chevR', 'ic--s') + '</div>' +
       '<div class="row row--tap" data-go="gold" role="button" tabindex="0"><span class="row-ic">' + ic('sparkle') + '</span><div class="row-main"><div class="row-title">황금부적 컬렉션</div><div class="row-sub">재물·건강·합격·액운소멸 부적 15종 · 전부 무료</div></div>' + ic('chevR', 'ic--s') + '</div>' +
@@ -189,26 +202,28 @@
         '<div class="cta"><button class="btn btn--primary" data-go="' + (stt === 'wait' ? 'tal' : 'talshop') + '">' + (stt === 'wait' ? '기도부적으로' : '부적 묶음 고르기') + '</button></div></div>';
     }
     const d = dayOf(p), r = info(d), pray = stt === 'praying', a = d <= 28;
-    const illu = '<figure class="tal-illu" style="margin:0"><img loading="lazy" decoding="async" src="img/tal-illu/' + pad3(d) + '.webp" width="440" height="363" style="width:100%;height:auto;border-radius:16px" alt="제' + d + '일 성신 일러스트"><figcaption class="cap">제' + d + '일 · ' + esc(r.l) + '</figcaption></figure>';
+    const illu = '<div class="cap">제' + d + '일 · ' + esc(r.l) + '</div>';
     const paper = '<div class="tal-paper' + (pray ? ' tal-paper--pray' : '') + '"><img decoding="async" src="' + IMG + pad3(d) + '.webp" width="' + D.w + '" height="' + hOf(d) + '" alt="제' + d + '일 부적 ' + esc(r.n) + '" draggable="false"></div>';
-    let body;
+    let body, detail, rest = '';
     if (pray) {
       body = dosa('맑은 물 옆에 부적을 모시고, 아래 기도문을 마음을 다해 읽게. 다 올렸거든 <b>기도 끝</b>을 누르면 되네.') +
         '<div class="section-head"><h3 class="h3">오늘의 기도 문구</h3><span class="tal-timer" aria-label="기도 시간">' + ic('clock', 'ic--xs') + ' <span id="talTimer">' + mmss(Math.max(0, Math.round((Date.now() - p.pray.at) / 1000))) + '</span></span></div>' +
-        '<div class="tal-prayer" id="talPrayer">' + esc(r.p) + '</div>' + myPrayerCard(st) +
-        '<div class="card card--soft"><div class="label">기도 대상</div><p class="body">' + esc(r.t) + '</p></div>' +
+        '<div class="tal-prayer" id="talPrayer">' + esc(r.p) + '</div>' + myPrayerCard(st);
+      detail = '';
+      rest = '<div class="card card--soft"><div class="label">기도 대상</div><p class="body">' + esc(r.t) + '</p></div>' +
         '<div class="card card--soft"><div class="label">' + (a ? '정성 수칙' : '실천 수칙') + '</div><p class="body">' + esc(a ? D.common.uA : D.common.uB) + '</p></div>';
     } else {
-      body = '<dl class="kv card">' + (a
+      body = myPrayerCard(st);
+      detail = '<dl class="kv card">' + (a
         ? '<dt>북두칠성</dt><dd>' + esc(r.lf) + '</dd><dt>28수</dt><dd>' + esc(r.s) + '</dd><dt>천문 좌표</dt><dd>' + esc(r.c) + '</dd><dt>상징</dt><dd>' + esc(r.y) + '</dd>'
-        : '<dt>부적</dt><dd>' + esc(r.h) + '</dd><dt>원전 명문</dt><dd>' + esc(r.o) + '</dd>') + '</dl>' +
-        '<div class="card"><h3 class="h3">' + (a ? '오늘의 별과 성군이 하는 일' : '오늘 부적이 하는 일') + '</h3>' + bul(r.r) + '</div>' +
+        : '<dt>부적</dt><dd>' + esc(r.h) + '</dd><dt>원전 명문</dt><dd>' + esc(r.o) + '</dd>') + '</dl>';
+      rest = '<div class="card"><h3 class="h3">' + (a ? '오늘의 별과 성군이 하는 일' : '오늘 부적이 하는 일') + '</h3>' + bul(r.r) + '</div>' +
         '<div class="card"><h3 class="h3">누구에게 무엇을 비는가</h3><dl class="kv"><dt>기도 대상</dt><dd>' + esc(r.t) + '</dd><dt>기도 내용</dt><dd>' + esc(r.w) + '</dd></dl></div>' +
         '<div class="card"><h3 class="h3">효험</h3>' + bul(a ? r.e : r.e.concat([D.common.kB])) + '</div>' +
-        '<div class="card card--soft"><div class="label">실천 안내</div><p class="body">' + esc(D.carry) + '</p></div>' + myPrayerCard(st);
+        '<div class="card card--soft"><div class="label">실천 안내</div><p class="body">' + esc(D.carry) + '</p></div>';
     }
     return '<div class="screen">' + appbar({ back: true, eyebrow: '제' + d + '일 · ' + part(d), title: esc(r.n) }) +
-      '<main class="content" style="gap:12px">' + (window.AT_HERITAGE?window.AT_HERITAGE.jangdok(d,r):'') + illu + paper + body + autoBurnCard(st) + (window.AT_HERITAGE?window.AT_HERITAGE.orderCard('지극정성 100일 기도부적 (정사각 카드형)'):'') + '</main>' +
+      '<main class="content" style="gap:12px">' + (window.AT_HERITAGE?window.AT_HERITAGE.jangdok(d,r,detail,rest):detail+rest) + body + autoBurnCard(st) + (window.AT_HERITAGE?window.AT_HERITAGE.orderCard('지극정성 100일 기도부적 (정사각 카드형)'):'') + '</main>' +
       '<div class="cta">' + (pray
         ? '<button class="btn btn--dark" data-act="tal-end">' + ic('flame', 'ic--s') + (T(st).autoBurn ? ' 기도 끝 · 자동 소각하기' : ' 기도 끝 · 소각 방식 고르기') + '</button>' +
         '<div style="display:flex;gap:8px"><button class="btn btn--secondary" style="flex:1" data-act="tal-manual-burn">' + ic('flame', 'ic--s') + ' 수동 소각</button>' +
@@ -283,7 +298,7 @@
     const why = blocked(t, 'tal1', d);
     return '<div class="screen">' + appbar({ back: true, eyebrow: '제' + d + '일 · ' + part(d), title: esc(r.n) }) +
       '<main class="content" style="gap:12px">' +
-      '<div class="tal-today">' + (isAdmin(st) ? strip(d) : burned ? ashStrip : '<div class="tal-strip tal-strip--blur"><img decoding="async" src="' + IMG + 't/' + pad3(d) + '.webp" width="92" height="' + Math.round(92 * hOf(d) / D.w) + '" alt=""><span class="lock">' + ic('lock') + '</span></div>') +
+      '<div class="tal-today">' + (isAdmin(st) ? strip(d) : burned ? ashStrip : '<div class="tal-strip tal-strip--blur"><img decoding="async" src="img/tal-burn/' + pad3(d) + '.webp" width="92" height="219" alt=""><span class="lock">' + ic('lock') + '</span></div>') +
       '<div class="row-main" style="gap:8px"><h3 class="h3">' + (burned ? '태워 올린 부적' : esc(gist(r))) + '</h3>' + (burned ? '<p class="cap">한 번 태워 올린 부적은 다시 열거나 사용할 수 없어요.</p>' : a ? '<p class="cap">' + esc(r.lf) + '<br>' + esc(r.s) + ' · ' + esc(r.c) + '</p>' : '<p class="cap">원전 명문 ' + esc(r.o) + '</p>') +
       (burned ? '<span class="pill pill--muted" style="align-self:flex-start">이미 태워 올린 부적 · 재구입 필요</span>' : '') + '</div></div>' +
       (burned ? '<div class="card card--gold"><h3 class="h3">재구입 안내</h3><p class="body">이 부적을 다시 사용하시려면 재구입이 필요해요. 구입 기능은 준비 중이라 지금은 구입할 수 없어요.</p></div>'
@@ -297,12 +312,14 @@
   };
 
   S.talguard = function (st) {
-    const ok = isAdmin(st) || live(T(st)).some(p => p.code === 'tal100');
+    const gp = guardPack(st), ok = isAdmin(st) || !!gp, gone = !ok && guardWasDeleted(st);
+    const remain = gp ? Math.max(0, 100 - dayDiff(gp.bought, today())) : 0;
     return '<div class="screen">' + appbar({ back: true, title: '수호 부적 2종', eyebrow: '100일간 지니는 공통 부적' }) +
       '<main class="content" style="gap:12px">' + (ok
-        ? '<div class="tal-guard">' + D.guardians.map((g, i) => '<figure><img decoding="async" src="' + IMG + 'g' + (i + 1) + '.webp" width="' + D.w + '" height="' + g.h + '" alt="' + esc(g.n) + '" draggable="false"><figcaption class="cap">(' + (i + 1) + ') ' + esc(g.n) + '</figcaption></figure>').join('') + '</div>' +
-          dosa('이 두 장은 태우지 않고 <b>100일 내내 지니는</b> 부적일세. 100일 완전판을 진행하는 동안 여기서 볼 수 있네.')
-        : '<div class="empty-box">' + ic('lock') + '<p class="body">수호 부적 2종은 100일 완전판을 진행하는 동안 볼 수 있어요.</p></div>') +
+        ? '<div class="tal-guard">' + D.guardians.map((g, i) => '<figure><img decoding="async" src="' + IMG + 'g' + (i + 1) + '.webp" width="540" height="' + g.h + '" alt="' + esc(g.n) + '" draggable="false"><figcaption class="cap">(' + (i + 1) + ') ' + esc(g.n) + '</figcaption></figure>').join('') + '</div>' +
+          dosa('이 두 장은 태우지 않고 <b>100일 내내 지니는</b> 부적일세. 100일 완전판을 진행하는 동안 여기서 볼 수 있네.') +
+          '<div class="card"><h3 class="h3">안내</h3><p class="body" style="color:var(--ink-2)">' + GUARD_NOTICE + (isAdmin(st) ? ' (관리자 테스트에서는 예외로 계속 볼 수 있어요.)' : ' 자동 삭제까지 ' + remain + '일 남았어요.') + '</p></div>'
+        : '<div class="empty-box">' + ic('lock') + '<p class="body">' + (gone ? '100일이 지나 수호 부적 2종이 자동으로 삭제됐어요. 다시 보려면 100일 기도를 새로 결제해 주세요. (구입 준비 중)' : GUARD_NOTICE + ' (구입 준비 중)') + '</p></div>') +
       '</main></div>';
   };
 
@@ -480,11 +497,14 @@
   function burnOverlay(rec, done) {
     const phone = A().phone, r = rec.name ? { n: rec.name } : info(rec.day), fast = !!window.AT_FAST_BURN;
     const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const W = 300, H = rec.ratio ? Math.max(190, Math.min(430, Math.round(W * rec.ratio))) : Math.round(W * hOf(rec.day) / D.w), FW = Math.round(W * 2.4), FH = Math.round(H * 1.8), X0 = Math.round(W * 0.7), Y0 = Math.round(H * 0.5);
+    const BURN_RATIOS = [2440,2162,2327,2148,2075,2147,2325,2262,2167,2094,2254,2221,2091,2305,2255,2273,2246,2143,2324,2389,2327,2270,2168,2169,2381,2331,2268,2286,2333,2368,2363,2380,2365,2305,2239,2336,2527,2251,2407,2271,2318,2348,2220,2299,2433,2461,2199,2227,2360,2335,2203,2367,2327,2372,2235,2512,2386,2353,2395,2586,2315,2336,2383,2366,2516,2424,2547,2378,2089,2399,2205,2361,2377,2400,2403,2336,2490,2523,2439,2446,2451,2354,2429,2281,2220,2307,2337,2211,2403,2347,2262,2294,2426,2303,2198,2394,2300,2425,2312,2298];
+    const ratio = rec.ratio || ((BURN_RATIOS[rec.day - 1] || 2300) / 1000);
+    const W = ratio > 2 ? 260 : 320, H = Math.round(W * ratio), FW = Math.round(W * 2.4), FH = Math.round(H * 1.8), X0 = Math.round(W * 0.7), Y0 = Math.round(H * 0.5);
+    const inv = (1 / ratio).toFixed(5), stageW = 'min(' + (rec.img ? '78vw,340px' : '56vw,240px') + ',calc(46dvh * ' + inv + '),calc((100dvh - 300px) * ' + inv + '))';
     const ov = document.createElement('div');
     ov.className = 'burn-ov ov-hold'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '부적을 태워 올리는 중');
-    ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:radial-gradient(130% 85% at 50% 105%,#5A2408 0%,#2A0E12 42%,#07050F 78%);color:#F8EBD2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:calc(20px + env(safe-area-inset-top,0px)) 16px calc(36px + env(safe-area-inset-bottom,0px));text-align:center;overflow:hidden;box-sizing:border-box';
-    ov.innerHTML = '<div class="burn-glow"></div><div class="burn-rays"></div><div class="burn-phase" aria-live="polite" style="position:relative;z-index:2;flex:none;font-size:24px;font-weight:900;color:#FFE1A8;min-height:32px;text-shadow:0 2px 14px rgba(0,0,0,.8)">🔥 불을 붙이고 있어요…</div><div class="burn-stage" style="position:relative;width:min(78vw,340px);max-height:46dvh;flex:0 1 auto;min-height:0;overflow:visible"><canvas class="paper" width="' + W + '" height="' + H + '" style="display:block;width:100%;height:auto;max-height:46dvh;object-fit:contain;margin:0 auto;border-radius:16px;filter:drop-shadow(0 18px 42px rgba(0,0,0,.65)) drop-shadow(0 0 26px rgba(255,150,50,.35))"></canvas><canvas class="fx" width="' + FW + '" height="' + FH + '" style="position:absolute;left:-70%;top:-50%;width:240%;height:180%;pointer-events:none"></canvas></div>' +
+    ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:radial-gradient(130% 85% at 50% 105%,#5A2408 0%,#2A0E12 42%,#07050F 78%);color:#F8EBD2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(18px + env(safe-area-inset-bottom,0px));text-align:center;overflow:hidden;box-sizing:border-box';
+    ov.innerHTML = '<div class="burn-glow"></div><div class="burn-rays"></div><div class="burn-phase" aria-live="polite" style="position:relative;z-index:2;flex:none;font-size:24px;font-weight:900;color:#FFE1A8;min-height:32px;text-shadow:0 2px 14px rgba(0,0,0,.8)">🔥 불을 붙이고 있어요…</div><div class="burn-stage" style="position:relative;width:' + stageW + ';aspect-ratio:' + W + '/' + H + ';max-height:46dvh;flex:none;overflow:visible"><canvas class="paper" width="' + W + '" height="' + H + '" style="display:block;width:100%;height:100%;object-fit:contain;margin:0 auto;border-radius:4px;filter:drop-shadow(0 18px 42px rgba(0,0,0,.65)) drop-shadow(0 0 26px rgba(255,150,50,.35))"></canvas><canvas class="fx" width="' + FW + '" height="' + FH + '" style="position:absolute;left:-70%;top:-50%;width:240%;height:180%;pointer-events:none"></canvas></div>' +
       '<div style="position:relative;z-index:2;flex:none;width:min(82vw,360px);height:12px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden"><i data-burn-bar style="display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#FF5A1F,#FFB02E,#FFE29A)"></i></div><div data-burn-pct style="position:relative;z-index:2;flex:none;font-size:16px;font-weight:800;color:#FFD9A0">0%</div>' +
       '<div class="burn-msg" aria-live="polite"><div class="h2">' + (rec.preview ? '당신의 정성이 하늘에 올라갔습니다' : '제' + rec.day + '일 기도가 하늘에 올랐습니다') + '</div><div class="cap">' + esc(r.n) + (rec.preview ? '' : ' · 태운 부적은 다시 열리지 않습니다') + '</div></div>' +
       '<button class="btn btn--gold" data-burn-ok style="position:relative;z-index:2;flex:none;width:min(82vw,360px);margin:2px 0 calc(10px + env(safe-area-inset-bottom,0px))">확인</button>';
@@ -503,7 +523,7 @@
     const begin = ok => {
       if (closed || begun) return; begun = true;
       if (!ctx || !fx) { finish(); return; }
-      if (ok) { const ix = img.naturalWidth * 0.035, iy = img.naturalHeight * 0.035; ctx.drawImage(img, ix, iy, img.naturalWidth - ix * 2, img.naturalHeight - iy * 2, 0, 0, W, H); }
+      if (ok) { ctx.fillStyle = '#E9CD65'; ctx.fillRect(0, 0, W, H); const sc = Math.min(W / img.naturalWidth, H / img.naturalHeight), dw = img.naturalWidth * sc, dh = img.naturalHeight * sc; ctx.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight, (W - dw) / 2, (H - dh) / 2, dw, dh); }
       else { ctx.fillStyle = '#F5D352'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#D4322A'; ctx.font = '700 22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(rec.name || ('제' + rec.day + '일'), W / 2, H / 2); }
       let frame0;
       try { frame0 = ctx.getImageData(0, 0, W, H); } catch (e) { frame0 = null; }
@@ -514,7 +534,7 @@
       run(frame0);   // 움직임 줄이기(calm)여도 연소 진행은 그대로 보인다 — 파티클만 줄인다
     };
     img.onload = () => begin(true); img.onerror = () => begin(false);
-    img.src = rec.img || (IMG + pad3(rec.day) + '.webp');
+    img.src = rec.img || ('img/tal-burn/' + pad3(rec.day) + '.webp');
     setTimeout(() => begin(!!(img.complete && img.naturalWidth)), 900);   // 이미지 로드가 늦어도 효과는 시작한다
 
     function run(frame0) {
@@ -547,15 +567,7 @@
       const PRE = 0.09, EDGE = 0.075, CHAR = 0.11, DUR = fast ? 420 : 9000, TAIL = fast ? 120 : 2600, SPAN = 1 + CHAR + 0.02;
       let t0 = 0, last = 0, shown = false;
 
-      const cornerR = Math.min(W, H) * 0.055, feather = 7;
-      function cornerAlpha(x, y) {
-        const cx = x < cornerR ? cornerR : x > W - 1 - cornerR ? W - 1 - cornerR : x;
-        const cy = y < cornerR ? cornerR : y > H - 1 - cornerR ? H - 1 - cornerR : y;
-        const d = Math.hypot(x - cx, y - cy);
-        if (d <= cornerR - feather) return 1;
-        if (d >= cornerR) return 0;
-        return (cornerR - d) / feather;
-      }
+      function cornerAlpha(x, y) { return 1; }
       function paint(T) {
         for (let i = 0, j = 0; i < N; i++, j += 4) {
           const dl = T - map[i];

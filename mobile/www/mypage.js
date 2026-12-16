@@ -95,7 +95,8 @@
         row('sliders', '설정', '재생 · 알림 · 언어 · 볼륨', chev, ' data-go="settings"') +
         row('bell', '알림 설정', '스트릭 · 챌린지 알림', chev, ' data-go="settings"') +
         row('info', '알지톡의 원리 · FAQ', '', chev, ' data-go="faq"') +
-        row('book', '전자책 책방', library.length ? '내 서재 ' + library.length + '권' : '알지톡 출판사 전자책', chev, ' data-go="' + (library.length ? 'library' : 'store') + '"')) +
+        row('book', '통합 쇼핑몰', '전자책·실물부적 구입문의 · 장바구니', chev, ' data-go="store"') +
+        row('gift', '장바구니 · 구입문의 내역', '담긴 상품과 접수한 문의 확인', chev, ' data-go="shopcart"')) +
 
       sec('앱 정보',
         row('sparkle', '버전', '알지톡', '<span class="row-val">' + esc(window.AT_VERSION || '') + '</span>') +
@@ -117,6 +118,8 @@
       '<div class="card mp-profile"><span class="mp-avatar">' + ic('shield') + '</span><div class="row-main">' +
       '<div class="row-title" style="font-size:17px">관리자 모드 켜짐</div><div class="row-sub">모든 기능 잠금 해제 · 무제한 무료 (테스트용)</div></div>' +
       '<span class="pill pill--accent">관리자</span></div>' +
+      sec('쇼핑몰 · 주문 관리',
+        row('gift', '주문 내역 관리', '전자책·실물부적 주문 문의 ' + (Array.isArray(st.cardInquiries) ? st.cardInquiries.length : 0) + '건 · 접수 ' + (Array.isArray(st.cardInquiries) ? st.cardInquiries.filter(x => (x.status || '접수') === '접수').length : 0) + '건', chev, ' data-go="adminorders"')) +
       sec('기능 잠금 해제 상태',
         row('sparkle', '프리미엄 기능', st.user.premium ? '해제됨 (관리자)' : '잠김', '<span class="pill ' + (st.user.premium ? 'pill--accent' : 'pill--muted') + '">' + (st.user.premium ? '해제' : '잠김') + '</span>') +
         row('flame', '부적 · 기도', '100일 전체 날짜 해금 · 하루 제한 없음 · 황금부적 15종', '<span class="pill pill--accent">해제</span>') +
@@ -135,6 +138,95 @@
       '<p class="cap" style="text-align:center">관리자 페이지는 관리자 로그인 상태에서만 열려요.</p>' +
       '<div style="height:8px"></div></main>' + tabbar(st.route) + '</div>';
   };
+
+  /* ---------- 관리자 주문 관리 (쇼핑몰 관리자페이지) ---------- */
+  const OST = ['접수', '확인중', '제작중', '발송완료', '완료', '취소'];
+  const ordersOf = st => Array.isArray(st.cardInquiries) ? st.cardInquiries : (st.cardInquiries = []);
+  const oStatus = o => OST.indexOf(o.status) >= 0 ? o.status : '접수';
+  const oDate = o => o.at ? new Date(o.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
+  S.adminorders = function (st) {
+    if (!st.admin) {
+      return '<div class="screen">' + appbar({ back: true, title: '주문 관리' }) +
+        '<main class="content content--center" style="gap:12px"><span class="mp-avatar">' + ic('lock') + '</span>' +
+        '<h1 class="h1">접근할 수 없는 페이지예요</h1><p class="lead">이 페이지는 이용할 수 없어요.</p>' +
+        '<button class="btn btn--ghost wide" data-act="back">돌아가기</button></main></div>';
+    }
+    const list = ordersOf(st);
+    const ui = st.adminOrdersUi || (st.adminOrdersUi = { q: '', f: '전체', k: '전체', open: '' });
+    const cnt = x => list.filter(o => oStatus(o) === x).length;
+    const qty = list.reduce((a, o) => a + (+o.qty || 1), 0);
+    const q = (ui.q || '').trim().toLowerCase();
+    const kindOf = o => o.kind === 'book' ? '전자책' : o.kind === 'mixed' ? '통합' : '실물부적';
+    const shown = list.map((o, i) => ({ o, i })).filter(({ o }) =>
+      (ui.f === '전체' || oStatus(o) === ui.f) && ((ui.k || '전체') === '전체' || kindOf(o) === ui.k) &&
+      (!q || [o.item, o.name, o.country, o.addr, o.contact, o.memo].join(' ').toLowerCase().indexOf(q) >= 0));
+    const chip = f => '<button class="chip' + (ui.f === f ? ' is-on' : '') + '" data-act="ao-filter" data-f="' + f + '">' + f + (f === '전체' ? ' ' + list.length : ' ' + cnt(f)) + '</button>';
+    const card = ({ o, i }) => {
+      const open = ui.open === String(i), stt = oStatus(o);
+      return '<div class="card ao-card" data-search="' + esc([o.item, o.name, o.country, o.contact].join(' ').toLowerCase()) + '">' +
+        '<button class="ao-head" data-act="ao-open" data-i="' + i + '" aria-expanded="' + open + '">' +
+        '<span class="ao-main"><b>' + esc(o.item || '특수목적부적') + '</b><small>' + (o.kind === 'book' ? '전자책 · ' : o.kind === 'mixed' ? '통합 · ' : '실물부적 · ') + esc(o.name || '-') + ' · ' + esc(o.country || '-') + ' · ' + (+o.qty || 1) + '장 · ' + oDate(o) + '</small></span>' +
+        '<span class="pill ao-pill ao-' + OST.indexOf(stt) + '">' + stt + '</span>' + ic('chevR', 'ic--s') + '</button>' +
+        (open ? '<div class="ao-detail">' +
+          '<table class="ao-table"><tbody>' +
+          '<tr><th>받는 분</th><td>' + esc(o.name || '-') + '</td></tr>' +
+          '<tr><th>국가</th><td>' + esc(o.country || '-') + '</td></tr>' +
+          '<tr><th>주소</th><td>' + esc(o.addr || '-') + '</td></tr>' +
+          '<tr><th>연락처</th><td>' + esc(o.contact || '-') + '</td></tr>' +
+          '<tr><th>수량</th><td>' + (+o.qty || 1) + '개</td></tr>' +
+          (Array.isArray(o.items) && o.items.length ? '<tr><th>상품</th><td>' + o.items.map(x => esc(x.name) + ' ' + (+x.qty || 1) + '개').join('<br>') + '</td></tr>' : '') +
+          (o.memo ? '<tr><th>요청</th><td>' + esc(o.memo) + '</td></tr>' : '') +
+          '<tr><th>접수일</th><td>' + oDate(o) + '</td></tr></tbody></table>' +
+          '<label class="ao-status">주문 상태<select data-ao-status="' + i + '">' +
+          OST.map(x => '<option' + (x === stt ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></label>' +
+          '<div class="ao-actions"><button class="btn btn--sm btn--secondary" data-act="ao-copy" data-i="' + i + '">' + ic('copy', 'ic--xs') + ' 주문 복사</button>' +
+          '<button class="btn btn--sm btn--danger" data-act="ao-del" data-i="' + i + '">' + ic('trash', 'ic--xs') + ' 삭제</button></div></div>' : '') +
+        '</div>';
+    };
+    return '<div class="screen">' + appbar({ back: true, eyebrow: '관리자 전용 · 쇼핑몰', title: '주문 내역 관리' }) +
+      '<main class="content" style="gap:12px">' +
+      '<div class="mp-stats ao-stats">' + stat(list.length + '건', '전체 주문') + stat(cnt('접수') + '건', '신규 접수') +
+      stat((cnt('확인중') + cnt('제작중')) + '건', '처리 중') + stat(qty + '장', '총 수량') + '</div>' +
+      '<label class="gold-search ao-search">' + ic('search', 'ic--s') + '<input id="aoQ" type="search" placeholder="부적·받는 분·국가·연락처 검색" value="' + esc(ui.q || '') + '" aria-label="주문 검색"></label>' +
+      '<div class="chips chips--scroll" role="group" aria-label="주문 종류 필터">' + ['전체', '전자책', '실물부적', '통합'].map(k => '<button class="chip' + ((ui.k || '전체') === k ? ' is-on' : '') + '" data-act="ao-kind" data-k="' + k + '">' + k + '</button>').join('') + '</div>' +
+      '<div class="chips chips--scroll" role="group" aria-label="주문 상태 필터">' + ['전체'].concat(OST).map(chip).join('') + '</div>' +
+      (shown.length ? shown.map(card).join('')
+        : '<div class="card" style="text-align:center"><p class="body">' + (list.length ? '조건에 맞는 주문이 없어요.' : '아직 접수된 주문 문의가 없어요.') + '</p><p class="cap">실물 부적 구입에서 접수한 주문이 여기에 모여요. (이 기기에 저장된 내역)</p></div>') +
+      '<p class="cap" style="text-align:center">주문은 이 기기에 저장된 문의 내역이에요. 실제 결제·배송 연동 후에는 서버 주문과 연결돼요.</p>' +
+      '<div style="height:8px"></div></main>' + tabbar(st.route) + '</div>';
+  };
+  X.after.adminorders = function (st, phone) {
+    const inp = phone.querySelector('#aoQ');
+    if (inp) inp.addEventListener('input', () => {
+      const ui = st.adminOrdersUi || (st.adminOrdersUi = { q: '', f: '전체', k: '전체', open: '' });
+      ui.q = inp.value; const pos = inp.selectionStart;
+      window.ATApp.render();
+      const i2 = document.querySelector('#aoQ');
+      if (i2) { i2.focus(); try { i2.setSelectionRange(pos, pos); } catch (e) {} }
+    });
+    phone.querySelectorAll('[data-ao-status]').forEach(sel => sel.addEventListener('change', () => {
+      const list = ordersOf(st), o = list[+sel.dataset.aoStatus];
+      if (!o) return; o.status = sel.value; window.ATApp.save();
+      window.ATApp.toast('주문 상태를 ' + sel.value + '(으)로 바꿨어요', 'check'); window.ATApp.render();
+    }));
+  };
+  Object.assign(X.acts, {
+    'ao-filter': el => { const A = window.ATApp, st = A.state(); (st.adminOrdersUi || (st.adminOrdersUi = {})).f = el.dataset.f; A.save(); A.render(); },
+    'ao-kind': el => { const A = window.ATApp, st = A.state(); (st.adminOrdersUi || (st.adminOrdersUi = {})).k = el.dataset.k; A.save(); A.render(); },
+    'ao-open': el => { const A = window.ATApp, st = A.state(), ui = st.adminOrdersUi || (st.adminOrdersUi = {}); ui.open = ui.open === el.dataset.i ? '' : el.dataset.i; A.save(); A.render(); },
+    'ao-copy': el => {
+      const A = window.ATApp, o = ordersOf(A.state())[+el.dataset.i]; if (!o) return;
+      const txt = '[알지톡 실물 부적 주문]\n상태: ' + oStatus(o) + '\n부적: ' + o.item + '\n수량: ' + (+o.qty || 1) + '장\n받는 분: ' + o.name + '\n국가: ' + o.country + '\n주소: ' + o.addr + '\n연락처: ' + o.contact + '\n요청: ' + (o.memo || '');
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => A.toast('주문 내용을 복사했어요', 'check'), () => A.toast('복사에 실패했어요', 'info'));
+    },
+    'ao-del': el => {
+      const A = window.ATApp, st = A.state(), list = ordersOf(st), o = list[+el.dataset.i]; if (!o) return;
+      if (!window.confirm('이 주문 내역을 삭제할까요?\n' + (o.item || '') + ' · ' + (o.name || ''))) return;
+      list.splice(+el.dataset.i, 1); if (st.adminOrdersUi) st.adminOrdersUi.open = ''; A.save();
+      A.toast('주문 내역을 삭제했어요', 'check'); A.render();
+    }
+  });
+
   X.acts['admin-backup'] = function () {
     const A = window.ATApp; if (!A) return;
     try {

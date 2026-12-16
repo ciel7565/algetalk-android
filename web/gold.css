@@ -109,3 +109,35 @@
 .altar-back{overflow:auto}
 .altar-note{opacity:.75;font-size:12px}
 @media (prefers-reduced-motion:reduce){.altar-flip,.altar-smoke,.altar-candle{animation-duration:10s}}
+
+/* 0.15.5 제단 잘 보이게 */
+.altar-flip{width:min(100%,460px)}
+.altar-face img{aspect-ratio:4/5;object-fit:cover;object-position:center 42%;filter:brightness(1.22) contrast(1.07) saturate(1.12)}
+.altar-cap{padding:18px 14px 10px;font-size:13.5px;line-height:1.45;background:linear-gradient(transparent,rgba(20,8,40,.62) 62%)}
+.altar-smoke{opacity:.45;width:44px}
+.altar-candle{width:40px;height:40px;opacity:.7}
+
+/* 0.15.25 황금부적 제단 훨씬 크게: 화면 끝까지 넓히고 제단 전체가 크게 보이게 */
+.gold-stage.altar-stage{margin:0 -20px;padding:14px 0 12px;border-radius:0}
+.altar-flip{width:100%;max-width:none}
+.altar-face{background:#17102E}
+.altar-face img{width:100%;aspect-ratio:4/3;object-fit:cover;object-position:center 44%;max-height:none;filter:brightness(1.26) contrast(1.08) saturate(1.14)}
+.altar-cap{position:static;display:block;padding:10px 16px 12px;font-size:13.5px;line-height:1.5;background:linear-gradient(90deg,#2A1748,#4A2A18)}
+.altar-smoke{bottom:24%;opacity:.3}
+.altar-candle{bottom:26%}
+@media (min-width:700px){
+  .gold-stage.altar-stage{margin:0;border-radius:24px;padding:18px 18px 14px}
+  .altar-flip{max-width:720px}
+  .altar-face img{aspect-ratio:16/10}
+}
+
+/* 0.15.26 황금부적 제단 전부 정중앙: 음수 마진 제거, 무대·카드·이미지·문구 가운데 정렬 */
+.gold-stage.altar-stage{margin:0 auto;width:100%;max-width:100%;box-sizing:border-box;padding:14px 12px 12px;border-radius:24px;text-align:center}
+.altar-flip{width:100%;max-width:100%;margin:0 auto;box-sizing:border-box}
+.altar-flip-in{margin:0 auto}
+.altar-face{margin:0 auto;text-align:center}
+.altar-face img{width:100%;margin:0 auto;object-position:center center}
+.altar-cap{text-align:center;margin:0 auto}
+.altar-back{align-items:center;justify-content:center;text-align:center}
+.gold-stage.altar-stage>p.cap{text-align:center;margin-left:auto;margin-right:auto;padding-left:8px;padding-right:8px}
+@media (min-width:700px){.gold-stage.altar-stage{margin:0 auto;padding:18px}.altar-flip{max-width:720px;margin:0 auto}}
