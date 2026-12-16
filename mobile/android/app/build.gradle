@@ -23,8 +23,8 @@ android {
     defaultConfig {
         applicationId "com.museedle.algetalk"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode atProp('ALGETALK_VERSION_CODE', '29').toInteger()
-        versionName atProp('ALGETALK_VERSION_NAME', '0.14.11')
+        versionCode atProp('ALGETALK_VERSION_CODE', '72').toInteger()
+        versionName atProp('ALGETALK_VERSION_NAME', '0.16.1')
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

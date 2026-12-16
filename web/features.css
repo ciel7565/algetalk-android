@@ -300,3 +300,8 @@
 .burn-ov{gap:8px}
 .burn-stage{max-height:46dvh}
 .burn-stage canvas.paper{width:100%;height:100%;object-fit:contain}
+
+/* 이용약관 · 개인정보처리방침 (무료판 policy 화면) */
+.policy h2{font-size:15px;font-weight:700;margin:14px 0 2px;color:var(--ink)}
+.policy p,.policy li{font-size:13.5px;line-height:1.65;color:var(--ink-2);margin:0}
+.policy ul,.policy ol{margin:2px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
