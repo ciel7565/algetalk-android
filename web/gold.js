@@ -126,14 +126,13 @@
     const others = ITEMS.filter(x => x.cat === it.cat && x.n !== it.n);
     return '<div class="screen gold-wrap">' + appbar({ back: true, eyebrow: '황금부적 · ' + catName(it.cat), title: it.name }) +
       '<main class="content" style="gap:12px">' +
-      '<section class="gold-stage"><canvas class="gold-fx" data-gold-fx></canvas><div class="halo"></div><div class="ring"></div><div class="ring r2"></div>' + sparks(14) +
-      '<div class="gold-flip" id="goldFlip" role="button" tabindex="0" aria-label="부적 돌려 보기"><div class="gold-flip-in">' +
-      '<div class="gold-face"><img decoding="async" src="' + IMG(it.n) + '" alt="' + esc(it.name) + '" draggable="false"><span class="shine"></span><span class="sweep"></span></div>' +
-      '<div class="gold-face gold-face--back"><span class="pill pill--gold">' + catName(it.cat) + '</span><div class="big">' + esc(it.name) + '</div><p class="cap">' + esc(it.desc) + '</p><p class="cap">마음을 모아 정성껏 기원해 보세요.<br>다시 누르면 앞면으로 돌아옵니다.</p></div>' +
+      '<section class="gold-stage altar-stage"><canvas class="gold-fx" data-gold-fx></canvas><div class="halo"></div><div class="ring"></div><div class="ring r2"></div>' + sparks(18) +
+      '<div class="gold-flip altar-flip" id="goldFlip" role="button" tabindex="0" aria-label="제단 카드 뒤집어 설명 보기"><div class="gold-flip-in">' +
+      '<div class="gold-face altar-face"><img decoding="async" src="' + (it.n===7?IMG(it.n):'img/altar/a'+String(it.n).padStart(2,'0')+'.webp') + '" alt="제단에 모신 ' + esc(it.name) + ' 부적 문양" draggable="false"><span class="shine"></span><span class="sweep"></span><span class="altar-smoke"></span><span class="altar-candle c1"></span><span class="altar-candle c2"></span>' +
+      '<span class="altar-cap"><b>제단 기도</b> · 제단 위에 ' + esc(it.name) + '의 부적 문양을 모시고, 맑은 몸과 정갈한 마음으로 기도문구를 읽습니다.</span></div>' +
+      '<div class="gold-face gold-face--back altar-back"><span class="pill pill--gold">' + catName(it.cat) + '</span><div class="big">' + esc(it.name) + '</div><p class="cap">' + esc(it.desc) + '</p><p class="cap">마음을 모아 정성껏 기원해 보세요.<br>다시 누르면 제단 앞면으로 돌아옵니다.</p><p class="cap altar-note">효능을 보장하는 부적이 아니라, 정성을 모아 기원하는 마음을 담는 부적입니다.</p></div>' +
       '</div></div>' +
-      '<p class="cap" style="position:relative;z-index:1;text-align:center;color:#E6D9FF;margin-top:14px">부적을 눌러 뒤집고, 손가락으로 끌어 돌려 보세요. 빛이 따라 움직입니다</p></section>' +
-      (window.AT_HERITAGE?window.AT_HERITAGE.altar(it.n,it.name):'') + '<div class="card"><h3 class="h3">' + esc(it.name) + '</h3><p class="body" style="color:var(--ink-2)">' + esc(it.desc) + '</p>' +
-      '<p class="cap" style="margin-top:6px">효능을 보장하는 부적이 아니라, 정성을 모아 기원하는 마음을 담는 부적입니다.</p></div>' +
+      '<p class="cap" style="position:relative;z-index:1;text-align:center;color:#E6D9FF;margin-top:14px">제단 카드를 눌러 뒤집고, 손가락으로 끌어 돌려 보세요. 촛불빛과 빛 반사가 따라 움직입니다</p></section>' +
       (prayAccess(st) ? '<div class="card gold-pray"><span class="pill pill--gold">' + ic('flame', 'ic--xs') + ' 기도문</span><h3 class="h3" style="margin-top:8px">' + esc(prayerOf(it)[0]) + '</h3>' +
       '<p class="body gold-pray-text">' + esc(prayerOf(it)[1]) + '</p>' +
       '<p class="cap" style="margin-top:8px">오늘의 기도문구에 자신의 기도내용을 더해, 화면을 보며 7분간 같은 내용을 반복해 읊조리면 기도가 완성됩니다.</p>' +
