@@ -69,6 +69,7 @@
     if (!g.burned || typeof g.burned !== 'object') g.burned = {};
     if (typeof g.prayWish !== 'string') g.prayWish = '';
     if (!g.praySel) g.praySel = 0;
+    if (typeof g.autoBurn !== 'boolean') g.autoBurn = false;   /* 기도 종료 후 자동 소각 옵션 (사용자 선택, 기본 끔=수동) */
     return g;
   }
   /* 오늘의 부적: 날짜 해시로 매일 한 장 (같은 날엔 항상 같은 부적) */
@@ -83,7 +84,7 @@
   function card(it, g, i) {
     const fav = g.fav.indexOf(it.n) >= 0, seen = g.seen.indexOf(it.n) >= 0;
     return '<div class="gold-card" role="button" tabindex="0" data-act="gold-open" data-n="' + it.n + '" data-search="' + esc((it.name + ' ' + it.kw + ' ' + catName(it.cat)).toLowerCase()) + '" style="animation-delay:' + (i * 55) + 'ms" aria-label="' + esc(it.name) + '">' +
-      '<div class="ph"><img src="' + IMG(it.n) + '" alt="' + esc(it.name) + '" loading="lazy" draggable="false"><span class="shine"></span><span class="sweep" style="animation-delay:' + (i * 0.6) + 's"></span></div>' +
+      '<div class="ph"><img src="' + IMG(it.n) + '" alt="' + esc(it.name) + '" loading="lazy" decoding="async" draggable="false"><span class="shine"></span><span class="sweep" style="animation-delay:' + (i * 0.6) + 's"></span></div>' +
       (seen ? '<span class="gold-seen">열어 본 부적</span>' : '') +
       '<button class="gold-fav' + (fav ? ' is-on' : '') + '" data-act="gold-fav" data-n="' + it.n + '" aria-label="마음에 담기 ' + (fav ? '해제' : '추가') + '">' + ic('heart', 'ic--s') + '</button>' +
       '<div class="nm">' + esc(it.name) + '</div><div class="ct">' + catName(it.cat) + '</div></div>';
@@ -97,7 +98,7 @@
     return '<div class="screen gold-wrap">' + appbar({ back: true, eyebrow: '알지톡 황금부적', title: '황금부적 컬렉션' }) +
       '<main class="content" style="gap:12px">' +
       '<section class="gold-hero"><div class="rays"></div><canvas class="gold-fx" data-gold-fx></canvas>' + sparks(10) +
-      '<div class="gold-hero-in"><div class="gold-today"><div class="gold-flip"><div class="gold-flip-in"><div class="gold-face"><img src="' + IMG(t.n) + '" alt="오늘의 부적 ' + esc(t.name) + '" draggable="false"></div></div></div></div>' +
+      '<div class="gold-hero-in"><div class="gold-today"><div class="gold-flip"><div class="gold-flip-in"><div class="gold-face"><img decoding="async" src="' + IMG(t.n) + '" alt="오늘의 부적 ' + esc(t.name) + '" draggable="false"></div></div></div></div>' +
       '<div style="flex:1;min-width:0"><span class="pill pill--gold">' + ic('sparkle', 'ic--xs') + ' 오늘의 부적</span>' +
       '<h2>' + esc(t.name) + '</h2><p class="cap">' + esc(t.desc) + '</p>' +
       '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn btn--gold btn--sm" data-act="gold-open" data-n="' + t.n + '">부적 열어 보기</button>' +
@@ -110,12 +111,12 @@
       '<div class="chips chips--scroll" role="group" aria-label="부적 카테고리">' +
       CATS.map(c => '<button class="chip' + (g.cat === c[0] ? ' is-on' : '') + '" data-act="gold-cat" data-cat="' + c[0] + '">' + c[1] + (c[0] === 'fav' && g.fav.length ? ' ' + g.fav.length : '') + '</button>').join('') + '</div>' +
       (recent.length ? '<div><div class="section-head"><h3 class="h3">최근에 열어 본 부적</h3></div><div class="gold-recent">' +
-        recent.map(it => '<button data-act="gold-open" data-n="' + it.n + '"><img src="' + IMG(it.n) + '" alt="" loading="lazy" draggable="false"><span>' + esc(it.name) + '</span></button>').join('') + '</div></div>' : '') +
+        recent.map(it => '<button data-act="gold-open" data-n="' + it.n + '"><img src="' + IMG(it.n) + '" alt="" loading="lazy" decoding="async" draggable="false"><span>' + esc(it.name) + '</span></button>').join('') + '</div></div>' : '') +
       '<div class="gold-grid" id="goldGrid">' +
       (list.length ? list.map((it, i) => card(it, g, i)).join('')
         : '<div class="gold-empty">' + ic('heart') + '<p>아직 마음에 담은 부적이 없습니다.<br>마음에 드는 부적의 하트를 눌러 담아 보세요.</p></div>') +
       '<div class="gold-empty" id="goldNoResult" style="display:none">' + ic('search') + '<p>찾으시는 부적이 보이지 않습니다. 다른 말로 찾아 보세요.</p></div></div>' +
-      '<div class="card gold-buy"><h3 class="h3">실물 부적 구입 안내</h3><p class="body" style="color:var(--ink-2)">황금부적을 실물로 소장하실 수 있는 구입 안내를 준비하고 있습니다. 준비가 되는 대로 이곳에서 알려 드리겠습니다.</p><button class="btn btn--gold wide" style="margin-top:10px" data-act="gold-buy">' + ic('sparkle', 'ic--s') + ' 구입 안내 보기</button></div>' +
+      '<div class="card gold-buy"><h3 class="h3">통합 쇼핑몰 · 실물 부적 구입문의</h3><p class="body" style="color:var(--ink-2)">특수목적부적을 카드 크기로 제작해 주문자 주소(외국 포함)로 택배 발송하는 서비스를 준비하고 있습니다. 지금은 주문 문의만 접수합니다.</p><button class="btn btn--gold wide" style="margin-top:10px" data-go="store">' + ic('sparkle', 'ic--s') + ' 쇼핑몰에서 구입문의</button></div>' +
       '<p class="cap" style="text-align:center">부적을 누르면 크게 감상하고, 정성을 담아 태워 올리는 미리보기도 하실 수 있습니다. 감상은 무료이고, 기도는 구입 시 시작할 수 있습니다.</p>' +
       '</main>' + tabbar('tal') + '</div>';
   };
@@ -125,14 +126,13 @@
     const others = ITEMS.filter(x => x.cat === it.cat && x.n !== it.n);
     return '<div class="screen gold-wrap">' + appbar({ back: true, eyebrow: '황금부적 · ' + catName(it.cat), title: it.name }) +
       '<main class="content" style="gap:12px">' +
-      '<section class="gold-stage"><canvas class="gold-fx" data-gold-fx></canvas><div class="halo"></div><div class="ring"></div><div class="ring r2"></div>' + sparks(14) +
-      '<div class="gold-flip" id="goldFlip" role="button" tabindex="0" aria-label="부적 돌려 보기"><div class="gold-flip-in">' +
-      '<div class="gold-face"><img src="' + IMG(it.n) + '" alt="' + esc(it.name) + '" draggable="false"><span class="shine"></span><span class="sweep"></span></div>' +
-      '<div class="gold-face gold-face--back"><span class="pill pill--gold">' + catName(it.cat) + '</span><div class="big">' + esc(it.name) + '</div><p class="cap">' + esc(it.desc) + '</p><p class="cap">마음을 모아 정성껏 기원해 보세요.<br>다시 누르면 앞면으로 돌아옵니다.</p></div>' +
+      '<section class="gold-stage altar-stage"><canvas class="gold-fx" data-gold-fx></canvas><div class="halo"></div><div class="ring"></div><div class="ring r2"></div>' + sparks(18) +
+      '<div class="gold-flip altar-flip" id="goldFlip" role="button" tabindex="0" aria-label="제단 카드 뒤집어 설명 보기"><div class="gold-flip-in">' +
+      '<div class="gold-face altar-face"><img decoding="async" src="' + (it.n===7?IMG(it.n):'img/altar/a'+String(it.n).padStart(2,'0')+'.webp') + '" alt="제단에 모신 ' + esc(it.name) + ' 부적 문양" draggable="false"><span class="shine"></span><span class="sweep"></span><span class="altar-smoke"></span><span class="altar-candle c1"></span><span class="altar-candle c2"></span>' +
+      '<span class="altar-cap"><b>제단 기도</b> · 제단 위에 ' + esc(it.name) + '의 부적 문양을 모시고, 맑은 몸과 정갈한 마음으로 기도문구를 읽습니다.</span></div>' +
+      '<div class="gold-face gold-face--back altar-back"><span class="pill pill--gold">' + catName(it.cat) + '</span><div class="big">' + esc(it.name) + '</div><p class="cap">' + esc(it.desc) + '</p><p class="cap">마음을 모아 정성껏 기원해 보세요.<br>다시 누르면 제단 앞면으로 돌아옵니다.</p><p class="cap altar-note">효능을 보장하는 부적이 아니라, 정성을 모아 기원하는 마음을 담는 부적입니다.</p></div>' +
       '</div></div>' +
-      '<p class="cap" style="position:relative;z-index:1;text-align:center;color:#E6D9FF;margin-top:14px">부적을 눌러 뒤집고, 손가락으로 끌어 돌려 보세요. 빛이 따라 움직입니다</p></section>' +
-      '<div class="card"><h3 class="h3">' + esc(it.name) + '</h3><p class="body" style="color:var(--ink-2)">' + esc(it.desc) + '</p>' +
-      '<p class="cap" style="margin-top:6px">효능을 보장하는 부적이 아니라, 정성을 모아 기원하는 마음을 담는 부적입니다.</p></div>' +
+      '<p class="cap" style="position:relative;z-index:1;text-align:center;color:#E6D9FF;margin-top:14px">제단 카드를 눌러 뒤집고, 손가락으로 끌어 돌려 보세요. 촛불빛과 빛 반사가 따라 움직입니다</p></section>' +
       (prayAccess(st) ? '<div class="card gold-pray"><span class="pill pill--gold">' + ic('flame', 'ic--xs') + ' 기도문</span><h3 class="h3" style="margin-top:8px">' + esc(prayerOf(it)[0]) + '</h3>' +
       '<p class="body gold-pray-text">' + esc(prayerOf(it)[1]) + '</p>' +
       '<p class="cap" style="margin-top:8px">오늘의 기도문구에 자신의 기도내용을 더해, 화면을 보며 7분간 같은 내용을 반복해 읊조리면 기도가 완성됩니다.</p>' +
@@ -140,14 +140,14 @@
       : '<div class="card gold-pray"><span class="pill pill--gold">' + ic('lock', 'ic--xs') + ' 기도문</span><h3 class="h3" style="margin-top:8px">기도는 구입 시 시작할 수 있어요</h3>' +
       '<p class="body">기도문과 7분 기도는 부적을 구입하시면 열려요. 구입 기능은 준비 중이라 지금은 구입할 수 없어요.</p>' +
       '<button class="btn btn--gold wide" style="margin-top:10px" data-act="gold-buy" data-n="' + it.n + '">' + ic('sparkle', 'ic--s') + ' 구입 안내 보기</button></div>') +
-      '<div class="card gold-buy"><h3 class="h3">실물 부적 구입</h3><p class="body" style="color:var(--ink-2)">이 부적을 실물로 소장하고 싶으신 분들을 위한 구입 안내를 준비하고 있습니다.</p>' +
-      '<button class="btn btn--gold wide" style="margin-top:10px" data-act="gold-buy" data-n="' + it.n + '">' + ic('sparkle', 'ic--s') + ' 구입 안내 보기</button></div>' +
+      '<div class="card gold-buy"><h3 class="h3">실물 부적 구입</h3><p class="body" style="color:var(--ink-2)">이 부적을 <b>카드 크기</b>로 제작해 주문자 주소(외국 포함)로 택배 발송하는 서비스를 준비하고 있습니다. 실제 결제·배송 연동 전이라 지금은 주문 문의만 접수하며, 결제나 카드 입력은 받지 않습니다.</p>' +
+      '<div class="shop-actions" style="margin-top:10px"><button class="btn btn--secondary" data-act="shop-add" data-kind="talisman" data-id="' + it.n + '">장바구니 담기</button><button class="btn btn--gold" data-act="shop-buy" data-kind="talisman" data-id="' + it.n + '">' + ic('sparkle', 'ic--s') + ' 바로 구입문의</button></div></div>' +
       '<div class="gold-actions">' +
       '<button class="btn btn--gold wide" data-act="gold-burn" data-n="' + it.n + '">' + ic('flame', 'ic--s') + ' 정성 담아 태워 올리기</button>' +
       '<button class="btn btn--secondary" data-act="gold-fav" data-n="' + it.n + '">' + ic('heart', 'ic--s') + (fav ? ' 담기 해제' : ' 마음에 담기') + '</button>' +
       '<button class="btn btn--secondary" data-act="gold-flipbtn">' + ic('refresh', 'ic--s') + ' 뒤집어 감상하기</button></div>' +
       (others.length ? '<div><div class="section-head"><h3 class="h3">같은 기원을 담은 부적</h3></div><div class="gold-recent">' +
-        others.map(x => '<button data-act="gold-open" data-n="' + x.n + '"><img src="' + IMG(x.n) + '" alt="" loading="lazy" draggable="false"><span>' + esc(x.name) + '</span></button>').join('') + '</div></div>' : '') +
+        others.map(x => '<button data-act="gold-open" data-n="' + x.n + '"><img src="' + IMG(x.n) + '" alt="" loading="lazy" decoding="async" draggable="false"><span>' + esc(x.name) + '</span></button>').join('') + '</div></div>' : '') +
       '</main>' + tabbar('tal') + '</div>';
   };
 
@@ -164,15 +164,25 @@
     return '<div class="screen gold-wrap">' + appbar({ back: true, eyebrow: '오늘의 기도 · ' + esc(it.name), title: '7분 기도' }) +
       '<main class="content" style="gap:12px">' +
       '<section class="gold-stage gold-pray-stage"><canvas class="gold-fx" data-gold-fx></canvas><div class="halo"></div><div class="ring"></div>' + sparks(14) +
-      '<img class="gold-pray-img" src="' + IMG(it.n) + '" alt="' + esc(it.name) + '" draggable="false">' +
+      '<img decoding="async" class="gold-pray-img" src="' + IMG(it.n) + '" alt="' + esc(it.name) + '" draggable="false">' +
       '<div class="gold-pray-ring" aria-hidden="true"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" class="gp-track"/><circle cx="60" cy="60" r="54" class="gp-bar" id="gpBar"/></svg>' +
       '<div class="gold-pray-time" id="gpTime">7:00</div></div>' +
       '<p class="cap" style="position:relative;z-index:1;text-align:center;color:#E6D9FF">기도문구를 보며 같은 내용을 천천히 반복해 읊조려 보세요.<br>7분이 지나면 오늘의 기도가 완성됩니다.</p></section>' +
-      '<div class="card gold-pray"><span class="pill pill--gold">' + ic('flame', 'ic--xs') + ' 오늘의 기도문구</span><h3 class="h3" style="margin-top:8px">' + esc(pr[0]) + '</h3>' +
+      (window.AT_HERITAGE?window.AT_HERITAGE.altar(it.n,it.name):'') + '<div class="card gold-pray"><span class="pill pill--gold">' + ic('flame', 'ic--xs') + ' 오늘의 기도문구</span><h3 class="h3" style="margin-top:8px">' + esc(pr[0]) + '</h3>' +
       '<p class="body gold-pray-text gold-pray-text--big">' + esc(pr[1]) + '</p></div>' +
       '<div class="card"><h3 class="h3">나의 기도내용 더하기</h3><p class="cap" style="margin:4px 0 8px">오늘의 기도문구에 자신의 기도내용을 추가해서 함께 기도해 보세요.</p>' +
       '<textarea id="gpWish" class="gold-pray-wish" rows="3" placeholder="예: 우리 가족이 건강하고, 하는 일이 순조롭게 풀리기를 기원합니다" aria-label="나의 기도내용">' + esc(g.prayWish) + '</textarea></div>' +
-      '<div class="gold-pray-done" id="gpDone" style="display:none">' + ic('sparkle', 'ic--s') + ' 7분 기도가 완성되었습니다. 당신의 정성이 하늘에 올라갔습니다.</div>' +
+      '<div class="card"><h3 class="h3">기도 종료 후 소각 방식</h3>' +
+      '<p class="cap" style="margin:4px 0 8px">' + (g.autoBurn
+        ? '자동 소각이 켜져 있어요. 7분 기도가 끝나면 부적이 자동으로 소각돼요.'
+        : '자동 소각이 꺼져 있어요. 기도가 끝나면 수동 소각·삭제 중에서 직접 고를 수 있어요.') + '</p>' +
+      '<div class="chips" role="group" aria-label="자동 소각 설정">' +
+      '<button class="chip' + (g.autoBurn ? ' is-on' : '') + '" data-act="gold-autoburn" data-v="on" aria-pressed="' + !!g.autoBurn + '">자동 소각 켜기</button>' +
+      '<button class="chip' + (!g.autoBurn ? ' is-on' : '') + '" data-act="gold-autoburn" data-v="off" aria-pressed="' + !g.autoBurn + '">자동 소각 끄기 (수동)</button></div></div>' +
+      '<div class="gold-pray-done" id="gpDone" style="display:none">' + ic('sparkle', 'ic--s') + ' 7분 기도가 완성되었습니다. 당신의 정성이 하늘에 올라갔습니다.' +
+      '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;justify-content:center">' +
+      '<button class="btn btn--gold btn--sm" data-act="gold-manual-burn" data-n="' + it.n + '">' + ic('flame', 'ic--s') + ' 수동 소각하기</button>' +
+      '<button class="btn btn--secondary btn--sm" data-act="gold-manual-delete" data-n="' + it.n + '">소각 기록 삭제</button></div></div>' +
       '<div class="gold-actions"><button class="btn btn--gold wide" id="gpToggle">' + ic('flame', 'ic--s') + ' 기도 시작</button>' +
       '<button class="btn btn--secondary" id="gpReset">처음부터</button>' +
       '<button class="btn btn--secondary" data-act="gold-pray-back">부적으로 돌아가기</button></div>' +
@@ -183,7 +193,7 @@
   X.home.push(function (st) {
     const g = G(st), t = todayItem();
     return '<div class="card card--gold card--tap" style="width:100%;flex-direction:row;align-items:center;gap:12px;text-align:left" data-go="gold" role="button" tabindex="0">' +
-      '<img src="' + IMG(t.n) + '" alt="" width="54" height="54" style="width:54px;height:54px;object-fit:cover;border-radius:12px;flex:none;box-shadow:0 8px 18px rgba(107,74,0,.3)">' +
+      '<img decoding="async" src="' + IMG(t.n) + '" alt="" width="54" height="54" style="width:54px;height:54px;object-fit:cover;border-radius:12px;flex:none;box-shadow:0 8px 18px rgba(107,74,0,.3)">' +
       '<div class="row-main"><div class="row-title">황금부적 컬렉션 15종</div><div class="row-sub" style="color:var(--gold-ink)">오늘의 부적 · ' + esc(t.name) + ' · ' + g.seen.length + '/15종 만남</div></div>' + ic('chevR', 'ic--s') + '</div>';
   });
 
@@ -223,10 +233,23 @@
     'gold-today-pray': () => { const st = A().state(), g = G(st); if (!prayAccess(st)) { A().toast('기도는 부적을 구입하시면 시작할 수 있어요 · 구입 준비 중', 'lock'); return; } g.praySel = todayItem().n; A().save(); A().go('goldpray'); },
     'gold-back': () => { const st = A().state(); st.history = st.history.filter(r => r !== 'golddetail' && r !== 'goldpray'); st.route = 'gold'; A().render(); },
     'gold-pray-back': () => { const st = A().state(); st.history = st.history.filter(r => r !== 'goldpray'); st.route = 'golddetail'; A().render(); },
-    'gold-buy': () => {
-      if (A().sheet) A().sheet('실물 부적 구입 안내', '실물 황금부적 구입은 아직 준비 중입니다. 실제 결제 연동이 완료되면 이곳에서 안내해 드리겠습니다. 지금은 컬렉션 부적을 무료로 감상하실 수 있고, 기도는 구입 시 시작할 수 있습니다.', '확인', () => {});
-      else A().toast('구입 준비 중입니다', 'info');
+    'gold-autoburn': el => {
+      const st = A().state(), g = G(st); g.autoBurn = el.dataset.v === 'on'; A().save(); A().render();
+      A().toast(g.autoBurn ? '자동 소각을 켰어요 · 기도가 끝나면 바로 소각돼요' : '자동 소각을 껐어요 · 기도가 끝나면 수동으로 고를 수 있어요', 'flame');
     },
+    'gold-manual-burn': el => {
+      const it = item(+el.dataset.n), st = A().state(), g = G(st);
+      g.burned[it.n] = Date.now(); A().save();
+      if (window.ATTal && window.ATTal.burnPreview) window.ATTal.burnPreview(IMG(it.n), it.name, () => { A().render(); });
+      else A().toast('연소 효과를 불러오지 못했습니다', 'info');
+    },
+    'gold-manual-delete': el => {
+      const it = item(+el.dataset.n), st = A().state(), g = G(st);
+      if (A().sheet) A().sheet('소각 기록을 삭제할까요?', '「' + esc(it.name) + '」의 소각 기록을 이 기기에서 지워요. 부적 감상과 기도는 그대로 할 수 있어요.', '삭제하기', () => {
+        delete g.burned[it.n]; A().save(); A().toast('소각 기록을 삭제했어요', 'check');
+      }, true);
+    },
+    'gold-buy': el => { const st=A().state(); st.cardOrder=Object.assign({},st.cardOrder,{item:(el&&el.dataset.n)?item(+el.dataset.n).name:'특수목적부적'}); A().save(); A().go('cardorder'); },
   });
 
   /* ---------- 모션: 파티클 캔버스 · 3D 틸트 · 자이로 · 패럴랙스 · 검색 ---------- */
@@ -352,22 +375,30 @@
     /* 자이로: 기기 기울임으로 상세 부적 빛 이동 (권한이 필요한 기기는 조용히 건너뜀) */
     if (!gyroBound && window.DeviceOrientationEvent) {
       gyroBound = true;
+      let gyroRaf = 0, gyroEv = null;
       window.addEventListener('deviceorientation', e => {
+        gyroEv = e; if (gyroRaf) return;
+        gyroRaf = requestAnimationFrame(() => { gyroRaf = 0; const e = gyroEv;
         const f = A().phone.querySelector('#goldFlip .gold-flip-in');
         if (!f || e.gamma == null) return;
         const gx = Math.max(-1, Math.min(1, e.gamma / 32)), gy = Math.max(-1, Math.min(1, ((e.beta || 45) - 45) / 32));
         f.style.setProperty('--mx', (50 + gx * 42) + '%');
         f.style.setProperty('--my', (50 + gy * 42) + '%');
-      });
+        });
+      }, { passive: true });
     }
   }
   function parallax(phone) {
     const content = phone.querySelector('.content'), hero = phone.querySelector('.gold-hero-in'), stage = phone.querySelector('.gold-stage .gold-flip');
     if (!content || (!hero && !stage)) return;
+    let scrollRaf = 0;
     content.addEventListener('scroll', () => {
+      if (scrollRaf) return;
+      scrollRaf = requestAnimationFrame(() => { scrollRaf = 0;
       const y = content.scrollTop;
       if (hero) hero.style.transform = 'translateY(' + Math.min(26, y * 0.16) + 'px)';
       if (stage) stage.style.translate = '0 ' + Math.min(20, y * 0.1) + 'px';
+      });
     }, { passive: true });
   }
   function search(phone, st) {
@@ -411,6 +442,7 @@
       btn = phone.querySelector('#gpToggle'), reset = phone.querySelector('#gpReset'),
       done = phone.querySelector('#gpDone'), wish = phone.querySelector('#gpWish');
     if (!timeEl || !btn) return;
+    clearInterval(prayInt); prayInt = 0;
     const TOTAL = 7 * 60, CIRC = 2 * Math.PI * 54;
     let left = TOTAL, running = false, endAt = 0;
     if (bar) { bar.style.strokeDasharray = CIRC; bar.style.strokeDashoffset = CIRC; }
@@ -425,7 +457,16 @@
       btn.innerHTML = '다시 기도하기';
       if (done) done.style.display = '';
       A().toast('7분 기도가 완성되었습니다', 'sparkle');
-      if (A().cheerBurst) A().cheerBurst(2600);
+      /* cheerBurst는 render를 일으켜 완료 선택지를 지우므로 기도 완료에서는 호출하지 않는다 */
+      /* 자동 소각 켜짐: 기도 종료 즉시 소각 / 꺼짐: 완료 화면의 수동 소각·삭제 버튼으로 선택 */
+      const g = G(st);
+      if (g.autoBurn) {
+        const it = g.praySel ? item(g.praySel) : todayItem();
+        g.burned[it.n] = Date.now(); A().save();
+        setTimeout(() => {
+          if (window.ATTal && window.ATTal.burnPreview) window.ATTal.burnPreview(IMG(it.n), it.name, () => { A().render(); });
+        }, 900);
+      }
     };
     btn.addEventListener('click', () => {
       if (running) { stop(); btn.innerHTML = '이어서 기도하기'; return; }
@@ -459,7 +500,7 @@
       const old = phone.querySelector('.dosa-full-ov'); if (old) old.remove();
       const ov = document.createElement('div');
       ov.className = 'dosa-full-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', '일초선생 전체사진');
-      ov.innerHTML = '<img src="img/dosa-full.webp" alt="일초선생 전체사진"><div class="dosa-full-name">일초선생</div><button class="dosa-full-close" aria-label="닫기">닫기</button>';
+      ov.innerHTML = '<img decoding="async" src="img/dosa-full.webp" alt="일초선생 전체사진"><div class="dosa-full-name">일초선생</div><button class="dosa-full-close" aria-label="닫기">닫기</button>';
       ov.addEventListener('click', () => ov.remove());
       phone.appendChild(ov);
     });

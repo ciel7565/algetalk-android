@@ -40,7 +40,21 @@
     const jo = JONG[c % 28];
     return { ch: ch, cho: CHO[Math.floor(c / 588)], jung: JUNG[Math.floor((c % 588) / 28)], jong: JONG1[jo] || jo };
   }
-  const DOUBLE = ['남궁', '선우', '황보', '제갈', '사공', '서문', '독고', '동방', '황목', '어금', '망절', '소봉'];
+  /* 복성 — 오늘날 이어지는 복성 + 창설·귀화 복성 + 옛 기록의 복성까지 */
+  const DOUBLE = ['남궁', '황보', '제갈', '사공', '선우', '서문', '독고', '동방',
+    '어금', '망절', '무본', '황목', '등정', '장곡', '강전', '소봉', '서촌', '흑치', '석말', '사마', '을지'];
+  /* 한국 성씨 전체 목록 (통계청·성씨 목록 기준, 복성·희귀 성·두음 표기 포함) — 복성 자동 인식·결과 계산용 (선택 UI 없음, 직접 입력만) */
+  const SURNAMES = ('가 간 갈 감 강 개 견 경 계 고 곡 곤 골 공 곽 관 교 구 국 군 굴 궁 궉 권 근 금 기 길 김 ' +
+    '나 라 난 란 낙 락 남 낭 랑 내 노 로 뇌 뢰 누 루 ' +
+    '다 단 담 당 대 도 독 돈 동 두 등 ' +
+    '류 리 림 려 마 막 만 매 맹 명 모 목 묘 무 묵 문 미 민 ' +
+    '박 반 방 배 백 범 벽 변 보 복 봉 부 분 비 빈 빙 ' +
+    '사 삼 상 새 색 서 석 선 설 섭 성 소 손 송 수 숙 순 승 시 신 심 십 즙 ' +
+    '아 안 애 야 양 어 언 엄 여 연 련 염 렴 엽 영 예 오 옥 온 옹 완 왕 요 용 룡 우 운 원 위 유 육 륙 윤 은 음 이 인 임 ' +
+    '자 잠 장 저 전 점 정 제 조 존 종 좌 주 준 증 지 진 ' +
+    '차 창 채 척 천 초 총 최 추 춘 쾌 탁 탄 태 파 판 팽 편 평 포 표 풍 피 필 ' +
+    '하 학 한 함 해 허 헌 현 형 호 홍 화 환 황 후 훈 흥 치').split(' ').concat(DOUBLE);
+  const SURNAME_SET = new Set(SURNAMES);
 
   /* 이름 풀이: analyze('김', '수연') → { ok, type, rule, nodes, rels, why[], yy } */
   function analyze(sur, given) {
@@ -52,12 +66,16 @@
       if (s.jong) nodes.push({ j: s.jong, el: EL[s.jong], syl: i, pos: 'jong' });
     });
     const rels = nodes.slice(1).map((n, i) => rel(nodes[i].el, n.el));
-    const bad = rels.indexOf('bad') >= 0, good = rels.indexOf('good') >= 0;
+    /* 복성은 성의 마지막 글자로 유형을 정하므로 판정도 마지막 글자부터 본다.
+       (제갈·선우처럼 성 안의 소리 관계만으로 추천이 0개가 되지 않게) */
+    const startNode = nodes.findIndex(n => n.syl === sur.length - 1);
+    const jrels = rels.slice(startNode);
+    const bad = jrels.indexOf('bad') >= 0, good = jrels.indexOf('good') >= 0;
     const last = syl[sur.length - 1], a = EL[last.cho], b = last.jong ? EL[last.jong] : null;
     const type = !b ? 'open' : a === b ? 'same' : rel(a, b) === 'good' ? 'gen' : 'clash';
     const name = i => '‘' + syl[nodes[i].syl].ch + '’의 ' + (nodes[i].pos === 'cho' ? '첫소리 ' : '받침 ') + nodes[i].j + '(' + ELN[nodes[i].el][0] + ')';
-    const firstBad = () => { const i = rels.indexOf('bad'); return name(i) + '과 ' + name(i + 1) + '이 부딪혀요 (' + relText(nodes[i].el, nodes[i + 1].el) + ')'; };
-    const firstGood = () => { const i = rels.indexOf('good'); return name(i) + '과 ' + name(i + 1) + '은 상생이에요 (' + relText(nodes[i].el, nodes[i + 1].el) + ')'; };
+    const firstBad = () => { const i = startNode + jrels.indexOf('bad'); return name(i) + '과 ' + name(i + 1) + '이 부딪혀요 (' + relText(nodes[i].el, nodes[i + 1].el) + ')'; };
+    const firstGood = () => { const i = startNode + jrels.indexOf('good'); return name(i) + '과 ' + name(i + 1) + '은 상생이에요 (' + relText(nodes[i].el, nodes[i + 1].el) + ')'; };
     let ok = false, rule = '', why = [];
     if (type === 'gen' || type === 'same') {
       ok = !bad; rule = ok ? 'flow' : '';
@@ -78,7 +96,7 @@
     let cy = 0, cn = 0, vy = 0, vn = 0;
     nodes.forEach(n => { if (YANG_C.indexOf(n.j) >= 0) cy++; else cn++; });
     syl.forEach(s => { if (YANG_V.indexOf(s.jung) >= 0) vy++; else if (YIN_V.indexOf(s.jung) >= 0) vn++; });
-    return { ok: ok, type: type, rule: rule, why: why, sur: sur, given: given, syl: syl, nodes: nodes, rels: rels, bad: rels.filter(r => r === 'bad').length, good: rels.filter(r => r === 'good').length,
+    return { ok: ok, type: type, rule: rule, why: why, sur: sur, given: given, syl: syl, nodes: nodes, rels: rels, bad: jrels.filter(r => r === 'bad').length, good: jrels.filter(r => r === 'good').length,
       yy: { cy: cy, cn: cn, vy: vy, vn: vn, vowel: vy > 0 && vn > 0, cons: cy > 0 && cn > 0 } };
   }
 
@@ -99,11 +117,24 @@
     ['아롱', 'f', '아롱아롱 빛나는'], ['아름', 'f', '아름다움'], ['아리', 'f', '곱고 아리따운'], ['여름', 'u', '여름 · 열매'], ['예슬', 'f', '예쁘고 슬기로운'], ['우리', 'u', '우리'], ['윤슬', 'f', '햇빛에 반짝이는 잔물결'], ['이든', 'm', '착하고 어진'],
     ['이슬', 'f', '이슬'], ['잎새', 'f', '나뭇잎'], ['진솔', 'u', '참되고 솔직한'], ['초롱', 'f', '맑고 또렷한'], ['푸름', 'u', '푸르름'], ['하나', 'f', '하나'], ['하늘', 'u', '하늘'], ['하람', 'u', '하늘이 내린 사람'], ['하랑', 'u', '함께 높이'],
     ['하루', 'u', '하루'], ['한결', 'm', '한결같은'], ['한별', 'u', '크고 밝은 별'], ['한빛', 'u', '큰 빛'], ['한솔', 'm', '큰 소나무'], ['한울', 'm', '큰 울타리 · 온 누리'], ['해나', 'f', '해가 나다'], ['해든', 'u', '해가 든'], ['해솔', 'u', '해처럼 밝고 솔처럼 푸른'],
-    ['별', 'u', '별'], ['봄', 'f', '봄'], ['솔', 'u', '소나무'], ['온', 'u', '모든 · 온전한'], ['결', 'u', '고운 결'], ['담', 'u', '담다'], ['든', 'u', '속이 든']];
+    ['별', 'u', '별'], ['봄', 'f', '봄'], ['솔', 'u', '소나무'], ['온', 'u', '모든 · 온전한'], ['결', 'u', '고운 결'], ['담', 'u', '담다'], ['든', 'u', '속이 든'],
+    ['가람', 'u', '강'], ['가온누리', 'u', '세상의 가운데'], ['고운', 'f', '고운'], ['그림', 'u', '그림'], ['기쁨', 'u', '기쁨'], ['나눔', 'u', '나눔'], ['나루', 'u', '나루터'],
+    ['나무', 'u', '나무'], ['내음', 'u', '향기'], ['노래', 'u', '노래'], ['누림', 'u', '누림'], ['다님', 'u', '다님'], ['달빛', 'u', '달빛'], ['달님', 'u', '달님'],
+    ['도란', 'u', '도란도란'], ['두레', 'u', '두레'], ['라라', 'f', '즐거운 소리'], ['마음', 'u', '마음'], ['모아', 'u', '모아'], ['미소', 'f', '미소'],
+    ['바람', 'u', '바람'], ['바른', 'u', '바른'], ['별빛', 'u', '별빛'], ['별하', 'u', '별처럼 높은'], ['보듬', 'u', '보듬다'], ['봄빛', 'f', '봄빛'],
+    ['빛가람', 'u', '빛나는 강'], ['사랑', 'f', '사랑'], ['새나', 'f', '새처럼 나는'], ['새빛', 'u', '새로운 빛'], ['새솔', 'u', '새 소나무'], ['샘물', 'u', '샘물'],
+    ['소나', 'f', '소나무처럼'], ['소망', 'u', '소망'], ['솔바람', 'u', '소나무 바람'], ['솔빛', 'u', '소나무 빛'], ['수리', 'u', '높이 나는'], ['숨결', 'u', '숨결'],
+    ['아라온', 'u', '바다처럼 즐거운'], ['아리솔', 'f', '곱고 푸른'], ['아침', 'u', '아침'], ['여울', 'u', '여울'], ['연두', 'u', '연둣빛'], ['예담', 'f', '예쁘게 담다'],
+    ['예솔', 'f', '예쁜 소나무'], ['온누리', 'u', '온 세상'], ['온새미로', 'u', '자연 그대로'], ['우리', 'u', '우리'], ['윤빛', 'u', '윤나는 빛'], ['은하', 'f', '은하'],
+    ['이레', 'u', '일곱'], ['이룸', 'u', '이룸'], ['자람', 'u', '자람'], ['자운', 'u', '자줏빛 구름'], ['조은', 'u', '좋은'], ['지음', 'u', '지음'],
+    ['차오름', 'u', '차오름'], ['찬솔', 'u', '찬 소나무'], ['찬하', 'u', '찬 하늘'], ['초아', 'f', '초처럼 맑은'], ['초원', 'u', '초원'], ['푸른', 'u', '푸른'],
+    ['하나', 'f', '하나'], ['하늘', 'u', '하늘'], ['하람', 'u', '하늘이 내린'], ['하린', 'f', '하늘처럼 맑은'], ['한가람', 'u', '큰 강'], ['한나래', 'u', '큰 날개'],
+    ['한누리', 'u', '큰 세상'], ['한바다', 'u', '큰 바다'], ['한빛', 'u', '큰 빛'], ['한울', 'm', '큰 울타리'], ['해가람', 'u', '해와 강'], ['해나래', 'u', '해와 날개'],
+    ['해누리', 'u', '해와 세상'], ['해빛', 'u', '햇빛'], ['해아', 'u', '해처럼'], ['햇살', 'u', '햇살'], ['호수', 'u', '호수'], ['희망', 'u', '희망']];
   /* 자주 쓰는 이름 글자 — 앞 글자·뒤 글자, 여자 느낌·남자 느낌 */
-  const FIRST = { f: '서지예유은아소다나채세수연가보해하윤민주혜효희시이라리새슬', m: '민준도현지서우건태승성재정진시하은윤동상경규기강찬한선영주이로' };
-  const SECOND = { f: '연은아윤서현진원린율나희영인빈주지수경리미솔슬봄별온랑람하해', m: '준우현호훈민원진석성혁환후재찬율빈겸건규기영수한결온담솔' };
-  const SOLO = { f: '솔봄별온율린설은윤진현', m: '준진현민솔온율결담훈건산한' };
+  const FIRST = { f: '서지예유은아소다나채세수연가보해하윤민주혜효희시이라리새슬채린별봄온율설현진경미정효경숙영자순옥화선미경애란숙자', m: '민준도현지서우건태승성재정진시하은윤동상경규기강찬한선영주이로태호석범철영수광명병철종대인호재' };
+  const SECOND = { f: '연은아윤서현진원린율나희영인빈주지수경리미솔슬봄별온랑람하해린아정숙자순옥화선미경애란혜경', m: '준우현호훈민원진석성혁환후재찬율빈겸건규기영수한결온담솔호석범철광명병종대인재' };
+  const SOLO = { f: '솔봄별온율린설은윤진현아연서지수민채다예유하소나리미경희영인빈주원랑람해새슬', m: '준진현민솔온율결담훈건산한우호석범철태승성재정시하은윤동상경규기강찬선영주이로' };
   const POPULAR = '서연 서윤 지우 서현 민서 하은 하윤 윤서 지유 지민 채원 수아 지아 서아 다은 예은 수빈 지윤 소율 예린 민준 서준 도윤 예준 시우 하준 주원 지호 지후 준우 준서 도현 건우 현우 우진 선우 유준 연우 서진 정우 은우 이준 시윤 민재 현준'.split(' ');
   const rng = seed => { let s = (seed * 2654435761) >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; };
 
@@ -113,7 +144,7 @@
     const g = opt.gender === 'f' || opt.gender === 'm' ? opt.gender : 'all', len = opt.len === '1' || opt.len === '2' ? opt.len : 'any';
     const cand = new Map();
     const add = (given, kind, tag, mean) => { if (!cand.has(given)) cand.set(given, { given: given, kind: kind, tag: tag, mean: mean || '' }); };
-    PURE.forEach(p => { if ((g === 'all' || p[1] === 'u' || p[1] === g) && (len === 'any' || (len === '1') === (p[0].length === 1))) add(p[0], 'pure', p[1], p[2]); });
+    PURE.forEach(p => { if ((g === 'all' || p[1] === 'u' || p[1] === g) && (len === 'any' || p[0].length === +len)) add(p[0], 'pure', p[1], p[2]); });
     if (!opt.pure) {
       (g === 'all' ? ['f', 'm'] : [g]).forEach(k => {
         if (len !== '1') FIRST[k].split('').forEach(x => SECOND[k].split('').forEach(y => { if (x !== y) add(x + y, 'combo', k); }));
@@ -128,6 +159,11 @@
       score += rand() * 7;                                                                    // 비슷한 점수끼리는 "다른 이름 더 보기"마다 순서가 달라진다
       out.push(Object.assign(c, { r: r, score: score }));
     });
+    if (!out.length && !opt._wide) {
+      /* 희귀 성·좁은 조건에서도 결과가 나오게 재료와 글자 수를 넓혀 다시 찾는다 */
+      const wide = suggest(sur, { gender: 'all', len: 'any', pure: false, seed: opt.seed, limit: opt.limit, _wide: true });
+      if (wide.length) return wide;
+    }
     return out.sort((x, y) => y.score - x.score).slice(0, opt.limit || 24);
   }
   /* 성과 이름 나누기: 두 글자 성(남궁·선우…)으로 시작하고 뒤에 이름이 남으면 두 글자 성으로 본다 */
@@ -154,7 +190,7 @@
 
   /* ---------- 부품 ---------- */
   const FACE = 'img/dosa-face.webp';
-  const dosa = html => '<div class="dosa"><img class="dosa-face" src="' + FACE + '" alt="일초선생" width="60" height="60"><div class="dosa-say"><span class="dosa-name">일초선생</span>' + html + '</div></div>';
+  const dosa = html => '<div class="dosa"><img decoding="async" class="dosa-face" src="' + FACE + '" alt="일초선생" width="60" height="60"><div class="dosa-say"><span class="dosa-name">일초선생</span>' + html + '</div></div>';
   const REL = { good: ['生', 'is-good', '상생'], bad: ['剋', 'is-bad', '상극'], same: ['=', 'is-same', '같은 오행'] };
   function chain(r, upto) {
     let h = '<div class="nm-chain" role="img" aria-label="' + esc(r.syl.map(s => s.ch).join('')) + '의 소리오행 흐름">', ni = 0;
@@ -190,8 +226,8 @@
     return '<div class="screen">' + appbar({ title: '한글이름 작명', eyebrow: '세종대왕 작명법', right: '<button class="iconbtn" data-go="nameguide" aria-label="작명법 설명">' + ic('info') + '</button>' }) +
       '<main class="content" style="gap:12px">' +
       dosa('성씨를 알려 주게. 훈민정음 <b>소리의 오행</b>이 서로 살리는 이름을 골라 주겠네.') +
-      '<div class="card"><div class="field"><label for="nmSur">성(姓)</label><div class="nm-sur"><input class="input" id="nmSur" value="' + esc(n.sur) + '" maxlength="2" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="김" aria-describedby="nmType"><span class="cap">한글 한 글자 또는 두 글자<br>(남궁 · 선우 · 황보 …)</span></div></div>' +
-      '<div id="nmType" aria-live="polite" style="display:flex;flex-direction:column;gap:8px">' + typeCard(n.sur) + '</div></div>' +
+      '<div class="card"><div class="field"><label for="nmSur">성(姓)</label><div class="nm-sur"><input class="input" id="nmSur" value="' + esc(n.sur) + '" maxlength="2" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="김 · 제갈 · 선우" aria-describedby="nmType"><span class="cap">한글 한 글자 또는 두 글자<br>복성·희귀 성 모두 가능해요</span></div></div>' +
+      '<div id="nmType" aria-live="polite" style="display:flex;flex-direction:column;gap:8px">' + typeCard(n.sur) + '</div>' + '</div>' +
       '<div class="card"><div class="field"><label>이름 느낌</label>' + seg('naming.gender', n.gender, [['all', '두루'], ['f', '여자 이름'], ['m', '남자 이름']]) + '</div>' +
       '<div class="field"><label>글자 수</label>' + seg('naming.len', n.len, [['2', '두 글자'], ['1', '외자'], ['any', '상관없음']]) + '</div>' +
       '<div class="section-head"><div class="row-main"><div class="row-title">순우리말 이름만</div><div class="row-sub">하늘 · 가람 · 다온처럼 뜻이 있는 우리말</div></div><button class="toggle' + (n.pure ? ' is-on' : '') + '" role="switch" aria-checked="' + n.pure + '" aria-label="순우리말 이름만" data-set="naming.pure"></button></div></div>' +
@@ -240,8 +276,8 @@
     return '<div class="screen">' + appbar({ back: true, title: '이름 풀이하기', eyebrow: '세종대왕 작명법' }) +
       '<main class="content" style="gap:12px">' + dosa('성과 이름을 붙여서 넣게. 소리의 오행이 서로 살리는지 풀어 주겠네.') +
       '<div class="card"><div class="field"><label for="nmFullIn">성과 이름 (한글 2~5자)</label><input class="input" id="nmFullIn" value="' + esc(n.check || '') + '" maxlength="5" autocomplete="off" spellcheck="false" placeholder="예) 김수연" style="font-size:22px;font-weight:700;text-align:center;letter-spacing:.06em"></div>' +
-      '<p class="cap">두 글자 성(남궁 · 선우 · 황보 · 제갈 · 사공 · 서문 · 독고 …)은 자동으로 알아봐요.</p></div>' +
-      '<div class="card card--soft"><div class="label">자료 속 보기</div><div class="chips">' + ['김수연', '정려원', '강태공', '임금조', '전숙임', '고태우', '이기숙', '황세연', '박상현', '최나윤'].map(x => '<button class="chip" data-act="nm-ex" data-v="' + x + '">' + x + '</button>').join('') + '</div></div>' +
+      '<p class="cap">복성(남궁 · 황보 · 제갈 · 사공 · 선우 · 서문 · 독고 · 동방 · 어금 · 망절 …)은 자동으로 알아봐요. 성을 직접 적어 넣으면 돼요.</p></div>' +
+      '<div class="card card--soft"><div class="label">자료 속 보기</div><div class="chips">' + ['김수연', '정려원', '강태공', '임금조', '전숙임', '고태우', '이기숙', '황세연', '제갈다나', '선우다나', '남궁민수', '황보미라'].map(x => '<button class="chip" data-act="nm-ex" data-v="' + x + '">' + x + '</button>').join('') + '</div></div>' +
       '</main><div class="cta"><button class="btn btn--primary" data-act="nm-check">풀이 보기</button></div></div>';
   };
 
@@ -318,5 +354,5 @@
     }
   });
 
-  window.ATName = { analyze: analyze, suggest: suggest, splitName: splitName, state: N, saved: st => N(st).saved.slice(0, SAVE_MAX) };
+  window.ATName = { analyze: analyze, suggest: suggest, splitName: splitName, surnames: SURNAMES, doubleSurnames: DOUBLE, state: N, saved: st => N(st).saved.slice(0, SAVE_MAX) };
 })();

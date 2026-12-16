@@ -156,6 +156,13 @@
 
   /* ---------- 재생 ---------- */
   const cache = new Map();
+  /* 디코딩 버퍼 캐시 상한 — 목소리 최대 6개, 배경음은 현재 1개만 유지(메모리 절약) */
+  function cacheSet(key, b) {
+    if (key.indexOf('bgm:') === 0) { cache.forEach(function (_, k) { if (k.indexOf('bgm:') === 0 && k !== key) cache.delete(k); }); }
+    cache.delete(key); cache.set(key, b);
+    let voice = 0; cache.forEach(function (_, k) { if (k.indexOf('bgm:') !== 0) voice++; });
+    if (voice > 6) { for (const k of cache.keys()) { if (k.indexOf('bgm:') !== 0 && k !== key) { cache.delete(k); if (--voice <= 6) break; } } }
+  }
   let current = null;
   function decode(ab) {
     const c = audioCtx();
@@ -163,7 +170,7 @@
   }
   function buffer(key) {
     if (cache.has(key)) return Promise.resolve(cache.get(key));
-    return get(key).then(function (ab) { if (!ab) return null; return decode(ab).then(function (b) { cache.set(key, b); return b; }); });
+    return get(key).then(function (ab) { if (!ab) return null; return decode(ab).then(function (b) { cacheSet(key, b); return b; }); });
   }
   function gainFor(vol, silent) {
     let v = Math.max(-20, Math.min(0, +vol || 0));
@@ -295,7 +302,7 @@
     const key = 'bgm:' + name;
     if (cache.has(key)) return Promise.resolve(cache.get(key));
     return fetch('sounds/' + name + '.mp3').then(function (r) { if (!r.ok) throw new Error('bgm-' + r.status); return r.arrayBuffer(); })
-      .then(decode).then(function (b) { cache.set(key, b); return b; });
+      .then(decode).then(function (b) { cacheSet(key, b); return b; });
   }
   function startBgm(name) {
     if (BGM.names.indexOf(name) < 0) { stopBgm(); return Promise.resolve(false); }

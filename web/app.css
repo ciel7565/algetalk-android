@@ -558,3 +558,13 @@ svg{display:block}
   .screen.enter-fwd .content>*,.screen.enter-back .content>*,.screen.enter-tab .content>*,.tab.is-active .ic,.bubble{animation:none!important}
   .btn--primary::after,.btn--gold::after,.pill--accent{animation:none!important}
 }
+
+/* 생년월일 쉬운 선택 (년·월·일 드롭다운) */
+.birth-ymd{display:grid;grid-template-columns:1.3fr 1fr 1fr auto;gap:8px;align-items:center}
+.birth-ymd select.input{height:50px;padding:0 8px;font-size:16px;font-weight:800;cursor:pointer}
+@media (max-width:380px){.birth-ymd{grid-template-columns:1.3fr 1fr 1fr}.birth-ymd .btn{grid-column:1/-1}}
+
+/* 최적화: 백그라운드에서는 CSS 애니메이션 정지, 긴 목록 카드는 화면 밖 렌더 생략 */
+html.at-hidden *,html.at-hidden *::before,html.at-hidden *::after{animation-play-state:paused!important}
+.gold-card,.tal-row,.list>.row{content-visibility:auto;contain-intrinsic-size:auto 96px}
+img{content-visibility:auto}
