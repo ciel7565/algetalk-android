@@ -103,7 +103,7 @@
     return '<div class="screen">' + appbar({ title: '기도부적', eyebrow: '지극정성 100일' }) +
       '<main class="content" style="gap:12px">' +
       '<div class="hero-pic"><img decoding="async" src="' + IMG + 'cover.webp" alt="" width="900" height="675"><div class="h2">지극정성 100일 기도부적</div><div class="cap">제1~28일 북두칠성 · 28성군 + 제29~100일 진택 72령부</div></div>' +
-      dosa('하루에 <b>부적 한 장</b>. 맑은 물 옆에 모시고 한마음으로 빈 뒤 태워 올리게. 백 장이 모두 재가 되는 날이 회향일세.') +
+      dosa('하루에 <b>부적 한 장</b>. 장독대에 정안수를 떠 놓고 한마음으로 빈 뒤 태워 올리게. 백 장이 모두 재가 되는 날이 회향일세.') + (window.AT_HERITAGE?window.AT_HERITAGE.introCard():'') +
       '<div class="card"><h3 class="h3">' + esc(D.meaningTitle) + '</h3><p class="body" style="color:var(--ink-2)">' + esc(D.meaning) + '</p></div>' +
       '<div class="card"><h3 class="h3">이렇게 진행돼요</h3><ol class="stepline">' +
       [['묶음을 고릅니다', '100일 완전판 · 북두칠성 28일 · 진택 72일, 또는 원하는 날 한 장'],
@@ -207,7 +207,7 @@
         '<div class="card card--soft"><div class="label">실천 안내</div><p class="body">' + esc(D.carry) + '</p></div>' + myPrayerCard(st);
     }
     return '<div class="screen">' + appbar({ back: true, eyebrow: '제' + d + '일 · ' + part(d), title: esc(r.n) }) +
-      '<main class="content" style="gap:12px">' + paper + body + autoBurnCard(st) + '</main>' +
+      '<main class="content" style="gap:12px">' + (window.AT_HERITAGE?window.AT_HERITAGE.jangdok(d,r):'') + paper + body + autoBurnCard(st) + (window.AT_HERITAGE?window.AT_HERITAGE.orderCard('지극정성 100일 기도부적 (정사각 카드형)'):'') + '</main>' +
       '<div class="cta">' + (pray
         ? '<button class="btn btn--dark" data-act="tal-end">' + ic('flame', 'ic--s') + (T(st).autoBurn ? ' 기도 끝 · 자동 소각하기' : ' 기도 끝 · 소각 방식 고르기') + '</button>' +
         '<div style="display:flex;gap:8px"><button class="btn btn--secondary" style="flex:1" data-act="tal-manual-burn">' + ic('flame', 'ic--s') + ' 수동 소각</button>' +

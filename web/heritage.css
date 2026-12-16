@@ -1,0 +1,35 @@
+/* 정안수 장독대 · 제단 · 정사각 기도부적 */
+.tal-paper{width:min(72%,300px)!important;aspect-ratio:1/1;border-radius:18px!important;background:linear-gradient(145deg,#FBE9A6,#E9B949)!important;padding:10px;box-sizing:border-box}
+.tal-paper img{width:100%!important;height:100%!important;object-fit:contain;background:#F5D352;border-radius:10px}
+.tal-strip{width:104px!important;aspect-ratio:1/1;background:linear-gradient(145deg,#FBE9A6,#E9B949)!important;padding:6px;box-sizing:border-box;border-radius:14px!important}
+.tal-strip img{width:100%!important;height:100%!important;object-fit:contain;border-radius:8px}
+.tal-strip--ash{min-height:104px!important}
+.tal-thumb{width:52px!important;height:52px!important;border-radius:10px!important}
+.heritage-card{background:linear-gradient(160deg,#1B1748,#3A2364);color:#FFF6D8;border:1px solid rgba(233,185,73,.45);border-radius:20px;padding:16px;box-shadow:0 16px 36px rgba(20,16,51,.28)}
+.heritage-card h3{color:#FFE9A8;margin:6px 0}.heritage-card p{line-height:1.75;color:#F3E9FF}
+.jangdok{position:relative;overflow:hidden;border-radius:24px;min-height:430px;background:linear-gradient(#080B2E 0%,#17124A 52%,#2B1B4E 72%,#17102E 100%);color:#fff;box-shadow:0 22px 48px rgba(20,16,51,.38);isolation:isolate}
+.jangdok .stars{position:absolute;inset:0;background-image:radial-gradient(circle,#fff 1px,transparent 1.6px),radial-gradient(circle,#FFE9A8 1px,transparent 1.5px);background-size:73px 61px,113px 89px;background-position:8px 12px,35px 28px;opacity:.55}
+.jangdok .moon{position:absolute;right:28px;top:24px;width:52px;height:52px;border-radius:50%;background:#FFF3C4;box-shadow:0 0 34px #FFE9A8}
+.jangdok svg.dipper{position:absolute;left:4%;top:22px;width:72%;height:150px;overflow:visible}
+.jangdok svg.dipper polyline{fill:none;stroke:rgba(255,233,168,.75);stroke-width:1.6;stroke-dasharray:4 5}
+.jangdok svg.dipper circle{fill:#FFF6D8;filter:drop-shadow(0 0 7px #FFE9A8)}
+.jangdok svg.dipper text{fill:#FFEFC0;font-size:10px;font-weight:700}
+.jangdok .sky-tal{position:absolute;right:18px;top:96px;width:104px;aspect-ratio:1;object-fit:contain;background:linear-gradient(145deg,#FBE9A6,#E9B949);padding:6px;box-sizing:border-box;border-radius:16px;box-shadow:0 0 34px rgba(255,214,110,.75);animation:jdFloat 4s ease-in-out infinite}
+@keyframes jdFloat{50%{transform:translateY(-8px) rotate(1deg)}}
+.jangdok .jd-copy{position:absolute;left:18px;top:158px;right:140px;z-index:2}.jangdok .jd-copy h3{margin:4px 0;color:#FFE9A8;font-size:21px}.jangdok .jd-copy p{margin:0;color:#EDE7FF;line-height:1.55;font-size:13px}
+.jangdok .yard{position:absolute;left:0;right:0;bottom:0;height:190px;background:linear-gradient(transparent,#0D0A24 24%);z-index:1}
+.jangdok .platform{position:absolute;left:6%;right:6%;bottom:34px;height:24px;background:linear-gradient(#6B4A35,#3B281D);border-radius:8px;box-shadow:0 12px 24px rgba(0,0,0,.45)}
+.jar{position:absolute;bottom:52px;background:radial-gradient(circle at 34% 24%,#A66A43,#5C3420 58%,#2E1B12);border-radius:46% 46% 42% 42%/58% 58% 34% 34%;box-shadow:inset -14px -10px 24px rgba(0,0,0,.35),0 14px 22px rgba(0,0,0,.4)}
+.jar:before{content:"";position:absolute;left:22%;right:22%;top:-7px;height:16px;border-radius:50%;background:#2E1B12;border:3px solid #7A4A2C}
+.jar.j1{left:8%;width:92px;height:112px}.jar.j2{left:34%;width:118px;height:142px;bottom:50px}.jar.j3{right:9%;width:86px;height:104px}
+.bowl{position:absolute;left:50%;bottom:176px;transform:translateX(-50%);width:104px;height:30px;border-radius:0 0 60px 60px;background:linear-gradient(#F7F3E8,#B9B2A4);box-shadow:0 8px 18px rgba(0,0,0,.4);z-index:3}
+.bowl:before{content:"";position:absolute;left:5px;right:5px;top:-7px;height:15px;border-radius:50%;background:radial-gradient(ellipse at center,#DFF4FF,#7FB6D9 62%,#315D7C);box-shadow:0 0 18px rgba(160,220,255,.8)}
+.bowl:after{content:"✦";position:absolute;left:50%;top:-18px;transform:translateX(-50%);color:#FFE9A8;text-shadow:0 0 12px #fff}
+.jangdok .jd-foot{position:absolute;left:16px;right:16px;bottom:8px;z-index:4;text-align:center;color:#FFEFC0;font-size:12.5px;font-weight:700}
+.altar{position:relative;border-radius:22px;overflow:hidden;background:#1B102E;box-shadow:0 20px 44px rgba(20,16,51,.35)}
+.altar img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}
+.altar figcaption{padding:12px 14px;color:#FFEFC0;line-height:1.6;background:linear-gradient(90deg,#2A1748,#4A2A18)}
+.order-grid{display:grid;gap:10px}.order-grid label{display:grid;gap:5px;font-weight:700}.order-grid input,.order-grid select,.order-grid textarea{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid var(--line,#ddd);font:inherit;background:#fff;color:#222}
+.card-preview{width:min(78%,300px);aspect-ratio:85.6/54;margin:auto;border-radius:16px;background:linear-gradient(135deg,#3A2364,#7A4A12);color:#FFEFC0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:16px;box-sizing:border-box;box-shadow:0 18px 36px rgba(0,0,0,.3)}
+@media(max-width:430px){.jangdok{min-height:410px}.jangdok .jd-copy{right:18px;top:150px}.jangdok .sky-tal{width:82px;top:82px}.jar.j2{left:31%}}
+@media(prefers-reduced-motion:reduce){.jangdok .sky-tal{animation:none}}
