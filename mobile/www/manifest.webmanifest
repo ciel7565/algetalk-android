@@ -1,0 +1,17 @@
+{
+  "name": "알지톡 — 소원 녹음",
+  "short_name": "알지톡",
+  "description": "내 목소리로 녹음한 소원을 8초마다 우주로 보내요",
+  "lang": "ko",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#120F38",
+  "theme_color": "#120F38",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-180.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

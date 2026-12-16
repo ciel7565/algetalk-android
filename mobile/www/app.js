@@ -1,0 +1,731 @@
+/* 알지톡 프로토타입 — 라우터 · 상태 · 상호작용 */
+(function () {
+  'use strict';
+  const AT = window.AT, KEY = 'algetalk-proto-v5';   // admin.html과 같은 키를 공유한다 (도서 카탈로그·주문)
+  const phone = document.getElementById('phone');
+  let st = load() || (window.AT_APP ? AT.firstRunState() : AT.defaultState());   // 앱은 빈 상태로, 프로토타입은 샘플로 시작
+  let recTimer = null, toastTimer = null, cheerTimer = null, splashTimer = null;
+  /* 실제 오디오 엔진(engine.js). 미지원 환경이면 prototype.html은 시뮬레이션, 앱 모드(AT_APP)는 안내만 한다 */
+  const EN = window.ATEngine && window.ATEngine.supported() ? window.ATEngine : null;
+  const APP = !!window.AT_APP;
+  if (EN && st.settings && st.settings.muted) EN.setOutputMode('silent');   // 저장된 '소리 없이' 설정 복원
+  /* 기능 모듈(부적·작명·알지팡·광장)이 끼워 넣은 화면 동작 — 연결점 설명은 screens.js "기능 모듈 연결점" */
+  const X = window.ATX || { acts: {}, after: {}, leave: {}, cart: {}, pay: {}, hold: [], back: [], home: [] };
+  const held = () => X.hold.some(f => { try { return !!f(st); } catch (e) { return false; } });
+  const canRedraw = () => st.route !== 'splash' && !phone.querySelector('.sheet-backdrop, .ad, .ov-hold') && !held();
+
+  function load() { try { const s = localStorage.getItem(KEY); const o = s ? JSON.parse(s) : null;
+    if (!o || typeof o !== 'object' || !Array.isArray(o.wishes)) return null;
+    const d = AT.defaultState(), st = Object.assign(d, o);
+    ['user','settings','draft','week','family','manager','rec','ads','challenge','slots'].forEach(k => { st[k] = Object.assign({}, d[k], (o[k] && typeof o[k] === 'object') ? o[k] : {}); });
+    st.wishes = o.wishes.filter(w => w && typeof w === 'object');
+    if (!Array.isArray(st.history)) st.history = [];
+    if (!Array.isArray(st.week.values) || st.week.values.length !== 7) st.week.values = d.week.values;
+    st.route = 'splash'; return st; } catch (e) { return null; } }
+  const clean = s => String(s == null ? '' : s).replace(/[<>"]/g, '');
+  let saveT = 0;
+  function saveNow() { if (saveT) clearTimeout(saveT); saveT = 0; try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { } }
+  /* 잦은 save() 호출을 250ms 단위로 묶어 직렬화·쓰기 비용을 줄인다. 숨김/종료 시 즉시 flush. */
+  function save() { if (!saveT) saveT = setTimeout(saveNow, 250); }
+  document.addEventListener('visibilitychange', () => { if (document.hidden && saveT) { clearTimeout(saveT); saveNow(); } });
+  window.addEventListener('pagehide', () => { if (saveT) { clearTimeout(saveT); saveNow(); } });
+
+  /* ---------- 날짜 넘김: 오늘 횟수 초기화 · 주간 막대 밀기 · 연속 기록 판정 ----------
+     연속 기록(스트릭) 하루 = 그날 DAY_GOAL(450번 = 1시간) 이상 전달. 채운 날은 streakDay 에 적어 둔다. */
+  const DAY_GOAL = 450, RESTORE_GOAL = 900;                  // 하루 목표(연속 +1) · 끊긴 날 복구권으로 잇는 기준
+  function shiftWeek(arr, n) { for (let i = 0; i < n; i++) { arr.shift(); arr.push(0); } }
+  function rollover() {
+    const now = new Date(), today = AT.dayKey(now);
+    if (st.day === today) return false;
+    const gap = st.day ? Math.round((Date.parse(today) - Date.parse(st.day)) / 864e5) : NaN;
+    if (!(gap >= 1)) { st.day = today; return false; }                 // 처음이거나 기기 시각이 뒤로 감 → 오늘부터 센다
+    const broken = !(gap === 1 && st.streakDay === st.day);           // 마지막 날 목표 미달이거나 하루 넘게 비움
+    st.lostStreak = broken && st.streak > 0 ? st.streak : 0;          // 끊긴 기록은 돌아온 '오늘' 하루만 복구할 수 있다
+    if (broken) st.streak = 0;
+    st.idleDays = (st.todayPlays > 0 ? 0 : (st.idleDays || 0) + 1) + (gap - 1);
+    const n = Math.min(gap, 7);
+    if (st.week && Array.isArray(st.week.values)) { shiftWeek(st.week.values, n); st.week.labels = AT.weekLabels(now); st.week.today = 6; }
+    st.wishes.forEach(w => { w.today = 0; if (Array.isArray(w.week)) shiftWeek(w.week, n); });
+    st.todayPlays = 0; st.loopPct = 0; st.day = today;
+    return true;
+  }
+
+  /* ---------- 배경음: 재생 중이고 프리미엄이면 켠다 (현재 소원의 배경음 → 없으면 설정의 배경음) ----------
+     무료 사용자는 고른 배경음을 10초 미리 듣고 끝나면 '없음'으로 돌아간다.
+     목소리 루프처럼 WebView 가 살아 있는 동안 이어진다 (화면 꺼짐 재생은 네이티브 작업 — HANDOFF 05 E). */
+  const BGM_PREVIEW_MS = 10000;
+  let bgmPreviewUntil = 0;
+  function wantBgm() {
+    if (!st.playing || st.route === 'homeidle' || st.route === 'splash' || !st.user.premium) return 'none';
+    const w = st.wishes.find(x => x.id === st.currentWish);
+    return (w && w.bgm && w.bgm !== 'none' ? w.bgm : st.settings.bgm) || 'none';
+  }
+  function syncBgm() {
+    if (!EN || Date.now() < bgmPreviewUntil) return;
+    const b = wantBgm();
+    if (b === 'none') EN.stopBgm(); else EN.startBgm(b);
+  }
+  function previewBgm(name) {
+    if (!EN) return;
+    bgmPreviewUntil = Date.now() + BGM_PREVIEW_MS; EN.startBgm(name);
+    toast('미리듣기 10초 · 계속 들으려면 프리미엄 (7일 무료)', 'music');
+    setTimeout(() => {
+      bgmPreviewUntil = 0;
+      if (!st.user.premium && st.settings.bgm === name) { st.settings.bgm = 'none'; render(); }
+      syncBgm();
+    }, BGM_PREVIEW_MS);
+  }
+
+  /* ---------- 렌더 ---------- */
+  /* 화면 전환: 다른 화면으로 갈 때만 들어오는 효과를 준다 (앞=오른쪽에서, 뒤=왼쪽에서, 탭=살짝 바뀜).
+     같은 화면을 다시 그릴 때(스위치·선택·틱)는 효과 없이 스크롤 위치를 그대로 둔다. */
+  let navDir = null, rendered = null;
+  const scrollMem = {};                                      // 화면별 스크롤 위치 — 뒤로 오면 보던 곳으로
+  const contentEl = () => phone.querySelector('.content');
+  function render() {
+    const fn = AT.screens[st.route] || AT.screens.home;
+    const same = rendered === st.route, keepScroll = same && contentEl() ? contentEl().scrollTop : 0;
+    const keepToast = phone.querySelector('.toast');
+    if (rendered && !same && X.leave[rendered]) { try { X.leave[rendered](st); } catch (e) { /* 떠나는 화면 정리 실패는 화면 이동을 막지 않는다 */ } }
+    phone.innerHTML = fn(st);
+    if (keepToast) phone.appendChild(keepToast);
+    const sc = phone.querySelector('.screen'); if (sc && navDir && !same) sc.classList.add('enter-' + navDir);
+    if (keepScroll && contentEl()) contentEl().scrollTop = keepScroll;
+    navDir = null; rendered = st.route;
+    afterRender(); save(); syncBgm();
+    document.querySelectorAll('[data-jump]').forEach(b => b.classList.toggle('is-on', b.dataset.jump === st.route));
+  }
+  function afterRender() {
+    if (X.after[st.route]) X.after[st.route](st, phone);
+    if (st.route === 'splash') {
+      clearTimeout(splashTimer);
+      splashTimer = setTimeout(() => { if (st.route === 'splash') go(st.onboarded ? 'home' : 'onboarding1'); }, 700);
+    }
+    if (st.route === 'record1') {
+      const ta = phone.querySelector('#wishText'), len = phone.querySelector('#wishLen'), btn = phone.querySelector('[data-go="record2"]');
+      if (ta) ta.addEventListener('input', () => { st.draft.text = clean(ta.value); len.textContent = ta.value.length; btn.disabled = ta.value.trim().length < 1; save(); });
+    }
+    if (st.route === 'language') {
+      const inp = phone.querySelector('#langSearch');
+      if (inp) inp.addEventListener('input', () => { st.langQuery = clean(inp.value); const pos = inp.selectionStart; render(); const i2 = phone.querySelector('#langSearch'); if (i2) { i2.focus(); try { i2.setSelectionRange(pos, pos); } catch (e) { } } });
+    }
+    if (st.route === 'achieved') {
+      const ta = phone.querySelector('#reviewText');
+      if (ta) { ta.value = st.reviewDraft || ''; ta.addEventListener('input', () => { st.reviewDraft = clean(ta.value); }); }
+      const fi = phone.querySelector('input[data-photo]');
+      if (fi) fi.addEventListener('change', () => {
+        const f = fi.files && fi.files[0]; if (!f) return;
+        shrinkPhoto(f).then(u => { st.photos = st.photos || {}; st.photos[fi.dataset.photo] = u; render(); toast('인증 사진을 넣었어요', 'image'); }, () => toast('사진을 읽지 못했어요', 'info'));
+      });
+    }
+    if (st.route === 'numbers') {
+      ['#birthY', '#birthM', '#birthD'].forEach(sel => { const el = phone.querySelector(sel); if (!el) return;
+        el.addEventListener('change', () => {
+          const y = +(phone.querySelector('#birthY') || {}).value, m = +(phone.querySelector('#birthM') || {}).value, d = +(phone.querySelector('#birthD') || {}).value;
+          if (y && m && d) { const dd = Math.min(d, new Date(y, m, 0).getDate()); st.num.birth = y + '-' + String(m).padStart(2, '0') + '-' + String(dd).padStart(2, '0'); save(); render(); }
+          else if (y && m) { const keep = st.num.birth; st.num.birth = y + '-' + String(m).padStart(2, '0') + '-01'; render();
+            const dEl = phone.querySelector('#birthD'); if (dEl) dEl.value = ''; st.num.birth = keep; save(); }
+        }); });
+      const ph = phone.querySelector('#phoneIn'); if (ph) ph.addEventListener('keydown', e => { if (e.key === 'Enter') acts['num-check'](); });
+    }
+    if (st.route === 'roadmap') phone.querySelectorAll('.rm-ta').forEach(ta => ta.addEventListener('input', () => { st.roadmap[ta.id.replace('rm-', '')] = clean(ta.value); save(); }));
+    if (st.route === 'reader') { const b = st.bookId || 'b1'; st.readPct = st.readPct || {}; st.readPct[b] = Math.max(st.readPct[b] || 0, Math.round(((+st.chapter || 0) + 1) / 13 * 100)); }
+  }
+  function go(route, extra, how) {                           // how === 'tab': 아래 탭 — 맨 위 화면이라 뒤로가기 기록을 비운다
+    if (!AT.screens[route]) return;
+    const changed = route !== st.route;
+    if (changed && contentEl()) scrollMem[st.route] = contentEl().scrollTop;
+    if (how === 'tab') st.history = [];
+    else if (changed && st.route !== 'splash') { st.history.push(st.route); if (st.history.length > 40) st.history.shift(); }
+    navDir = changed && st.route !== 'splash' ? (how === 'tab' ? 'tab' : 'fwd') : null;
+    clearTimeout(splashTimer);
+    Object.assign(st, extra || {});
+    st.route = route;
+    if (route === 'record3' && st.rec.phase !== 'done') st.rec = { phase: 'ready', t: 0 };
+    // 녹음 화면을 벗어나면 준비 카운트다운·마이크를 반드시 정리한다
+    if (route !== 'record3' && recTimer) { stopRecTimer(); if (EN) EN.cancelRecording(); }
+    if (route !== 'record3' && (st.rec.phase === 'arm' || st.rec.phase === 'rec')) st.rec = { phase: 'ready', t: 0 };
+    if (route === 'language') st.langQuery = '';
+    if (route === 'volume' && EN && EN.deviceVolume) { st._devVol = EN.deviceVolume(); st._devComp = EN.deviceComp ? EN.deviceComp() : 1; }
+    if (st.rerecordId && ['record3', 'playsetup', 'volume', 'faq', 'unlock'].indexOf(route) < 0) st.rerecordId = null;   // 다시 녹음 흐름을 벗어남
+    if (route === 'reader' && st.route !== 'reader' && extra && extra.bookId && extra.bookId !== st.lastBook) { st.chapter = 0; st.lastBook = extra.bookId; }
+    stopRecTimer();
+    render();
+    if (changed && contentEl()) contentEl().scrollTop = 0;
+  }
+  function back() {
+    stopRecTimer(); st.route = st.history.pop() || 'home'; navDir = 'back'; render();
+    if (contentEl()) contentEl().scrollTop = scrollMem[st.route] || 0;
+  }
+
+  /* ---------- 토스트 / 시트 / 광고 ---------- */
+  function toast(msg, icon) {
+    const old = phone.querySelector('.toast'); if (old) old.remove();
+    const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status');
+    el.innerHTML = (icon ? AT.ic(icon, 'ic--s') : '') + '<span></span>';
+    el.lastChild.textContent = msg == null ? '' : String(msg);                 // 서버 안내·사용자가 적은 글이 섞여도 글자로만 보인다
+    phone.appendChild(el); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.remove(), 2600);
+  }
+  function sheet(title, body, confirmLabel, onConfirm, danger) {
+    const bd = document.createElement('div'); bd.className = 'sheet-backdrop';
+    bd.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="' + title + '"><div class="grab"></div><h2 class="h2">' + title + '</h2><p class="body" style="color:var(--ink-2)">' + body + '</p>' +
+      '<button class="btn ' + (danger ? 'btn--dark' : 'btn--primary') + '" data-sheet="ok">' + confirmLabel + '</button><button class="btn btn--ghost" data-sheet="cancel">취소</button></div>';
+    bd.addEventListener('click', e => {
+      const b = e.target.closest('[data-sheet]');
+      if (b && b.dataset.sheet === 'ok') { bd.remove(); onConfirm(); }
+      else if (b || e.target === bd) bd.remove();
+    });
+    phone.appendChild(bd);
+  }
+  /* 고르는 창: opts = [[값, 제목, 설명?], …]. 지금 값에 체크 표시, 고르면 닫고 onPick(값) */
+  function choiceSheet(title, opts, cur, onPick, note) {
+    const bd = document.createElement('div'); bd.className = 'sheet-backdrop';
+    bd.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="' + title + '"><div class="grab"></div><h2 class="h2">' + title + '</h2>' + (note ? '<p class="cap" style="margin:0">' + note + '</p>' : '') +
+      '<div class="list list--card" role="radiogroup">' + opts.map(o => '<button class="pick" role="radio" aria-checked="' + (o[0] === cur) + '" data-pick="' + o[0] + '"><span class="row-main"><span class="row-title">' + o[1] + '</span>' + (o[2] ? '<span class="row-sub">' + o[2] + '</span>' : '') + '</span>' + (o[0] === cur ? AT.ic('check', 'ic--s') : '') + '</button>').join('') + '</div>' +
+      '<button class="btn btn--ghost" data-sheet="cancel">닫기</button></div>';
+    bd.addEventListener('click', e => {
+      const p = e.target.closest('[data-pick]');
+      if (p) { bd.remove(); onPick(p.dataset.pick); return; }
+      if (e.target.closest('[data-sheet]') || e.target === bd) bd.remove();
+    });
+    phone.appendChild(bd);
+  }
+  function openUrl(url) { if (/^mailto:|^tel:/.test(url) || window.Capacitor) location.href = url; else window.open(url, '_blank', 'noopener'); }
+  const BGM_OPTS = () => Object.keys(AT.BGM_LABEL).map(k => [k, AT.BGM_LABEL[k], k === 'none' ? '' : st.user.premium ? '' : '10초 미리듣기 · 프리미엄']);
+  /* 사진을 긴 변 640px JPEG 로 줄여 data URL 로 — 저장 공간(localStorage)을 아낀다 */
+  function shrinkPhoto(file) {
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => { const k = Math.min(1, 640 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.82)); };
+      img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('image')); };
+      img.src = url;
+    });
+  }
+  function cheerBurst(ms) {
+    st.genieState = 'cheer'; render(); clearTimeout(cheerTimer);
+    cheerTimer = setTimeout(() => { st.genieState = st.playing ? 'idle' : 'sleep'; if (st.route === 'home') render(); }, ms || 1800);
+  }
+  function showAd() { toast('광고 기능은 준비 중입니다', 'info'); }
+  function afterUnlock() { if (st.rec.phase === 'done') go('playsetup'); else go('wishes'); }
+
+  /* ---------- 상태 변경 ---------- */
+  function setPath(path, val) {
+    if (path === 'sleep') {                                  // 수면 타이머: 고른 순간부터 m분 뒤 재생을 멈춘다 (프리미엄)
+      const m = +val;
+      // 결제 연동 전까지 수면 재생도 무료 개방
+      startSleep(m); return;
+    }
+    const parts = path.split('.'); let o = st; for (let i = 0; i < parts.length - 1; i++) o = o[parts[i]];
+    const k = parts[parts.length - 1];
+    if (path === 'settings.volume') { o[k] = Math.max(-20, Math.min(0, +val)); return; }
+    if (val === undefined) o[k] = !o[k];
+    else if (val === '1' || val === '0') o[k] = val === '1';
+    else o[k] = val;
+    if (path === 'settings.reminder' && val === 'custom') toast('시간 선택기는 실제 앱에서 열려요', 'clock');
+    if (!st.user.premium && (path === 'draft.bgm' || path === 'settings.bgm')) { if (val !== 'none') previewBgm(val); else { bgmPreviewUntil = 0; if (EN) EN.stopBgm(); } }
+    else if (!st.user.premium && path === 'draft.sleep' && st.draft.sleep) { st.draft.sleep = false; toast('프리미엄 기능이에요 · 7일 무료 체험으로 열 수 있어요', 'sparkle'); }
+    if (path === 'user.autoLang' && st.user.autoLang) st.user.lang = 'ko';
+  }
+  function playingWishes() { return st.wishes.filter(w => w.status === 'playing'); }
+  function ensureCurrent() {                                 // 지금 소원이 없어지거나 꺼지면 다른 재생 중 소원으로 — 하나도 없으면 재생을 멈춘다
+    const cur = st.wishes.find(w => w.id === st.currentWish);
+    if (!cur || cur.status !== 'playing') { const p = playingWishes()[0]; st.currentWish = p ? p.id : (st.wishes[0] ? st.wishes[0].id : null); }
+    if (!st.wishes.length) st.playing = false;
+  }
+  const freshDraft = () => ({ cat: 'money', text: AT.TEMPLATES.money, dur: 0, silent: st.settings.silent, bgm: 'none', sleep: false, window: st.settings.window || 'all' });
+  /* 다시 녹음: 그 소원 문장으로 녹음 → 보내면 새 소원 대신 그 소원의 목소리만 바꾼다 (누적 기록 유지) */
+  function startRerecord(w) {
+    st.rerecordId = w.id;
+    st.draft = { cat: w.cat, text: w.text, dur: 0, silent: w.silent, bgm: w.bgm || 'none', sleep: false, window: w.window || 'all' };
+    st.rec = { phase: 'ready', t: 0 };
+    go('record3');
+  }
+  function replaceVoice() {
+    const w = st.wishes.find(x => x.id === st.rerecordId); st.rerecordId = null;
+    if (!w) { go('wishes'); return; }
+    w.dur = st.draft.dur || w.dur; w.silent = st.draft.silent; w.bgm = st.draft.bgm; w.window = st.draft.window === 'day' ? 'day' : 'all';
+    w.audio = !!(EN && st.draft.real);
+    if (w.audio) EN.commitDraft(w.id).then(ok => { if (!ok) w.audio = false; save(); }).catch(() => { });
+    if (st.draft.sleep && st.user.premium) startSleep(30);
+    st.rec = { phase: 'ready', t: 0 }; st.draft = freshDraft();
+    while (st.history.length && ['record3', 'playsetup', 'volume', 'faq', 'wishdetail'].indexOf(st.history[st.history.length - 1]) >= 0) st.history.pop();
+    st.detailId = w.id; st.route = 'wishdetail'; navDir = 'back'; render();
+    toast('"' + w.title + '" 목소리를 바꿨어요 · 기록은 그대로예요', 'check');
+  }
+  function askDelete(w) {
+    sheet('"' + w.title + '" 삭제', '녹음과 누적 ' + AT.fmt(w.total) + '번 기록이 함께 지워져요. 슬롯은 다시 쓸 수 있어요.', '삭제', () => {
+      if (EN) EN.removeWish(w.id).catch(() => { });
+      st.wishes = st.wishes.filter(x => x.id !== w.id); if (!st.user.premium) st.slots.used = Math.max(0, st.slots.used - 1);
+      ensureCurrent(); st.history = st.history.filter(r => r !== 'wishdetail'); st.route = 'wishes'; navDir = 'back'; render(); toast('삭제했어요', 'trash');
+    }, true);
+  }
+  const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function infoSheet(title, html) {                          // 읽기만 하는 창 (닫기 하나). data-url 이 있는 줄은 링크로 연다
+    const bd = document.createElement('div'); bd.className = 'sheet-backdrop';
+    bd.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="' + title + '"><div class="grab"></div><h2 class="h2">' + title + '</h2>' + html + '<button class="btn btn--ghost" data-sheet="cancel">닫기</button></div>';
+    bd.addEventListener('click', e => { const u = e.target.closest('[data-url]'); if (u) { openUrl(u.dataset.url); return; } if (e.target.closest('[data-sheet]') || e.target === bd) bd.remove(); });
+    phone.appendChild(bd);
+  }
+  const ARM_SEC = 15;                                       // 녹음 전 준비 시간(초)
+  function paintArm(t) {
+    const el = phone.querySelector('#recArm'); if (el) el.textContent = Math.ceil(t);
+    const bar = phone.querySelector('#recBar'); if (bar) bar.style.width = ((ARM_SEC - t) / ARM_SEC * 100) + '%';
+    const left = phone.querySelector('#recLeft'); if (left) left.textContent = '준비 ' + Math.ceil(t) + '초 · 숨 고르고 시작해요';
+  }
+  function beginRecording() {
+    if (!EN) return;
+    EN.stop();
+    EN.startRecording().then(() => {
+      if (st.route !== 'record3') { EN.cancelRecording(); return; }
+      st.micOk = true;                                     // 권한 허용됨 — 첫 녹음 안내는 이제 보이지 않는다
+      st.rec = { phase: 'rec', t: 0, real: true, paused: false }; render();
+      stopRecTimer();
+      recTimer = setInterval(() => {
+        if (!EN.isRecording()) { stopRec(); return; }
+        st.rec.t = +EN.elapsed().toFixed(1);               // 길이 상한 없음
+        st.rec.paused = EN.isPaused ? EN.isPaused() : false;
+        paintRec(EN.level());
+      }, 100);
+    }, err => {
+      const denied = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
+      if (APP && denied) { if (st.route === 'record3') { st.rec = { phase: 'denied', t: 0 }; render(); } return; }   // 녹음 화면에 이유·허용 방법·다시 시도
+      toast(denied ? '마이크 권한이 필요해요 · 설정에서 허용해 주세요' : '마이크를 열 수 없어요', 'mic');
+      if (!APP) simRecStart();
+    });
+  }
+  function stopRecTimer() { if (recTimer) { clearInterval(recTimer); recTimer = null; } }
+  function stopRec() {
+    if (st.rec.phase !== 'rec') return;
+    stopRecTimer();
+    if (st.rec.real) {
+      if (!EN.isRecording()) { st.rec = { phase: 'ready', t: 0 }; render(); toast('녹음이 중단됐어요 · 다시 눌러 주세요', 'mic'); return; }
+      st.rec.phase = 'saving';
+      EN.stopRecording().then(r => {
+        st.rec = { phase: 'done', t: r.raw, trim: r.trimmed }; st.draft.dur = r.dur; st.draft.real = true; render();
+        toast('녹음 완료 · 앞뒤 무음 ' + r.trimmed.toFixed(1) + '초를 제거했어요', 'check');
+      }, err => {
+        const quiet = err && err.message === 'no-voice';     // 무음: 녹음 화면 안내(말풍선)로 알려 준다
+        st.rec = quiet ? { phase: 'ready', t: 0, hint: 'no-voice' } : { phase: 'ready', t: 0 }; render();
+        if (!quiet) toast('녹음을 저장하지 못했어요', 'info');
+      });
+      return;
+    }
+    st.rec.phase = 'done'; st.draft.dur = Math.max(1.5, +(st.rec.t - 0.6).toFixed(1)); st.draft.real = false; render(); toast('녹음 완료(시뮬레이션) · 소리는 저장되지 않았어요', 'check');
+  }
+  function simRecStart() {
+    st.rec = { phase: 'rec', t: 0 }; render();
+    recTimer = setInterval(() => {
+      st.rec.t = Math.min(8, +(st.rec.t + 0.1).toFixed(1));
+      paintRec(Math.random());
+      if (st.rec.t >= 8) stopRec();
+    }, 100);
+  }
+  function paintRec(lvl) {
+    const t = Math.max(0, st.rec.t || 0);
+    const mm = String(Math.floor(t / 60)).padStart(2, '0'), ss = (t % 60).toFixed(1).padStart(4, '0');
+    const el = phone.querySelector('#recTime'); if (el) el.textContent = mm + ':' + ss;
+    const bar = phone.querySelector('#recBar'); if (bar) bar.style.width = Math.min(100, (t % 60) / 60 * 100) + '%';
+    const left = phone.querySelector('#recLeft');
+    if (left) left.textContent = st.rec.paused ? '일시정지 · ' + mm + ':' + ss + ' 까지 담았어요' : '녹음 중 · 길이 제한 없어요';
+    const wv = phone.querySelector('.wave'); if (wv) wv.querySelectorAll('i').forEach(i => { i.style.height = (12 + lvl * 88 * (0.55 + Math.random() * 0.45)) + '%'; });
+  }
+  function playCurrent() {
+    if (!EN || EN.isRecording()) return;
+    const w = st.wishes.find(x => x.id === st.currentWish);
+    if (!w || !w.audio || w.status !== 'playing') return;
+    // 녹음(소원)마다 자기 볼륨을 쓴다. 값이 없으면 전역 설정값으로 대체한다.
+    const v = (typeof w.vol === 'number') ? w.vol : st.settings.volume;
+    EN.playWish(w.id, v, w.silent).catch(() => { });
+  }
+  function wishVol(w) { return (w && typeof w.vol === 'number') ? w.vol : st.settings.volume; }
+  /* 볼륨을 조절하면 그 소원만 그 볼륨으로 짧게 들려준다 — 폰 볼륨과 무관한 앱 볼륨을 귀로 확인 */
+  let volPreviewTimer = null;
+  function previewWishVol(w) {
+    const vi = AT.volInfo(wishVol(w));
+    if (!EN || !w.audio) { toast('"' + w.title + '" ' + vi.v + ' (' + vi.hzText + ' Hz)', 'waves'); return; }
+    if (st.playing) { st.playing = false; EN.stopAll(); }
+    EN.playWish(w.id, wishVol(w), false).catch(() => { });
+    toast('"' + w.title + '" ' + vi.v + ' · ' + vi.hzText + ' Hz 로 들려드려요', 'waves');
+    clearTimeout(volPreviewTimer);
+    volPreviewTimer = setTimeout(() => { if (EN) EN.stopAll(); if (canRedraw()) render(); }, 3000);
+  }
+  function addWish() {
+    if (st.rerecordId) { replaceVoice(); return; }
+    const id = st.wishes.reduce((m, w) => Math.max(m, w.id), 0) + 1;   // 소원이 하나도 없으면 1번부터
+    const cat = st.draft.cat === 'free' ? 'etc' : st.draft.cat;
+    const title = st.draft.text.replace(/^나는\s*/, '').replace(/[^가-힣a-zA-Z0-9]/g, '').slice(0, 3) || '새소원';   // 녹음 이름은 앞 3글자만
+    st.wishes.unshift({ id, title, text: st.draft.text, cat, status: 'playing', total: 0, days: 1, today: 0, dur: st.draft.dur || 6.4, started: AT.dayKey().replace(/-/g, '.'), silent: st.draft.silent, bgm: st.draft.bgm, window: st.draft.window === 'day' ? 'day' : 'all', week: [0, 0, 0, 0, 0, 0, 0], vol: (typeof st.draft.vol === 'number' ? st.draft.vol : undefined) });
+    if (st.draft.sleep && st.user.premium) startSleep(30);   // 재생 설정의 "수면 재생" = 지금부터 30분 뒤 자동 종료
+    if (!st.user.premium) st.slots.used++;
+    st.wishes[0].audio = !!(EN && st.draft.real);
+    if (st.wishes[0].audio) EN.commitDraft(id).then(ok => {
+      if (!ok) st.wishes.forEach(w => { if (w.id === id) w.audio = false; });
+      else if (st.playing && st.currentWish === id) playCurrent();
+      save();
+    }).catch(() => { });
+    st.currentWish = id; st.rec = { phase: 'ready', t: 0 };
+    st.draft = freshDraft();
+    st.playing = true; st.loopPct = 0;
+    go('home'); st.history = []; toast('우주로 보냈어요 · 지금부터 8초마다 전달돼요', 'sparkle'); cheerBurst(2200);
+  }
+
+  /* ---------- 통합 로그인 ----------
+     로그인 화면은 하나다. 별도 관리자 로그인 입구는 없다 (소비자가 따로 시도할 수 없게).
+     일반 계정 로그인은 연동 준비 중 안내만 표시하고, 관리자 계정으로 로그인하면
+     관리자 모드(모든 기능 무제한 무료)가 켜진다. 표시는 관리자 본인에게만 보인다.
+     변경한 비밀번호는 해시(SHA-256+솔트)로만 기기에 저장한다. */
+  const ADMIN_KEY = 'algetalk-admin-v1';
+  async function adminHash(pw, salt) {
+    const data = new TextEncoder().encode(salt + ':' + pw);
+    if (window.crypto && crypto.subtle) {
+      const buf = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    let h = 5381; const s = salt + ':' + pw;
+    for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+    return 'fnv' + h.toString(16);
+  }
+  function adminStored() { try { return JSON.parse(localStorage.getItem(ADMIN_KEY) || 'null'); } catch (e) { return null; } }
+  async function adminVerify(pw) {
+    const rec = adminStored();
+    if (!rec || !rec.hash) return pw === 'admin1234';
+    return (await adminHash(pw, rec.salt || '')) === rec.hash;
+  }
+  function adminSheet(mode) {
+    const bd = document.createElement('div'); bd.className = 'sheet-backdrop';
+    const isChange = mode === 'change';
+    if (isChange && !st.admin) { toast('로그인 후 이용할 수 있어요', 'info'); return; }
+    bd.innerHTML = '<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>' +
+      '<h2 class="h2">' + (isChange ? '비밀번호 변경' : '로그인') + '</h2>' +
+      '<p class="cap" style="margin:0">' + (isChange ? '현재 비밀번호를 확인한 뒤 새 비밀번호로 바꿔요. 새 비밀번호는 해시로만 이 기기에 저장돼요.' : '아이디와 비밀번호를 입력해 주세요. 지금은 로그인 없이도 모든 기능을 무료로 쓸 수 있어요.') + '</p>' +
+      (isChange ? '' : '<div class="field"><label>아이디</label><input class="input" id="admId" autocomplete="username" placeholder="아이디"></div>') +
+      '<div class="field"><label>' + (isChange ? '현재 비밀번호' : '비밀번호') + '</label><input class="input" id="admPw" type="password" autocomplete="current-password"></div>' +
+      (isChange ? '<div class="field"><label>새 비밀번호 (4자 이상)</label><input class="input" id="admPw2" type="password" autocomplete="new-password"></div>' : '') +
+      '<button class="btn btn--primary" id="admOk">' + (isChange ? '비밀번호 변경' : '로그인') + '</button>' +
+      '<button class="btn btn--ghost" data-sheet="cancel">취소</button></div>';
+    bd.addEventListener('click', async e => {
+      if (e.target === bd || e.target.closest('[data-sheet]')) { bd.remove(); return; }
+      if (e.target.closest('#admOk')) {
+        const pw = bd.querySelector('#admPw').value;
+        if (isChange) {
+          const pw2 = bd.querySelector('#admPw2').value;
+          if (!(await adminVerify(pw))) { toast('현재 비밀번호가 맞지 않아요', 'info'); return; }
+          if (pw2.length < 4) { toast('새 비밀번호는 4자 이상으로 정해 주세요', 'info'); return; }
+          const salt = Math.random().toString(36).slice(2, 10);
+          try { localStorage.setItem(ADMIN_KEY, JSON.stringify({ salt: salt, hash: await adminHash(pw2, salt) })); } catch (err) { }
+          bd.remove(); toast('비밀번호를 바꿨어요', 'check'); return;
+        }
+        const id = bd.querySelector('#admId').value.trim();
+        if (!id || !pw) { toast('아이디와 비밀번호를 입력해 주세요', 'info'); return; }
+        if (id === 'admin') {
+          if (!(await adminVerify(pw))) { toast('아이디 또는 비밀번호가 맞지 않아요', 'info'); return; }
+          st.admin = true; st.user.premium = true; save(); bd.remove(); render();
+          toast('관리자 모드로 로그인했어요 · 모든 기능 무제한 무료', 'shield');
+          return;
+        }
+        toast('로그인 기능은 준비 중입니다 · 지금은 로그인 없이 모든 기능을 무료로 쓸 수 있어요', 'info');
+      }
+    });
+    phone.appendChild(bd);
+    const first = bd.querySelector(isChange ? '#admPw' : '#admId'); if (first) first.focus();
+  }
+  if (st.admin) st.user.premium = true;   // 관리자 모드 유지 (앱 재시작 시에도)
+
+  const acts = {
+    back, noop: () => toast('이 동작은 실제 앱에서 이어져요', 'info'),
+    'login-id': () => adminSheet('login'),
+    'admin-change': () => adminSheet('change'),
+    'admin-logout': () => { st.admin = false; st.user.premium = false; save(); render(); toast('로그아웃했어요', 'user'); },
+    login: () => toast('로그인 기능은 준비 중입니다 · 지금은 로그인 없이 모든 기능을 무료로 쓸 수 있어요', 'info'),
+    'guest-start': () => { st.onboarded = true; toast('환영해요, 주인님', 'sparkle'); go('reminder'); },
+    verify: () => toast('본인인증 기능은 준비 중입니다 · 인증 없이도 모든 기능을 무료로 쓸 수 있어요', 'info'),
+    'splash-skip': () => go(st.onboarded ? 'home' : 'onboarding1'),
+    relight: () => { st.idleDays = 0; st.playing = true; st.genieState = 'idle'; st.history = st.history.filter(r => r !== 'homeidle'); st.route = 'home'; render();
+      toast(st.lostStreak > 0 && st.challenge.restoreLeft > 0 ? '램프를 켰어요 · 오늘 ' + AT.fmt(RESTORE_GOAL) + '번을 넘기면 ' + st.lostStreak + '일 스트릭이 복구돼요' : '램프를 켰어요 · 다시 8초마다 전달해요', 'lamp'); cheerBurst(2000); },
+    campaign: (el) => { const c = AT.CAMPAIGNS[el.dataset.key || st.campaign]; if (!c) return; st.draft.cat = c.cat; st.draft.text = AT.TEMPLATES[c.cat]; go('record1'); toast(c.eyebrow + ' 템플릿을 가져왔어요', 'sparkle'); },
+    'family-record': () => { st.draft.cat = 'cheer'; st.draft.text = AT.TEMPLATES.cheer; go('record1'); toast('응원 소원은 자녀의 플레이리스트에서 재생돼요', 'heart'); },
+    'copy-code': (el) => { const v = el.dataset.val; try { navigator.clipboard.writeText(v).then(() => toast(v + ' 복사했어요', 'copy'), () => toast(v, 'copy')); } catch (e) { toast(v, 'copy'); } },
+    'vol-dec': () => { st.settings.volume = Math.max(-20, st.settings.volume - 1); render(); },
+    'vol-inc': () => { st.settings.volume = Math.min(0, st.settings.volume + 1); render(); },
+    'vol-apply': () => { const vi = AT.volInfo(st.settings.volume); st.settings.silent = vi.silent; st.draft.silent = vi.silent;
+      // 소원별 볼륨을 따로 정한 소원은 건드리지 않는다. 아직 정하지 않은 소원에만 전역값을 적용.
+      st.wishes.forEach(w => { if (typeof w.vol !== 'number') { w.silent = vi.silent; } });
+      back(); toast('기본 볼륨 ' + vi.v + ' · ' + vi.hzText + ' Hz로 재생해요' + (vi.res ? ' · 지구 공명 구간' : ''), 'waves'); },
+    // 소원 하나의 볼륨만 올리고 내린다 (다른 소원은 그대로)
+    // 소원 하나의 볼륨만 올리고 내린다 (다른 소원은 그대로). 조절하면 그 소리를 그 볼륨으로 바로 들려준다.
+    'wish-vol-dec': (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return;
+      w.vol = Math.max(-20, wishVol(w) - 1);
+      render(); previewWishVol(w); },
+    'wish-vol-inc': (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return;
+      w.vol = Math.min(0, wishVol(w) + 1);
+      render(); previewWishVol(w); },
+    'wish-vol-reset': (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return;
+      delete w.vol; render(); toast('기본 볼륨을 따르게 했어요', 'check'); },
+    'draft-vol-dec': () => { st.draft.vol = Math.max(-20, ((typeof st.draft.vol === 'number') ? st.draft.vol : st.settings.volume) - 1); render(); },
+    'draft-vol-inc': () => { st.draft.vol = Math.min(0, ((typeof st.draft.vol === 'number') ? st.draft.vol : st.settings.volume) + 1); render(); },
+    'draft-vol-reset': () => { delete st.draft.vol; render(); toast('기본 볼륨을 따르게 했어요', 'check'); },
+    // 기기 볼륨과 분리: 앱 안에서 '소리 없이 카운트만' 모드 (OS 볼륨은 웹에서 못 바꾼다)
+    // 앱 나가기 — 재생·배경음을 먼저 멈추고 나서 앱을 닫는다 (백그라운드 재생 방지)
+    'exit-app': () => {
+      if (EN) { try { EN.stopAll(); EN.stopBgm(); } catch (e) { } }
+      st.playing = false; save();
+      const C = window.Capacitor;
+      if (C && C.Plugins && C.Plugins.App && C.Plugins.App.exitApp) { C.Plugins.App.exitApp(); return; }
+      if (window.ATNative && window.ATNative.exit) { window.ATNative.exit(); return; }
+      toast('재생을 멈췄어요 · 실제 앱에서는 바로 닫혀요', 'moon');
+    },
+    'output-mode': () => { if (!EN) { toast('이 기기에서는 설정할 수 없어요', 'info'); return; }
+      const next = (EN.getOutputMode && EN.getOutputMode() === 'silent') ? 'audible' : 'silent';
+      EN.setOutputMode(next); st.settings.muted = (next === 'silent'); render();
+      toast(next === 'silent' ? '소리 없이 전달만 해요 · 기기 볼륨과 무관' : '앱 볼륨으로 재생해요', next === 'silent' ? 'moon' : 'waves'); },
+    'faq-toggle': (el) => { const i = +el.dataset.i; st.faqOpen = st.faqOpen === i ? -1 : i; render(); },
+    'mgr-apply': () => toast('알지 매니저 신청은 준비 중입니다', 'info'),
+    'toggle-play': () => { st.playing = !st.playing; st.genieState = st.playing ? 'idle' : 'sleep'; if (st.playing) { nextPlayAt = Date.now() + 8000; st.loopPct = 0; playCurrent(); acquireWakeLock(); } else { if (EN) EN.stopAll(); releaseWakeLock(); } save(); render(); toast(st.playing ? (st.settings.muted ? '소리 없이 8초마다 전달해요' : '재생을 이어가요') : '일시정지 · 스트릭은 오늘 자정까지 유지돼요', st.playing ? 'play' : 'pause'); },
+    'genie-tap': () => { st.genieMsg = (st.genieMsg + 1) % 5; cheerBurst(1400); },
+    'rec-start': () => {
+      if (!EN) { if (APP) { toast('이 기기에서는 녹음을 쓸 수 없어요', 'mic'); return; } simRecStart(); return; }
+      // 15초 준비 시간: 숨 고르고, 문장을 마음속으로 한 번 읽고 시작한다.
+      // 준비 시간은 '지금 바로' 버튼으로 건너뛸 수 있고, 앱을 벗어나면 자동으로 취소된다.
+      st.rec = { phase: 'arm', t: ARM_SEC, real: true };
+      render();
+      stopRecTimer();
+      recTimer = setInterval(() => {
+        if (st.rec.phase !== 'arm') { stopRecTimer(); return; }
+        st.rec.t = +(st.rec.t - 0.1).toFixed(1);
+        if (st.rec.t <= 0) { stopRecTimer(); beginRecording(); }
+        else paintArm(st.rec.t);
+      }, 100);
+    },
+    'rec-arm-skip': () => { stopRecTimer(); beginRecording(); },
+    'rec-arm-cancel': () => { stopRecTimer(); if (EN) EN.cancelRecording(); st.rec = { phase: 'ready', t: 0 }; render(); toast('녹음을 취소했어요', 'info'); },
+    'rec-pause': () => {
+      if (!EN || st.rec.phase !== 'rec') return;
+      EN.pauseRecording(); st.rec.paused = true; render();
+      toast('잠시 멈췄어요 · 준비되면 이어서 녹음해요', 'pause');
+    },
+    'rec-resume': () => {
+      if (!EN || st.rec.phase !== 'rec') return;
+      EN.resumeRecording(); st.rec.paused = false; render();
+      toast('이어서 녹음해요 · 길이 제한 없어요', 'mic');
+    },
+    'rec-stop': stopRec,
+    'rec-redo': () => { if (EN) EN.stop(); if (EN) EN.cancelRecording(); st.rec = { phase: 'ready', t: 0 }; render(); },
+    'rec-play': () => {
+      if (!EN || !st.draft.real) { toast('미리듣기 · 시뮬레이션 녹음이라 소리가 없어요', 'play'); return; }
+      EN.preview().then(ok => toast(ok ? '들어보는 중 · 원래 볼륨으로 재생해요' : '들을 녹음이 없어요', ok ? 'play' : 'info'), () => toast('재생하지 못했어요', 'info'));
+    },
+    send: () => addWish(),   // 결제 연동 전까지 슬롯 제한 없이 무료 개방
+    listen: (el) => {                                        // 무가청 소원도 확인용으로 한 번은 들리게
+      const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return;
+      if (!EN || !w.audio) { toast('녹음이 없는 소원이에요 · 다시 녹음하면 들을 수 있어요', 'mic'); return; }
+      EN.playWish(w.id, 0, false).catch(() => toast('재생하지 못했어요', 'info'));
+      toast('"' + w.title + '" 녹음을 들려 드려요', 'play');
+    },
+    'wish-more': (el) => {
+      const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return;
+      const opts = [['rerecord', '다시 녹음하기', '같은 문장으로 목소리만 바꿔요 · 기록은 그대로'], ['delete', '소원 삭제', '녹음과 기록이 함께 지워져요']];
+      choiceSheet('"' + w.title + '"', opts, null, v => { if (v === 'rerecord') startRerecord(w); else askDelete(w); });
+    },
+    'wish-silent': (el) => {
+      const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return;
+      w.silent = !w.silent; render(); toast(w.silent ? '무가청으로 재생해요 · 전달 횟수는 같아요' : '들리게 재생해요', 'waves');
+    },
+    'wish-bgm': (el) => {
+      const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return;
+      choiceSheet('배경음', BGM_OPTS(), w.bgm || 'none', v => { w.bgm = v; render(); if (!st.user.premium && v !== 'none') previewBgm(v); }, '이 소원이 재생될 때 함께 흘러요');
+    },
+    'wish-order': (el) => {
+      const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return;
+      const play = playingWishes(), idx = play.findIndex(x => x.id === w.id);
+      if (idx < 0) { toast('재생 중인 소원만 순서를 바꿀 수 있어요', 'info'); return; }
+      choiceSheet('재생 순서', play.map((x, i) => [String(i + 1), (i + 1) + '번째', x.id === w.id ? '지금 자리' : x.title]), String(idx + 1), v => {
+        const to = +v - 1; if (to === idx) return;
+        const slots = []; st.wishes.forEach((x, i) => { if (x.status === 'playing') slots.push(i); });
+        play.splice(to, 0, play.splice(idx, 1)[0]); slots.forEach((si, k) => { st.wishes[si] = play[k]; });
+        render(); toast('"' + w.title + '" ' + (to + 1) + '번째로 옮겼어요', 'check');
+      }, '우주 플레이어의 이전·다음이 이 순서로 돌아요');
+    },
+    rerecord: (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); if (w) startRerecord(w); },
+    'set-window': () => choiceSheet('재생 시간대', [['all', '하루 종일', '앱이 켜져 있으면 언제나 전달'], ['day', '07–23시', '밤 11시부터 아침 7시까지는 쉬어요']], st.settings.window === 'day' ? 'day' : 'all',
+      v => { st.settings.window = v; st.draft.window = v; render(); }, '새로 보내는 소원의 기본값이에요. 이미 보낸 소원은 그대로예요.'),
+    'set-bgm': () => choiceSheet('배경음', BGM_OPTS(), st.settings.bgm || 'none', v => { setPath('settings.bgm', v); render(); }, '소원마다 따로 고르지 않으면 이 소리가 흘러요'),
+    'open-url': (el) => openUrl(el.dataset.url),
+    'biz-info': () => infoSheet('사업자정보', '<div class="card" style="gap:6px">' + (AT.COMPANY.biz || []).map(r => '<div class="rc"><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>').join('') + '</div>'),
+    terms: () => infoSheet('이용약관 · 개인정보처리방침', '<div class="list list--card">' + [['이용약관', AT.COMPANY.termsUrl], ['개인정보처리방침', AT.COMPANY.privacyUrl]].filter(r => r[1]).map(r => '<button class="pick" data-url="' + esc(r[1]) + '"><span class="row-main"><span class="row-title">' + r[0] + '</span></span>' + AT.ic('chevR', 'ic--s') + '</button>').join('') + '</div>'),
+    restock: (el) => { const id = el.dataset.book; st.restock = st.restock || {}; st.restock[id] = !st.restock[id]; render(); toast(st.restock[id] ? '입고되면 알려드릴게요' : '입고 알림을 껐어요', 'bell'); },
+    'font-size': () => { st.readerSize = ((st.readerSize || 0) + 1) % 3; render(); toast('글자 크기 · ' + ['보통', '크게', '아주 크게'][st.readerSize], 'edit'); },
+    'cheer-toggle': (el) => {
+      const c = st.family.cheers[+el.dataset.i]; if (!c) return;
+      c.status = c.status === 'paused' ? 'playing' : 'paused'; render(); toast(c.status === 'paused' ? '응원 소원을 잠시 멈췄어요' : '응원 소원을 다시 켰어요', c.status === 'paused' ? 'pause' : 'play');
+    },
+    payouts: () => { const m = st.manager; infoSheet('정산 내역', '<div class="card" style="gap:6px"><div class="rc"><span>다음 정산</span><b>' + esc(m.nextPayout) + '</b></div><div class="rc"><span>정산 예정 금액</span><b>' + AT.fmt(m.payout) + '원</b></div><div class="rc"><span>정산율</span><b>' + m.rate + '%</b></div></div><p class="cap" style="margin:0">지난 정산은 첫 정산이 끝나면 여기에 쌓여요.</p>'); },
+    'watch-ad': () => toast('광고 기능은 준비 중입니다 · 지금은 슬롯 제한 없이 무료로 쓸 수 있어요', 'info'),
+    /* 결제 — 실제 결제 연동 전까지 구매·구독·카드 등록을 제공하지 않는다 (준비 중 안내만) */
+    'buy-single': () => toast('결제 기능은 준비 중입니다 · 지금은 모든 기능을 무료로 쓸 수 있어요', 'info'),
+    'buy-book': (el) => { const id = (el && el.dataset.book) || st.bookId || 'b1'; st.shopCart = Array.isArray(st.shopCart) ? st.shopCart : []; if (!st.shopCart.some(x => x && x.kind === 'book' && String(x.id) === String(id))) st.shopCart.push({ kind: 'book', id: String(id), qty: 1 }); save(); go('shoporder'); },
+    subscribe: () => toast('구독 기능은 준비 중입니다 · 지금은 모든 기능을 무료로 쓸 수 있어요', 'info'),
+    pay: () => toast('결제 기능은 준비 중입니다', 'info'),
+    'billing-auth': () => toast('카드 등록 기능은 준비 중입니다', 'info'),
+    /* 행운의 전화번호 */
+    'num-decade': (el) => { const dec = +el.dataset.val; const p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(st.num.birth || '');
+      const m = p ? +p[2] : 1, d = p ? Math.min(+p[3], new Date(dec, m, 0).getDate()) : 1;
+      st.num.birth = dec + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0'); save(); render();
+      toast(dec + '년대로 맞췄어요. 해·월·일을 눌러서 정확히 골라 주세요', 'sparkle'); },
+    'num-calc': () => { const y = +(phone.querySelector('#birthY') || {}).value, m = +(phone.querySelector('#birthM') || {}).value, d = +(phone.querySelector('#birthD') || {}).value;
+      if (y && m && d) st.num.birth = y + '-' + String(m).padStart(2, '0') + '-' + String(Math.min(d, new Date(y, m, 0).getDate())).padStart(2, '0');
+      render(); const bs = AT.birthSuri(st.num.birth); if (bs) toast('생년월일 수리 ' + bs.key + ' · ' + bs.name.split('(')[0], 'sparkle'); else toast('생년월일 8자리를 넣어주세요', 'info'); },
+    'num-purpose': (el) => { st.num.purpose = el.dataset.val; st.num.target = AT.PURPOSES[el.dataset.val][2][0]; render(); },
+    'num-reroll': () => { st.num.seed = (st.num.seed || 1) + 1; render(); toast('다른 번호 5개를 뽑았어요', 'refresh'); },
+    'num-check': () => { const ph = phone.querySelector('#phoneIn'); const v = ph ? ph.value : ''; const r = AT.phoneSuri(v); if (!r) { toast('010-0000-0000 형식으로 넣어주세요', 'info'); return; } st.num.myPhone = clean(v); render(); toast(AT.fmtPhone(v) + ' → ' + r.key + ' ' + r.name.split('(')[0] + ' · ' + r.read[1], 'phone'); },
+    /* 로드맵 → 녹음 */
+    'roadmap-apply': () => { phone.querySelectorAll('.rm-ta').forEach(ta => { st.roadmap[ta.id.replace('rm-', '')] = clean(ta.value); }); const a = (st.roadmap.action || '').trim(); if (!a) { toast('4번 행동 에너지에 녹음할 문장을 적어주세요', 'edit'); const ta = phone.querySelector('#rm-action'); if (ta) ta.focus(); return; } st.draft.cat = 'free'; st.draft.text = a; st.history = st.history.filter(r => r !== 'roadmap'); go('record1'); toast('로드맵 4번 문장을 가져왔어요', 'check'); },
+    pause: (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); w.status = 'paused'; w.last = '방금'; ensureCurrent(); render(); toast('"' + w.title + '" 일시정지', 'pause'); },
+    resume: (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); w.status = 'playing'; render(); toast('"' + w.title + '" 다시 전달 중', 'play'); },
+    'toggle-wish': (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); w.status = w.status === 'playing' ? 'paused' : 'playing'; if (w.status === 'paused') w.last = '방금'; ensureCurrent(); render(); },
+    'delete-ask': (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); if (w) askDelete(w); },
+    achieve: (el) => {
+      const w = st.wishes.find(x => x.id === +el.dataset.id); w.status = 'done'; w.doneAt = '2026.10'; st.achievedCount++; ensureCurrent();
+      if (st.shareClub !== false) st.club.unshift({ nick: '나', cat: w.cat, days: w.days, plays: w.total, text: (st.reviewDraft || '').trim() || w.days + '일 동안 매일 보냈더니 정말 이루어졌어요.', cheers: 0 });
+      st.reviewDraft = ''; st.history = st.history.filter(r => r !== 'achieved' && r !== 'wishdetail'); go('club'); toast('축하해요! 소원클럽에 공유했어요', 'sparkle');
+    },
+    cheer: (el) => { st.club[+el.dataset.i].cheers++; render(); },
+    'club-copy': (el) => { const c = el.dataset.cat; st.draft.cat = AT.TEMPLATES[c] !== undefined ? c : 'free'; st.draft.text = AT.TEMPLATES[c] || ''; go('record1'); toast('템플릿을 가져왔어요 · 내 말로 고쳐보세요', 'edit'); },
+    'apply-fix': (el) => { st.draft.text = el.dataset.fixed; render(); toast('문장을 바꿨어요', 'check'); },
+    'pick-lang': (el) => { const l = AT.LANGS.find(x => x[0] === el.dataset.val); st.user.lang = l[0]; st.user.autoLang = false; st.langQuery = ''; toast(l[1] + '로 설정했어요 · 프로토타입 UI는 한국어로 표시돼요', 'globe'); back(); },
+    prev: () => rotate(-1), next: () => rotate(1),
+    share: () => toast(st.route === 'manager' ? '추천 링크를 카카오톡·메시지로 공유해요 (실제 앱)' : '이번 주 리포트를 이미지로 공유해요 (실제 앱)', 'share'),
+    reset: () => APP ? sheet('모든 데이터 지우기', '녹음한 목소리, 소원, 전달 기록과 설정이 이 기기에서 모두 지워지고, 서버에 올린 소원·기록도 함께 지워져요. 산 부적 묶음·저장한 이름·게임 기록도 사라져요. 되돌릴 수 없어요.', '모두 지우기', () => {
+      if (EN) { EN.stop(); EN.stopBgm(); EN.reset().catch(() => { }); }
+      st = AT.firstRunState(); rendered = null; render(); toast('모두 지웠어요', 'trash');
+    }, true) : sheet('프로토타입 초기화', '샘플 데이터와 진행 상태를 처음으로 되돌려요.', '초기화', () => { if (EN) { EN.stop(); EN.reset().catch(() => { }); } st = AT.defaultState(); st.route = 'home'; render(); toast('초기화했어요', 'refresh'); }, true)
+  };
+  function nowHM() { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  function dotDate(addDays) { const d = new Date(); d.setDate(d.getDate() + (addDays || 0)); return AT.dayKey(d).replace(/-/g, '.'); }   // 결제 기록용 오늘(+n일) 날짜
+  function rotate(d) { const p = playingWishes(); if (p.length < 2) { toast('순환할 다른 소원이 없어요', 'info'); return; } let i = p.findIndex(w => w.id === st.currentWish); i = (i + d + p.length) % p.length; st.currentWish = p[i].id; st.loopPct = 0; render(); }
+
+  /* ---------- 이벤트 ---------- */
+  phone.addEventListener('click', e => {
+    const t = e.target.closest('[data-go],[data-act],[data-tpl],[data-set]'); if (!t || !phone.contains(t)) return;
+    if (t.dataset.tpl !== undefined) { st.draft.cat = t.dataset.tpl; st.draft.text = AT.TEMPLATES[t.dataset.tpl]; render(); if (t.dataset.tpl === 'free') { const ta = phone.querySelector('#wishText'); if (ta) ta.focus(); } return; }
+    if (t.dataset.set) { setPath(t.dataset.set, t.dataset.val); render(); return; }
+    if (t.dataset.go) { const extra = {}; if (t.dataset.id) extra.detailId = +t.dataset.id; if (t.dataset.book) extra.bookId = t.dataset.book; go(t.dataset.go, extra, t.closest('.tabbar, .subnav') ? 'tab' : null); return; }
+    const fn = acts[t.dataset.act] || X.acts[t.dataset.act]; if (fn) fn(t);
+  });
+  phone.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[role="button"]')) e.target.click(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.target.matches('input,textarea')) back(); });
+  document.querySelectorAll('[data-jump]').forEach(b => b.addEventListener('click', () => { st.history = []; if (b.dataset.jump === 'wishdetail' || b.dataset.jump === 'achieved') st.detailId = 1; if (b.dataset.jump === 'bookdetail' || b.dataset.jump === 'reader') st.bookId = st.bookId || 'b1'; if (b.dataset.jump === 'checkout' && !st.cart) st.cart = { type: 'book', id: 'b1' }; go(b.dataset.jump); closeSide(); }));
+  const resetBtn = document.getElementById('restart'); if (resetBtn) resetBtn.addEventListener('click', () => { if (EN) { EN.stop(); EN.reset().catch(() => { }); } st = AT.defaultState(); render(); closeSide(); });
+  const side = document.getElementById('side'), sideBtn = document.getElementById('sideToggle');
+  function closeSide() { if (side) side.classList.remove('is-open'); }
+  if (sideBtn) sideBtn.addEventListener('click', () => side.classList.toggle('is-open'));
+
+  /* ---------- 수면 타이머 ---------- */
+  function startSleep(m) {
+    st.settings.sleep = m > 0; if (m > 0) st.settings.sleepMin = m;
+    st.sleepUntil = m > 0 ? Date.now() + m * 60000 : 0;
+  }
+  function endSleep() {
+    const was = st.playing;
+    st.sleepUntil = 0; st.settings.sleep = false;
+    if (was) { st.playing = false; st.genieState = 'sleep'; if (EN) EN.stop(); }
+    save();
+    if (canRedraw()) render(); else syncBgm();
+    if (was) toast('수면 타이머가 끝나 재생을 멈췄어요', 'moon');
+  }
+
+  /* ---------- 재생 틱 (8초 루프 = 전달 1회) ----------
+     시각 기준(nextPlayAt)으로 계산해 setInterval 지연·백그라운드 스로틀에도 간격이 밀리지 않는다.
+     화면이 꺼지거나 앱이 백그라운드로 가면 WebView 타이머가 늦어질 수 있다 — 그 사이 횟수는
+     지어내지 않고, 돌아왔을 때 1회 재생·카운트 후 다음 8초를 다시 잡는다(정직한 카운트). */
+  let lastRest = null;                                       // 직전 틱이 쉬는 시간이었는지 — 바뀔 때만 화면을 다시 그린다
+  let nextPlayAt = 0, wakeLock = null;
+  function acquireWakeLock() {
+    try {
+      if (navigator.wakeLock && !wakeLock && !document.hidden)
+        navigator.wakeLock.request('screen').then(w => { wakeLock = w; w.addEventListener('release', () => { wakeLock = null; }); }).catch(() => { });
+    } catch (e) { }
+  }
+  function releaseWakeLock() { try { if (wakeLock) wakeLock.release(); } catch (e) { } wakeLock = null; }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && st.playing) { acquireWakeLock(); if (nextPlayAt && Date.now() >= nextPlayAt) nextPlayAt = Date.now(); }
+  });
+  function deliverOnce() {
+    st.todayPlays++; st.totalPlays++;
+    if (st.todayPlays >= DAY_GOAL && st.streakDay !== st.day) {
+      st.streak = (st.streak || 0) + 1; st.bestStreak = Math.max(st.bestStreak || 0, st.streak); st.streakDay = st.day;
+      toast('오늘 ' + DAY_GOAL + '번 달성 · 연속 ' + st.streak + '일째예요', 'flame'); if (st.route === 'home') cheerBurst(1800);
+    }
+    if (st.lostStreak > 0 && st.todayPlays >= RESTORE_GOAL && st.challenge && st.challenge.restoreLeft > 0) {
+      st.streak = st.lostStreak + (st.streakDay === st.day ? 1 : 0); st.bestStreak = Math.max(st.bestStreak || 0, st.streak);
+      st.lostStreak = 0; st.challenge.restoreLeft--;
+      toast('복구권을 썼어요 · 연속 ' + st.streak + '일째로 이어가요', 'refresh'); if (st.route === 'home') cheerBurst(2200);
+    }
+    const w = st.wishes.find(x => x.id === st.currentWish); if (w) { w.today++; w.total++; w.week[6]++; }
+    playCurrent();
+    st.week.values[6]++;
+    const c = phone.querySelector('#countNum'); if (c) c.textContent = AT.fmt(st.todayPlays);
+    const cc = phone.querySelector('#cosmosCount'); if (cc) cc.textContent = AT.fmt(st.todayPlays);
+    save();
+  }
+  let tickN = 0;
+  setInterval(() => {
+    tickN++;
+    /* 재생 중이 아니면 1초에 한 번만 날짜·수면 확인 (DOM 조회 생략) */
+    if (!st.playing && tickN % 4 !== 0) return;
+    if (rollover()) { save(); if (canRedraw()) render(); }   // 자정을 넘김
+    if (st.sleepUntil && Date.now() >= st.sleepUntil) endSleep();
+    const statusEl = phone.querySelector('#silentStatus');
+    if (!st.playing || st.route === 'homeidle' || st.route === 'splash' || !playingWishes().length) {
+      if (statusEl) statusEl.textContent = st.playing ? '전달할 소원이 없어요 · 소원을 켜 주세요' : '일시정지 중 · 램프를 켜면 소리 없이 8초마다 전달해요';
+      return;
+    }
+    const rest = !AT.inPlayWindow(st.wishes.find(x => x.id === st.currentWish));
+    if (rest !== lastRest) { const was = lastRest; lastRest = rest; if (was !== null && canRedraw()) render(); }
+    if (rest) { if (statusEl) statusEl.textContent = '쉬는 시간 · 아침에 다시 전달해요'; nextPlayAt = 0; return; }
+    const now = Date.now();
+    if (!nextPlayAt) nextPlayAt = now + 8000;
+    if (now >= nextPlayAt) {
+      deliverOnce();
+      nextPlayAt = now + 8000;                               // 늦게 깨어나도 1회만 세고 다음 간격을 새로 잡는다
+    }
+    st.loopPct = Math.max(0, Math.min(1, 1 - (nextPlayAt - now) / 8000));
+    if (statusEl) statusEl.textContent = (st.settings.muted ? '소리 없이 재생 중' : '재생 중') + ' · 다음 전달까지 ' + Math.max(1, Math.ceil((nextPlayAt - now) / 1000)) + '초 · 오늘 ' + AT.fmt(st.todayPlays) + ' / ' + AT.fmt(st.goal || 10800) + '번';
+    const lr = phone.querySelector('#loopRing'); if (lr) lr.setAttribute('stroke-dashoffset', (2 * Math.PI * 60 * (1 - st.loopPct)).toFixed(1));
+    const wv = phone.querySelector('.card .wave:not(.wave--idle), .wave--cosmos'); if (wv) wv.querySelectorAll('i').forEach((i, k) => { if (k % 3 === Math.floor(st.loopPct * 8) % 3) i.style.height = (20 + Math.random() * 75) + '%'; });
+  }, 250);
+
+  /* ---------- 네이티브 셸 훅 (android-lite MainActivity, Capacitor backButton) ---------- */
+  window.ATApp = {
+    go: go, back: back, state: () => st, save: saveNow, toast: toast,
+    sheet: sheet, choiceSheet: choiceSheet, render: render, cheerBurst: cheerBurst, showAd: showAd, openUrl: openUrl, canRedraw: canRedraw, phone: phone,
+    refresh: function () { if (canRedraw()) render(); },   // 서버 동기화(sync.js)가 새 값을 받은 뒤 다시 그린다
+    handleBack: function () {
+      if (phone.querySelector('.ov-hold')) return true;      // 부적을 태우는 중에는 뒤로가기를 받지 않는다
+      const ov = phone.querySelector('.sheet-backdrop, .ad, .dosa-full-ov'); if (ov) { ov.remove(); return true; }
+      if (st.route === 'splash') return true;
+      for (const f of X.back) { try { if (f(st)) return true; } catch (e) { /* 모듈 오류는 기본 뒤로가기로 */ } }
+      if (st.history.length) { back(); return true; }
+      if (st.route !== 'home' && st.onboarded) { st.route = 'home'; navDir = 'back'; render(); return true; }
+      if (!st.onboarded && st.history.length === 0) return true;
+      // 홈에서는 한 번에 나가지 않는다 — 2초 안에 한 번 더 눌러야 종료
+      if (Date.now() - (window.__atBackAt || 0) > 2000) { window.__atBackAt = Date.now(); toast('한 번 더 누르면 앱이 종료돼요', 'info'); return true; }
+      window.__atBackAt = 0;
+      if (EN) { try { EN.stopAll(); EN.stopBgm(); } catch (e) { } }
+      st.playing = false; save();
+      const C = window.Capacitor;
+      if (C && C.Plugins && C.Plugins.App && C.Plugins.App.exitApp) { C.Plugins.App.exitApp(); return true; }
+      return false;
+    },
+    pause: function () { if (EN) { EN.stop(); EN.stopBgm(); } },
+    // 다른 앱이 소리를 내서 오디오 포커스를 잃었을 때 — 재생을 멈춘 상태로 둔다
+    onFocusLost: function () {
+      if (!st.playing) return;
+      st.playing = false; save();
+      if (canRedraw()) render();
+      toast('다른 앱이 소리를 내고 있어 재생을 멈췄어요', 'pause');
+    }
+  };
+
+  rollover();
+  render();
+})();

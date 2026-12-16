@@ -12,15 +12,19 @@
   /* 무료 출시판 (config.js AT_FREE) — 서버 연동 없는 로그인·결제·광고·본인인증·매니저 화면은 열지 않고, 그리로 가는 버튼은 화면에서 뺀다.
      원스토어 검증 반려(2026-12-14) 대응: 반응 없는 버튼이나 결제 화면이 보이지 않게 한다. */
   const FREE = !!AT.FREE;
-  const FREE_BLOCKED = ['paywall', 'checkout', 'billing', 'paydone', 'verify18', 'unlock', 'managerapply', 'manager', 'store', 'bookdetail', 'library', 'reader', 'talshop', 'family', 'adminpage', 'snswrite'];
+  const FREE_BLOCKED = ['paywall', 'checkout', 'billing', 'paydone', 'verify18', 'unlock', 'managerapply', 'manager', 'store', 'bookdetail', 'library', 'reader', 'talshop', 'family', 'adminpage', 'snswrite', 'shopcart', 'shoporder', 'myorders',
+    /* 12/16 결정: 스토어판에서는 부적 100일 기도·7분 기도를 숨기고 황금부적 감상만 남긴다 */
+    'talday', 'taldone', 'talshop', 'tallist', 'talinfo', 'talguard', 'goldpray', 'cardorder'];
   const FREE_BLOCKED_ACTS = ['login', 'guest-start', 'verify', 'watch-ad', 'buy-single', 'buy-book', 'subscribe', 'pay', 'billing-auth', 'mgr-apply', 'tal-buy', 'tal-buy1', 'family-record', 'pg-ad',
     /* 0.14.x: 관리자 아이디 로그인·실물 부적 구입·광장 글쓰기(로그인 필요)도 스토어판에선 닫는다 */
-    'login-id', 'gold-buy', 'sn-write', 'sn-post', 'sn-csend'];
+    'login-id', 'gold-buy', 'sn-write', 'sn-post', 'sn-csend', 'gold-pray', 'gold-today-pray', 'card-order', 'shop-buy'];
+  /* 부적 기도(tal-*) 동작은 스토어판에서 모두 닫는다 */
+  const freeBlockedAct = act => !!act && (FREE_BLOCKED_ACTS.indexOf(act) >= 0 || act.indexOf('tal-') === 0);
   function freeUnlock() { if (FREE && st && st.user) { st.user.premium = true; st.consent = st.consent || { terms: false, privacy: false, mic: false }; } }
   function freeStrip() {
     if (!FREE) return;
     phone.querySelectorAll('[data-go],[data-act],[data-jump]').forEach(el => {
-      if (FREE_BLOCKED.indexOf(el.dataset.go || el.dataset.jump) >= 0 || FREE_BLOCKED_ACTS.indexOf(el.dataset.act) >= 0) el.remove();
+      if (FREE_BLOCKED.indexOf(el.dataset.go || el.dataset.jump) >= 0 || freeBlockedAct(el.dataset.act)) el.remove();
     });
   }
   /* 기능 모듈(부적·작명·알지팡·광장)이 끼워 넣은 화면 동작 — 연결점 설명은 screens.js "기능 모듈 연결점" */
@@ -28,9 +32,21 @@
   const held = () => X.hold.some(f => { try { return !!f(st); } catch (e) { return false; } });
   const canRedraw = () => st.route !== 'splash' && !phone.querySelector('.sheet-backdrop, .ad, .ov-hold') && !held();
 
-  function load() { try { const s = localStorage.getItem(KEY); const o = s ? JSON.parse(s) : null; return o && o.wishes ? Object.assign(AT.defaultState(), o) : null; } catch (e) { return null; } }
+  function load() { try { const s = localStorage.getItem(KEY); const o = s ? JSON.parse(s) : null;
+    if (!o || typeof o !== 'object' || !Array.isArray(o.wishes)) return null;
+    const d = AT.defaultState(), st = Object.assign(d, o);
+    ['user','settings','draft','week','family','manager','rec','ads','challenge','slots'].forEach(k => { st[k] = Object.assign({}, d[k], (o[k] && typeof o[k] === 'object') ? o[k] : {}); });
+    st.wishes = o.wishes.filter(w => w && typeof w === 'object');
+    if (!Array.isArray(st.history)) st.history = [];
+    if (!Array.isArray(st.week.values) || st.week.values.length !== 7) st.week.values = d.week.values;
+    st.route = 'splash'; return st; } catch (e) { return null; } }
   const clean = s => String(s == null ? '' : s).replace(/[<>"]/g, '');
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { } }
+  let saveT = 0;
+  function saveNow() { if (saveT) clearTimeout(saveT); saveT = 0; try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { } }
+  /* 잦은 save() 호출을 250ms 단위로 묶어 직렬화·쓰기 비용을 줄인다. 숨김/종료 시 즉시 flush. */
+  function save() { if (!saveT) saveT = setTimeout(saveNow, 250); }
+  document.addEventListener('visibilitychange', () => { if (document.hidden && saveT) { clearTimeout(saveT); saveNow(); } });
+  window.addEventListener('pagehide', () => { if (saveT) { clearTimeout(saveT); saveNow(); } });
 
   /* ---------- 날짜 넘김: 오늘 횟수 초기화 · 주간 막대 밀기 · 연속 기록 판정 ----------
      연속 기록(스트릭) 하루 = 그날 DAY_GOAL(450번 = 1시간) 이상 전달. 채운 날은 streakDay 에 적어 둔다. */
@@ -103,7 +119,7 @@
     if (X.after[st.route]) X.after[st.route](st, phone);
     if (st.route === 'splash') {
       clearTimeout(splashTimer);
-      splashTimer = setTimeout(() => { if (st.route === 'splash') go(startRoute()); }, 2600);
+      splashTimer = setTimeout(() => { if (st.route === 'splash') go(startRoute()); }, 700);
     }
     if (st.route === 'record1') {
       const ta = phone.querySelector('#wishText'), len = phone.querySelector('#wishLen'), btn = phone.querySelector('[data-go="record2"]');
@@ -123,7 +139,13 @@
       });
     }
     if (st.route === 'numbers') {
-      const b = phone.querySelector('#birthIn'); if (b) b.addEventListener('change', () => { st.num.birth = b.value; render(); });
+      ['#birthY', '#birthM', '#birthD'].forEach(sel => { const el = phone.querySelector(sel); if (!el) return;
+        el.addEventListener('change', () => {
+          const y = +(phone.querySelector('#birthY') || {}).value, m = +(phone.querySelector('#birthM') || {}).value, d = +(phone.querySelector('#birthD') || {}).value;
+          if (y && m && d) { const dd = Math.min(d, new Date(y, m, 0).getDate()); st.num.birth = y + '-' + String(m).padStart(2, '0') + '-' + String(dd).padStart(2, '0'); save(); render(); }
+          else if (y && m) { const keep = st.num.birth; st.num.birth = y + '-' + String(m).padStart(2, '0') + '-01'; render();
+            const dEl = phone.querySelector('#birthD'); if (dEl) dEl.value = ''; st.num.birth = keep; save(); }
+        }); });
       const ph = phone.querySelector('#phoneIn'); if (ph) ph.addEventListener('keydown', e => { if (e.key === 'Enter') acts['num-check'](); });
     }
     if (st.route === 'roadmap') phone.querySelectorAll('.rm-ta').forEach(ta => ta.addEventListener('input', () => { st.roadmap[ta.id.replace('rm-', '')] = clean(ta.value); save(); }));
@@ -132,6 +154,7 @@
   /* 첫 화면: 무료판은 약관에 동의한 적이 없으면(옛 버전에서 넘어온 경우 포함) 동의 화면부터 */
   function startRoute() { return !st.onboarded ? 'onboarding1' : FREE && !(st.consent && st.consent.at) ? 'signin' : 'home'; }
   function go(route, extra, how) {                           // how === 'tab': 아래 탭 — 맨 위 화면이라 뒤로가기 기록을 비운다
+    if (FREE && route === 'tal') route = 'gold';                   // 부적 탭 = 황금부적 컬렉션
     if (!AT.screens[route]) return;
     if (FREE && FREE_BLOCKED.indexOf(route) >= 0) return;
     const changed = route !== st.route;
@@ -555,12 +578,18 @@
     'watch-ad': () => toast('광고 기능은 준비 중입니다 · 지금은 슬롯 제한 없이 무료로 쓸 수 있어요', 'info'),
     /* 결제 — 실제 결제 연동 전까지 구매·구독·카드 등록을 제공하지 않는다 (준비 중 안내만) */
     'buy-single': () => toast('결제 기능은 준비 중입니다 · 지금은 모든 기능을 무료로 쓸 수 있어요', 'info'),
-    'buy-book': () => toast('결제 기능은 준비 중입니다 · 미리보기까지 무료로 읽을 수 있어요', 'info'),
+    'buy-book': (el) => { const id = (el && el.dataset.book) || st.bookId || 'b1'; st.shopCart = Array.isArray(st.shopCart) ? st.shopCart : []; if (!st.shopCart.some(x => x && x.kind === 'book' && String(x.id) === String(id))) st.shopCart.push({ kind: 'book', id: String(id), qty: 1 }); save(); go('shoporder'); },
     subscribe: () => toast('구독 기능은 준비 중입니다 · 지금은 모든 기능을 무료로 쓸 수 있어요', 'info'),
     pay: () => toast('결제 기능은 준비 중입니다', 'info'),
     'billing-auth': () => toast('카드 등록 기능은 준비 중입니다', 'info'),
     /* 행운의 전화번호 */
-    'num-calc': () => { const b = phone.querySelector('#birthIn'); if (b && b.value) st.num.birth = b.value; render(); const bs = AT.birthSuri(st.num.birth); if (bs) toast('생년월일 수리 ' + bs.key + ' · ' + bs.name.split('(')[0], 'sparkle'); else toast('생년월일 8자리를 넣어주세요', 'info'); },
+    'num-decade': (el) => { const dec = +el.dataset.val; const p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(st.num.birth || '');
+      const m = p ? +p[2] : 1, d = p ? Math.min(+p[3], new Date(dec, m, 0).getDate()) : 1;
+      st.num.birth = dec + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0'); save(); render();
+      toast(dec + '년대로 맞췄어요. 해·월·일을 눌러서 정확히 골라 주세요', 'sparkle'); },
+    'num-calc': () => { const y = +(phone.querySelector('#birthY') || {}).value, m = +(phone.querySelector('#birthM') || {}).value, d = +(phone.querySelector('#birthD') || {}).value;
+      if (y && m && d) st.num.birth = y + '-' + String(m).padStart(2, '0') + '-' + String(Math.min(d, new Date(y, m, 0).getDate())).padStart(2, '0');
+      render(); const bs = AT.birthSuri(st.num.birth); if (bs) toast('생년월일 수리 ' + bs.key + ' · ' + bs.name.split('(')[0], 'sparkle'); else toast('생년월일 8자리를 넣어주세요', 'info'); },
     'num-purpose': (el) => { st.num.purpose = el.dataset.val; st.num.target = AT.PURPOSES[el.dataset.val][2][0]; render(); },
     'num-reroll': () => { st.num.seed = (st.num.seed || 1) + 1; render(); toast('다른 번호 5개를 뽑았어요', 'refresh'); },
     'num-check': () => { const ph = phone.querySelector('#phoneIn'); const v = ph ? ph.value : ''; const r = AT.phoneSuri(v); if (!r) { toast('010-0000-0000 형식으로 넣어주세요', 'info'); return; } st.num.myPhone = clean(v); render(); toast(AT.fmtPhone(v) + ' → ' + r.key + ' ' + r.name.split('(')[0] + ' · ' + r.read[1], 'phone'); },
@@ -596,7 +625,7 @@
     if (t.dataset.tpl !== undefined) { st.draft.cat = t.dataset.tpl; st.draft.text = AT.TEMPLATES[t.dataset.tpl]; render(); if (t.dataset.tpl === 'free') { const ta = phone.querySelector('#wishText'); if (ta) ta.focus(); } return; }
     if (t.dataset.set) { setPath(t.dataset.set, t.dataset.val); render(); return; }
     if (t.dataset.go) { const extra = {}; if (t.dataset.id) extra.detailId = +t.dataset.id; if (t.dataset.book) extra.bookId = t.dataset.book; go(t.dataset.go, extra, t.closest('.tabbar, .subnav') ? 'tab' : null); return; }
-    if (FREE && FREE_BLOCKED_ACTS.indexOf(t.dataset.act) >= 0) return;
+    if (FREE && freeBlockedAct(t.dataset.act)) return;
     const fn = acts[t.dataset.act] || X.acts[t.dataset.act]; if (fn) fn(t);
   });
   phone.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[role="button"]')) e.target.click(); });
@@ -655,7 +684,11 @@
     const cc = phone.querySelector('#cosmosCount'); if (cc) cc.textContent = AT.fmt(st.todayPlays);
     save();
   }
+  let tickN = 0;
   setInterval(() => {
+    tickN++;
+    /* 재생 중이 아니면 1초에 한 번만 날짜·수면 확인 (DOM 조회 생략) */
+    if (!st.playing && tickN % 4 !== 0) return;
     if (rollover()) { save(); if (canRedraw()) render(); }   // 자정을 넘김
     if (st.sleepUntil && Date.now() >= st.sleepUntil) endSleep();
     const statusEl = phone.querySelector('#silentStatus');
@@ -680,7 +713,7 @@
 
   /* ---------- 네이티브 셸 훅 (android-lite MainActivity, Capacitor backButton) ---------- */
   window.ATApp = {
-    go: go, back: back, state: () => st, save: save, toast: toast,
+    go: go, back: back, state: () => st, save: saveNow, toast: toast,
     sheet: sheet, choiceSheet: choiceSheet, render: render, cheerBurst: cheerBurst, showAd: showAd, openUrl: openUrl, canRedraw: canRedraw, phone: phone,
     refresh: function () { if (canRedraw()) render(); },   // 서버 동기화(sync.js)가 새 값을 받은 뒤 다시 그린다
     handleBack: function () {

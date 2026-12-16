@@ -86,7 +86,7 @@
     if (!st.pang || typeof st.pang !== 'object') st.pang = {};
     const p = st.pang;
     p.best = p.best | 0; p.plays = p.plays | 0; p.stageBest = p.stageBest | 0; p.items = p.items | 0;
-    p.unlocked = Math.min(STAGE_MAX, Math.max(1, p.unlocked | 0, p.stageBest | 0));
+    p.unlocked = Math.min(STAGE_MAX, Math.max(1, p.unlocked | 0));
     p.selStage = Math.min(st.admin ? STAGE_MAX : p.unlocked, Math.max(1, p.selStage | 0 || 1));   // 관리자: 100단계 전부 해금 (저장 해금값은 안 건드림)
     if (!DIFFS[p.diff]) p.diff = 'normal';
     if (typeof p.h !== 'number') { p.h = HEART_MAX; p.hAt = 0; }
@@ -706,7 +706,7 @@
     sndOver();
     const st = A().state(), p = P(st), best = game.score > p.best;
     p.plays++; if (best) p.best = game.score;
-    if (game.stage > p.stageBest) p.stageBest = game.stage;
+    if (!st.admin && game.stage > p.stageBest) p.stageBest = game.stage;
     if (!st.admin && game.stage > p.unlocked) p.unlocked = Math.min(STAGE_MAX, game.stage);
     p.items += game.itemsGot;
     game.newBest = best && game.score > 0;
@@ -811,7 +811,7 @@
   };
   X.after.pangrank = function () {
     const sync = window.ATSync;
-    const done = (r, err) => { const s = A().state(); if (s.route !== 'pangrank') return; s.pangRank = err ? { error: true, top: [] } : { top: (r.top || []).slice(0, 50).map(x => ({ nick: String(x.nick || '').slice(0, 20), score: x.score | 0, mine: !!x.mine })), me: r.me && r.me.rank ? { rank: r.me.rank | 0, score: r.me.score | 0 } : null, at: Date.now() }; if (A().canRedraw()) A().render(); };
+    const done = (r, err) => { const s = A().state(); if (s.route !== 'pangrank') return; s.pangRank = (err || !r) ? { error: true, top: [], at: Date.now() } : { top: (Array.isArray(r.top) ? r.top : []).slice(0, 50).map(x => ({ nick: String(x.nick || '').slice(0, 20), score: x.score | 0, mine: !!x.mine })), me: r.me && r.me.rank ? { rank: r.me.rank | 0, score: r.me.score | 0 } : null, at: Date.now() }; if (A().canRedraw()) A().render(); };
     const s = A().state();
     if (s.pangRank && s.pangRank.at && Date.now() - s.pangRank.at < 15000) return;
     if (!sync || !sync.call) { if (!s.pangRank || !s.pangRank.error) { s.pangRank = { error: true, top: [], at: Date.now() }; A().render(); } return; }

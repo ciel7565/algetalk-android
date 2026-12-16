@@ -26,6 +26,8 @@ import android.webkit.WebSettings;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebResourceError;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -165,6 +167,16 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setTextZoom(100);                        // 데모: 디자인 그대로. 접근성(글자 크기) 대응은 정식 버전 과제
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        s.setOffscreenPreRaster(true);             // 화면 밖 래스터 미리 그리기(스크롤 부드럽게)
+        s.setSupportZoom(false);
+        s.setBuiltInZoomControls(false);
+        s.setDisplayZoomControls(false);
+        s.setSaveFormData(false);
+        s.setGeolocationEnabled(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        if (Build.VERSION.SDK_INT >= 26) s.setSafeBrowsingEnabled(true);
+        web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -195,6 +207,20 @@ public class MainActivity extends Activity {
                 if (HOST.equals(u.getHost())) return false;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) { }
                 return true;
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                // WebView 렌더러가 죽어도 앱 전체가 종료되지 않게 새 화면으로 복구
+                try { view.loadUrl(START); } catch (Exception ignored) { }
+                return true;
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError err) {
+                if (req != null && req.isForMainFrame()) {
+                    try { view.loadUrl(START); } catch (Exception ignored) { }
+                }
             }
         });
 
@@ -235,7 +261,13 @@ public class MainActivity extends Activity {
                     @Override public void onBackInvoked() { onBackPressed(); }
                 });
         }
-        if (saved != null) web.restoreState(saved);
+        // 업데이트 후 옛 WebView 캐시가 새 화면과 섞여 실행이 깨지는 것을 막는다 (버전당 1회)
+        try {
+            int vc = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+            android.content.SharedPreferences sp = getSharedPreferences("at", MODE_PRIVATE);
+            if (sp.getInt("cacheVc", 0) != vc) { web.clearCache(true); sp.edit().putInt("cacheVc", vc).apply(); }
+        } catch (Exception ignored) { }
+        if (saved != null && web.restoreState(saved) != null) { /* restored */ }
         else web.loadUrl(START);
     }
 
@@ -295,6 +327,12 @@ public class MainActivity extends Activity {
 
 
     @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (web != null && level >= TRIM_MEMORY_RUNNING_LOW) web.clearCache(false);
+    }
+
+    @Override
     protected void onDestroy() {
         dropFocus();
         if (web != null) { web.stopLoading(); web.destroy(); }
@@ -318,6 +356,8 @@ public class MainActivity extends Activity {
         if (l.endsWith(".jpg") || l.endsWith(".jpeg")) return "image/jpeg";
         if (l.endsWith(".webp")) return "image/webp";
         if (l.endsWith(".wav")) return "audio/wav";
+        if (l.endsWith(".mp3")) return "audio/mpeg";
+        if (l.endsWith(".webmanifest")) return "application/manifest+json";
         if (l.endsWith(".txt")) return "text/plain";
         return "application/octet-stream";
     }
