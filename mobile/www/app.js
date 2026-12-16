@@ -9,6 +9,24 @@
   const EN = window.ATEngine && window.ATEngine.supported() ? window.ATEngine : null;
   const APP = !!window.AT_APP;
   if (EN && st.settings && st.settings.muted) EN.setOutputMode('silent');   // 저장된 '소리 없이' 설정 복원
+  /* 무료 출시판 (config.js AT_FREE) — 서버 연동 없는 로그인·결제·광고·본인인증·매니저 화면은 열지 않고, 그리로 가는 버튼은 화면에서 뺀다.
+     원스토어 검증 반려(2026-12-14) 대응: 반응 없는 버튼이나 결제 화면이 보이지 않게 한다. */
+  const FREE = !!AT.FREE;
+  const FREE_BLOCKED = ['paywall', 'checkout', 'billing', 'paydone', 'verify18', 'unlock', 'managerapply', 'manager', 'store', 'bookdetail', 'library', 'reader', 'talshop', 'family', 'adminpage', 'snswrite', 'shopcart', 'shoporder', 'myorders',
+    /* 12/16 결정: 스토어판에서는 부적 100일 기도·7분 기도를 숨기고 황금부적 감상만 남긴다 */
+    'talday', 'taldone', 'talshop', 'tallist', 'talinfo', 'talguard', 'goldpray', 'cardorder'];
+  const FREE_BLOCKED_ACTS = ['login', 'guest-start', 'verify', 'watch-ad', 'buy-single', 'buy-book', 'subscribe', 'pay', 'billing-auth', 'mgr-apply', 'tal-buy', 'tal-buy1', 'family-record', 'pg-ad',
+    /* 0.14.x: 관리자 아이디 로그인·실물 부적 구입·광장 글쓰기(로그인 필요)도 스토어판에선 닫는다 */
+    'login-id', 'gold-buy', 'sn-write', 'sn-post', 'sn-csend', 'gold-pray', 'gold-today-pray', 'card-order', 'shop-buy'];
+  /* 부적 기도(tal-*) 동작은 스토어판에서 모두 닫는다 */
+  const freeBlockedAct = act => !!act && (FREE_BLOCKED_ACTS.indexOf(act) >= 0 || act.indexOf('tal-') === 0);
+  function freeUnlock() { if (FREE && st && st.user) { st.user.premium = true; st.consent = st.consent || { terms: false, privacy: false, mic: false }; } }
+  function freeStrip() {
+    if (!FREE) return;
+    phone.querySelectorAll('[data-go],[data-act],[data-jump]').forEach(el => {
+      if (FREE_BLOCKED.indexOf(el.dataset.go || el.dataset.jump) >= 0 || freeBlockedAct(el.dataset.act)) el.remove();
+    });
+  }
   /* 기능 모듈(부적·작명·알지팡·광장)이 끼워 넣은 화면 동작 — 연결점 설명은 screens.js "기능 모듈 연결점" */
   const X = window.ATX || { acts: {}, after: {}, leave: {}, cart: {}, pay: {}, hold: [], back: [], home: [] };
   const held = () => X.hold.some(f => { try { return !!f(st); } catch (e) { return false; } });
@@ -87,7 +105,9 @@
     const same = rendered === st.route, keepScroll = same && contentEl() ? contentEl().scrollTop : 0;
     const keepToast = phone.querySelector('.toast');
     if (rendered && !same && X.leave[rendered]) { try { X.leave[rendered](st); } catch (e) { /* 떠나는 화면 정리 실패는 화면 이동을 막지 않는다 */ } }
+    freeUnlock();
     phone.innerHTML = fn(st);
+    freeStrip();
     if (keepToast) phone.appendChild(keepToast);
     const sc = phone.querySelector('.screen'); if (sc && navDir && !same) sc.classList.add('enter-' + navDir);
     if (keepScroll && contentEl()) contentEl().scrollTop = keepScroll;
@@ -99,7 +119,7 @@
     if (X.after[st.route]) X.after[st.route](st, phone);
     if (st.route === 'splash') {
       clearTimeout(splashTimer);
-      splashTimer = setTimeout(() => { if (st.route === 'splash') go(st.onboarded ? 'home' : 'onboarding1'); }, 700);
+      splashTimer = setTimeout(() => { if (st.route === 'splash') go(startRoute()); }, 700);
     }
     if (st.route === 'record1') {
       const ta = phone.querySelector('#wishText'), len = phone.querySelector('#wishLen'), btn = phone.querySelector('[data-go="record2"]');
@@ -131,8 +151,12 @@
     if (st.route === 'roadmap') phone.querySelectorAll('.rm-ta').forEach(ta => ta.addEventListener('input', () => { st.roadmap[ta.id.replace('rm-', '')] = clean(ta.value); save(); }));
     if (st.route === 'reader') { const b = st.bookId || 'b1'; st.readPct = st.readPct || {}; st.readPct[b] = Math.max(st.readPct[b] || 0, Math.round(((+st.chapter || 0) + 1) / 13 * 100)); }
   }
+  /* 첫 화면: 무료판은 약관에 동의한 적이 없으면(옛 버전에서 넘어온 경우 포함) 동의 화면부터 */
+  function startRoute() { return !st.onboarded ? 'onboarding1' : FREE && !(st.consent && st.consent.at) ? 'signin' : 'home'; }
   function go(route, extra, how) {                           // how === 'tab': 아래 탭 — 맨 위 화면이라 뒤로가기 기록을 비운다
+    if (FREE && route === 'tal') route = 'gold';                   // 부적 탭 = 황금부적 컬렉션
     if (!AT.screens[route]) return;
+    if (FREE && FREE_BLOCKED.indexOf(route) >= 0) return;
     const changed = route !== st.route;
     if (changed && contentEl()) scrollMem[st.route] = contentEl().scrollTop;
     if (how === 'tab') st.history = [];
@@ -369,77 +393,61 @@
     go('home'); st.history = []; toast('우주로 보냈어요 · 지금부터 8초마다 전달돼요', 'sparkle'); cheerBurst(2200);
   }
 
-  /* ---------- 통합 로그인 ----------
-     로그인 화면은 하나다. 별도 관리자 로그인 입구는 없다 (소비자가 따로 시도할 수 없게).
-     일반 계정 로그인은 연동 준비 중 안내만 표시하고, 관리자 계정으로 로그인하면
-     관리자 모드(모든 기능 무제한 무료)가 켜진다. 표시는 관리자 본인에게만 보인다.
-     변경한 비밀번호는 해시(SHA-256+솔트)로만 기기에 저장한다. */
-  const ADMIN_KEY = 'algetalk-admin-v1';
-  async function adminHash(pw, salt) {
-    const data = new TextEncoder().encode(salt + ':' + pw);
-    if (window.crypto && crypto.subtle) {
-      const buf = await crypto.subtle.digest('SHA-256', data);
-      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-    }
-    let h = 5381; const s = salt + ':' + pw;
-    for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
-    return 'fnv' + h.toString(16);
+  /* ---------- 관리자 로그인 (테스트 빌드 전용) ----------
+     스토어에 올리는 빌드(config.js AT_ADMIN_LOGIN = false)에는 관리자 로그인이 없다.
+     테스트 빌드(ALGETALK_ADMIN_LOGIN=1 로 빌드 → AT_ADMIN_LOGIN = true)에서만 열리고,
+     앱에 적힌 비밀번호가 아니라 서버 관리자 계정(관리자 웹과 같은 이메일·비밀번호)으로만 확인한다 (api: admin/verify).
+     비밀번호 바꾸기는 서버 관리자 웹(admin/)의 「내 비밀번호」에서 한다. */
+  const ADMIN_LOGIN = window.AT_ADMIN_LOGIN === true;
+  try { localStorage.removeItem('algetalk-admin-v1'); } catch (e) { /* 예전 기기 저장 비밀번호(해시)는 더 쓰지 않는다 */ }
+  async function adminVerify(email, pw) {
+    if (!window.ATSync || typeof window.ATSync.call !== 'function') return { ok: false, msg: '서버에 연결할 수 없어요' };
+    try {
+      const r = await window.ATSync.call('admin/verify', { email: email, password: pw });
+      if (r.ok) return { ok: true };
+      return { ok: false, msg: (r.j && r.j.message) || '이메일 또는 비밀번호가 맞지 않아요' };
+    } catch (e) { return { ok: false, msg: '서버에 연결할 수 없어요 · 인터넷 연결을 확인해 주세요' }; }
   }
-  function adminStored() { try { return JSON.parse(localStorage.getItem(ADMIN_KEY) || 'null'); } catch (e) { return null; } }
-  async function adminVerify(pw) {
-    const rec = adminStored();
-    if (!rec || !rec.hash) return pw === 'admin1234';
-    return (await adminHash(pw, rec.salt || '')) === rec.hash;
-  }
-  function adminSheet(mode) {
+  function adminSheet() {
+    if (!ADMIN_LOGIN) { toast('로그인 기능은 준비 중입니다 · 지금은 로그인 없이 모든 기능을 무료로 쓸 수 있어요', 'info'); return; }
     const bd = document.createElement('div'); bd.className = 'sheet-backdrop';
-    const isChange = mode === 'change';
-    if (isChange && !st.admin) { toast('로그인 후 이용할 수 있어요', 'info'); return; }
     bd.innerHTML = '<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>' +
-      '<h2 class="h2">' + (isChange ? '비밀번호 변경' : '로그인') + '</h2>' +
-      '<p class="cap" style="margin:0">' + (isChange ? '현재 비밀번호를 확인한 뒤 새 비밀번호로 바꿔요. 새 비밀번호는 해시로만 이 기기에 저장돼요.' : '아이디와 비밀번호를 입력해 주세요. 지금은 로그인 없이도 모든 기능을 무료로 쓸 수 있어요.') + '</p>' +
-      (isChange ? '' : '<div class="field"><label>아이디</label><input class="input" id="admId" autocomplete="username" placeholder="아이디"></div>') +
-      '<div class="field"><label>' + (isChange ? '현재 비밀번호' : '비밀번호') + '</label><input class="input" id="admPw" type="password" autocomplete="current-password"></div>' +
-      (isChange ? '<div class="field"><label>새 비밀번호 (4자 이상)</label><input class="input" id="admPw2" type="password" autocomplete="new-password"></div>' : '') +
-      '<button class="btn btn--primary" id="admOk">' + (isChange ? '비밀번호 변경' : '로그인') + '</button>' +
+      '<h2 class="h2">관리자 로그인</h2>' +
+      '<p class="cap" style="margin:0">테스트 빌드 전용이에요. 서버 관리자 페이지와 같은 이메일·비밀번호로 로그인해요.</p>' +
+      '<div class="field"><label>관리자 이메일</label><input class="input" id="admId" type="email" autocomplete="username" placeholder="이메일"></div>' +
+      '<div class="field"><label>비밀번호</label><input class="input" id="admPw" type="password" autocomplete="current-password"></div>' +
+      '<button class="btn btn--primary" id="admOk">로그인</button>' +
       '<button class="btn btn--ghost" data-sheet="cancel">취소</button></div>';
+    let busy = false;
     bd.addEventListener('click', async e => {
       if (e.target === bd || e.target.closest('[data-sheet]')) { bd.remove(); return; }
-      if (e.target.closest('#admOk')) {
-        const pw = bd.querySelector('#admPw').value;
-        if (isChange) {
-          const pw2 = bd.querySelector('#admPw2').value;
-          if (!(await adminVerify(pw))) { toast('현재 비밀번호가 맞지 않아요', 'info'); return; }
-          if (pw2.length < 4) { toast('새 비밀번호는 4자 이상으로 정해 주세요', 'info'); return; }
-          const salt = Math.random().toString(36).slice(2, 10);
-          try { localStorage.setItem(ADMIN_KEY, JSON.stringify({ salt: salt, hash: await adminHash(pw2, salt) })); } catch (err) { }
-          bd.remove(); toast('비밀번호를 바꿨어요', 'check'); return;
-        }
-        const id = bd.querySelector('#admId').value.trim();
-        if (!id || !pw) { toast('아이디와 비밀번호를 입력해 주세요', 'info'); return; }
-        if (id === 'admin') {
-          if (!(await adminVerify(pw))) { toast('아이디 또는 비밀번호가 맞지 않아요', 'info'); return; }
-          st.admin = true; st.user.premium = true; save(); bd.remove(); render();
-          toast('관리자 모드로 로그인했어요 · 모든 기능 무제한 무료', 'shield');
-          return;
-        }
-        toast('로그인 기능은 준비 중입니다 · 지금은 로그인 없이 모든 기능을 무료로 쓸 수 있어요', 'info');
+      if (e.target.closest('#admOk') && !busy) {
+        const id = bd.querySelector('#admId').value.trim(), pw = bd.querySelector('#admPw').value;
+        if (!id || !pw) { toast('이메일과 비밀번호를 입력해 주세요', 'info'); return; }
+        busy = true;
+        const r = await adminVerify(id, pw);
+        busy = false;
+        if (!r.ok) { toast(r.msg, 'info'); return; }
+        st.admin = true; st.adminVia = 'server'; st.user.premium = true; save(); bd.remove(); render();
+        toast('관리자 모드로 로그인했어요 · 모든 기능 무제한 무료', 'shield');
       }
     });
     phone.appendChild(bd);
-    const first = bd.querySelector(isChange ? '#admPw' : '#admId'); if (first) first.focus();
+    const first = bd.querySelector('#admId'); if (first) first.focus();
   }
-  if (st.admin) st.user.premium = true;   // 관리자 모드 유지 (앱 재시작 시에도)
+  /* 관리자 모드 유지 (앱 재시작 시에도) — 단, 스토어 빌드이거나 서버 확인 없이 켜진 예전 관리자 모드는 끈다 */
+  if (st.admin && (!ADMIN_LOGIN || st.adminVia !== 'server')) { st.admin = false; st.adminVia = ''; if (!window.AT_FREE) st.user.premium = false; save(); }
+  if (st.admin) st.user.premium = true;
 
   const acts = {
     back, noop: () => toast('이 동작은 실제 앱에서 이어져요', 'info'),
-    'login-id': () => adminSheet('login'),
-    'admin-change': () => adminSheet('change'),
-    'admin-logout': () => { st.admin = false; st.user.premium = false; save(); render(); toast('로그아웃했어요', 'user'); },
+    'login-id': () => adminSheet(),
+    'admin-change': () => toast('비밀번호는 서버 관리자 페이지(관리자 웹 › 내 비밀번호)에서 바꿔요', 'info'),
+    'admin-logout': () => { st.admin = false; st.adminVia = ''; if (!window.AT_FREE) st.user.premium = false; save(); render(); toast('로그아웃했어요', 'user'); },
     login: () => toast('로그인 기능은 준비 중입니다 · 지금은 로그인 없이 모든 기능을 무료로 쓸 수 있어요', 'info'),
     'guest-start': () => { st.onboarded = true; toast('환영해요, 주인님', 'sparkle'); go('reminder'); },
     verify: () => toast('본인인증 기능은 준비 중입니다 · 인증 없이도 모든 기능을 무료로 쓸 수 있어요', 'info'),
-    'splash-skip': () => go(st.onboarded ? 'home' : 'onboarding1'),
+    'splash-skip': () => go(startRoute()),
     relight: () => { st.idleDays = 0; st.playing = true; st.genieState = 'idle'; st.history = st.history.filter(r => r !== 'homeidle'); st.route = 'home'; render();
       toast(st.lostStreak > 0 && st.challenge.restoreLeft > 0 ? '램프를 켰어요 · 오늘 ' + AT.fmt(RESTORE_GOAL) + '번을 넘기면 ' + st.lostStreak + '일 스트릭이 복구돼요' : '램프를 켰어요 · 다시 8초마다 전달해요', 'lamp'); cheerBurst(2000); },
     campaign: (el) => { const c = AT.CAMPAIGNS[el.dataset.key || st.campaign]; if (!c) return; st.draft.cat = c.cat; st.draft.text = AT.TEMPLATES[c.cat]; go('record1'); toast(c.eyebrow + ' 템플릿을 가져왔어요', 'sparkle'); },
@@ -551,7 +559,15 @@
     'set-bgm': () => choiceSheet('배경음', BGM_OPTS(), st.settings.bgm || 'none', v => { setPath('settings.bgm', v); render(); }, '소원마다 따로 고르지 않으면 이 소리가 흘러요'),
     'open-url': (el) => openUrl(el.dataset.url),
     'biz-info': () => infoSheet('사업자정보', '<div class="card" style="gap:6px">' + (AT.COMPANY.biz || []).map(r => '<div class="rc"><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>').join('') + '</div>'),
-    terms: () => infoSheet('이용약관 · 개인정보처리방침', '<div class="list list--card">' + [['이용약관', AT.COMPANY.termsUrl], ['개인정보처리방침', AT.COMPANY.privacyUrl]].filter(r => r[1]).map(r => '<button class="pick" data-url="' + esc(r[1]) + '"><span class="row-main"><span class="row-title">' + r[0] + '</span></span>' + AT.ic('chevR', 'ic--s') + '</button>').join('') + '</div>'),
+    'consent-all': () => { const c = st.consent, on = !(c.terms && c.privacy && c.mic); c.terms = c.privacy = c.mic = on; render(); },
+    'consent-start': () => {
+      const c = st.consent || {};
+      if (!(c.terms && c.privacy && c.mic)) { toast('필수 항목에 모두 동의해야 시작할 수 있어요', 'info'); return; }
+      c.at = dotDate() + ' ' + nowHM(); c.version = window.AT_VERSION || '';
+      st.onboarded = true; st.history = []; go('reminder');
+    },
+    policy: (el) => go('policy', { policyKey: el.dataset.key === 'privacy' ? 'privacy' : 'terms' }),
+    terms: () => FREE ? choiceSheet('이용약관 · 개인정보처리방침', [['terms', '이용약관'], ['privacy', '개인정보처리방침']], '', v => go('policy', { policyKey: v })) : infoSheet('이용약관 · 개인정보처리방침', '<div class="list list--card">' + [['이용약관', AT.COMPANY.termsUrl], ['개인정보처리방침', AT.COMPANY.privacyUrl]].filter(r => r[1]).map(r => '<button class="pick" data-url="' + esc(r[1]) + '"><span class="row-main"><span class="row-title">' + r[0] + '</span></span>' + AT.ic('chevR', 'ic--s') + '</button>').join('') + '</div>'),
     restock: (el) => { const id = el.dataset.book; st.restock = st.restock || {}; st.restock[id] = !st.restock[id]; render(); toast(st.restock[id] ? '입고되면 알려드릴게요' : '입고 알림을 껐어요', 'bell'); },
     'font-size': () => { st.readerSize = ((st.readerSize || 0) + 1) % 3; render(); toast('글자 크기 · ' + ['보통', '크게', '아주 크게'][st.readerSize], 'edit'); },
     'cheer-toggle': (el) => {
@@ -609,6 +625,7 @@
     if (t.dataset.tpl !== undefined) { st.draft.cat = t.dataset.tpl; st.draft.text = AT.TEMPLATES[t.dataset.tpl]; render(); if (t.dataset.tpl === 'free') { const ta = phone.querySelector('#wishText'); if (ta) ta.focus(); } return; }
     if (t.dataset.set) { setPath(t.dataset.set, t.dataset.val); render(); return; }
     if (t.dataset.go) { const extra = {}; if (t.dataset.id) extra.detailId = +t.dataset.id; if (t.dataset.book) extra.bookId = t.dataset.book; go(t.dataset.go, extra, t.closest('.tabbar, .subnav') ? 'tab' : null); return; }
+    if (FREE && freeBlockedAct(t.dataset.act)) return;
     const fn = acts[t.dataset.act] || X.acts[t.dataset.act]; if (fn) fn(t);
   });
   phone.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[role="button"]')) e.target.click(); });
