@@ -12,15 +12,19 @@
   /* 무료 출시판 (config.js AT_FREE) — 서버 연동 없는 로그인·결제·광고·본인인증·매니저 화면은 열지 않고, 그리로 가는 버튼은 화면에서 뺀다.
      원스토어 검증 반려(2026-12-14) 대응: 반응 없는 버튼이나 결제 화면이 보이지 않게 한다. */
   const FREE = !!AT.FREE;
-  const FREE_BLOCKED = ['paywall', 'checkout', 'billing', 'paydone', 'verify18', 'unlock', 'managerapply', 'manager', 'store', 'bookdetail', 'library', 'reader', 'talshop', 'family', 'adminpage', 'snswrite', 'shopcart', 'shoporder', 'myorders'];
+  const FREE_BLOCKED = ['paywall', 'checkout', 'billing', 'paydone', 'verify18', 'unlock', 'managerapply', 'manager', 'store', 'bookdetail', 'library', 'reader', 'talshop', 'family', 'adminpage', 'snswrite', 'shopcart', 'shoporder', 'myorders',
+    /* 12/16 결정: 스토어판에서는 부적 100일 기도·7분 기도를 숨기고 황금부적 감상만 남긴다 */
+    'talday', 'taldone', 'talshop', 'tallist', 'talinfo', 'talguard', 'goldpray', 'cardorder'];
   const FREE_BLOCKED_ACTS = ['login', 'guest-start', 'verify', 'watch-ad', 'buy-single', 'buy-book', 'subscribe', 'pay', 'billing-auth', 'mgr-apply', 'tal-buy', 'tal-buy1', 'family-record', 'pg-ad',
     /* 0.14.x: 관리자 아이디 로그인·실물 부적 구입·광장 글쓰기(로그인 필요)도 스토어판에선 닫는다 */
-    'login-id', 'gold-buy', 'sn-write', 'sn-post', 'sn-csend'];
+    'login-id', 'gold-buy', 'sn-write', 'sn-post', 'sn-csend', 'gold-pray', 'gold-today-pray', 'card-order', 'shop-buy'];
+  /* 부적 기도(tal-*) 동작은 스토어판에서 모두 닫는다 */
+  const freeBlockedAct = act => !!act && (FREE_BLOCKED_ACTS.indexOf(act) >= 0 || act.indexOf('tal-') === 0);
   function freeUnlock() { if (FREE && st && st.user) { st.user.premium = true; st.consent = st.consent || { terms: false, privacy: false, mic: false }; } }
   function freeStrip() {
     if (!FREE) return;
     phone.querySelectorAll('[data-go],[data-act],[data-jump]').forEach(el => {
-      if (FREE_BLOCKED.indexOf(el.dataset.go || el.dataset.jump) >= 0 || FREE_BLOCKED_ACTS.indexOf(el.dataset.act) >= 0) el.remove();
+      if (FREE_BLOCKED.indexOf(el.dataset.go || el.dataset.jump) >= 0 || freeBlockedAct(el.dataset.act)) el.remove();
     });
   }
   /* 기능 모듈(부적·작명·알지팡·광장)이 끼워 넣은 화면 동작 — 연결점 설명은 screens.js "기능 모듈 연결점" */
@@ -150,6 +154,7 @@
   /* 첫 화면: 무료판은 약관에 동의한 적이 없으면(옛 버전에서 넘어온 경우 포함) 동의 화면부터 */
   function startRoute() { return !st.onboarded ? 'onboarding1' : FREE && !(st.consent && st.consent.at) ? 'signin' : 'home'; }
   function go(route, extra, how) {                           // how === 'tab': 아래 탭 — 맨 위 화면이라 뒤로가기 기록을 비운다
+    if (FREE && route === 'tal') route = 'gold';                   // 부적 탭 = 황금부적 컬렉션
     if (!AT.screens[route]) return;
     if (FREE && FREE_BLOCKED.indexOf(route) >= 0) return;
     const changed = route !== st.route;
@@ -636,7 +641,7 @@
     if (t.dataset.tpl !== undefined) { st.draft.cat = t.dataset.tpl; st.draft.text = AT.TEMPLATES[t.dataset.tpl]; render(); if (t.dataset.tpl === 'free') { const ta = phone.querySelector('#wishText'); if (ta) ta.focus(); } return; }
     if (t.dataset.set) { setPath(t.dataset.set, t.dataset.val); render(); return; }
     if (t.dataset.go) { const extra = {}; if (t.dataset.id) extra.detailId = +t.dataset.id; if (t.dataset.book) extra.bookId = t.dataset.book; go(t.dataset.go, extra, t.closest('.tabbar, .subnav') ? 'tab' : null); return; }
-    if (FREE && FREE_BLOCKED_ACTS.indexOf(t.dataset.act) >= 0) return;
+    if (FREE && freeBlockedAct(t.dataset.act)) return;
     const fn = acts[t.dataset.act] || X.acts[t.dataset.act]; if (fn) fn(t);
   });
   phone.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[role="button"]')) e.target.click(); });

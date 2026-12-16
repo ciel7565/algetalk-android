@@ -65,9 +65,9 @@
         row('chart', '성장 기록', '스트릭 ' + (st.streak | 0) + '일 · 최고 ' + (st.bestStreak | 0) + '일', chev, ' data-go="growth"')) +
 
       sec('기도 · 부적',
-        row('flame', '100일 기도부적', packs.length ? '태워 올린 부적 ' + talUsed + ' / ' + talTotal + '장' : '아직 시작한 기도가 없어요', chev, ' data-go="tal"') +
+        (window.AT_FREE ? '' : row('flame', '100일 기도부적', packs.length ? '태워 올린 부적 ' + talUsed + ' / ' + talTotal + '장' : '아직 시작한 기도가 없어요', chev, ' data-go="tal"')) +
         row('sparkle', '황금부적 컬렉션', '열어 본 부적 ' + seen.length + '종 · 마음에 담은 부적 ' + fav.length + '종', chev, ' data-go="gold"') +
-        (tal.myPrayer ? row('edit', '내 기도 문구', esc(String(tal.myPrayer).slice(0, 40)), chev, ' data-go="tal"') : '')) +
+        (!window.AT_FREE && tal.myPrayer ? row('edit', '내 기도 문구', esc(String(tal.myPrayer).slice(0, 40)), chev, ' data-go="tal"') : '')) +
 
       (fav.length ? '<div><div class="section-head"><h3 class="h3">마음에 담은 부적</h3><span class="cap">' + fav.length + '종</span></div><div class="mp-thumbs">' + goldThumbs(fav) + '</div></div>' : '') +
       (recent.length ? '<div><div class="section-head"><h3 class="h3">최근 본 부적</h3></div><div class="mp-thumbs">' + goldThumbs(recent) + '</div></div>' : '') +
