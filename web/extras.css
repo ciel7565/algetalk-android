@@ -1,0 +1,27 @@
+/* 알지톡 더보기 도구 */
+.ex-row{width:100%;text-align:left;background:none;border:0;cursor:pointer;font:inherit;color:inherit}
+.ex-home{display:flex;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.ex-big{font-size:26px;font-weight:800;line-height:1.35}
+.ex-name{font-size:22px;font-weight:800}
+.ex-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-size:13px}
+.ex-cal>span{padding:7px 0;border-radius:10px;color:var(--ink-2)}
+.ex-day{background:var(--surface-2,#f3f0ff)}
+.ex-day.is-on{background:var(--gold-soft,#fff2cf);color:var(--gold-ink,#8a6d2f);font-weight:800}
+.ex-day.is-today{outline:2px solid var(--gold-ink,#8a6d2f)}
+.ex-breath{width:190px;height:190px;margin:18px auto;border-radius:50%;display:flex;align-items:center;justify-content:center;
+ background:radial-gradient(circle at 35% 30%,#ffe9a8,#c9a7ff 65%,#7b61c9);color:#24184d;font-size:22px;font-weight:800;
+ transform:scale(.78);transition-property:transform;transition-timing-function:ease-in-out;box-shadow:0 18px 44px rgba(90,60,180,.28)}
+.ex-breath.is-in{transform:scale(1)}
+.ex-breath.is-out{transform:scale(.72)}
+.ex-affirm{text-align:center;padding:28px 18px}
+.ex-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ex-stat{text-align:center}
+@media(min-width:700px){.ex-grid{grid-template-columns:repeat(4,1fr)}}
+/* 접근성 */
+html.ex-font-lg body{font-size:17px}
+html.ex-font-xl body{font-size:19px}
+html.ex-font-lg .body,html.ex-font-lg .row-sub{font-size:15.5px}
+html.ex-font-xl .body,html.ex-font-xl .row-sub{font-size:17px}
+html.ex-contrast{--ink:#000;--ink-2:#222;--ink-3:#333}
+html.ex-calm *,html.ex-calm *::before,html.ex-calm *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+@media(prefers-reduced-motion:reduce){.ex-breath{transition:none}}
