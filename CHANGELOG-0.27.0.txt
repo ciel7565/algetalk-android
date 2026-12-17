@@ -1,0 +1,11 @@
+알지톡 0.27.0 (code 82) 수정내역 — 2026-12-17
+
+최적화·고도화·최신화 통합본
+- targetSdk/compileSdk 36 (Android 16, 이 VM에서 사용 가능한 최신 안정 플랫폼), minSdk 25, build-tools 36.0.0, bundletool validate 통과
+- AAB/APK 동일 서명으로 재빌드, d8 --release, zipalign, JS 전 파일 문법 점검 통과
+- 안드로이드·iOS 소스 버전 동기화 (0.27.0/code 82, iOS MARKETING_VERSION 0.27.0·CURRENT_PROJECT_VERSION 82)
+- web ↔ mobile/www ↔ iOS public 복사본 동기화 (pang.js·naming.js·features.css·config.js)
+- 기능명세서·전체수정내역 0.27.0 최신화, 통합 ZIP (APK+AAB+명세+수정정리본+안드로이드/iOS 소스)
+- 깃 업로드 레포별 한 번에 묶어서 (텍스트 파일; 바이너리 이미지는 ZIP 포함)
+- IPA 불가: Apple Developer 멤버십 없음 + Xcode 없음 — iOS 소스만 동기화·포함
+- 결제·로그인·본인인증 실제 연동 전이라 준비 중 유지 (가짜 흐름 없음), 스토어 등록 안 함

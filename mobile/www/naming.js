@@ -232,7 +232,7 @@
     if (['any', '1', '2'].indexOf(n.len) < 0) n.len = '2';
     n.pure = !!n.pure; n.seed = n.seed | 0 || 1;
     if (!Array.isArray(n.saved)) n.saved = [];
-    if (!Array.isArray(n.two)) n.two = []; if (typeof n.certGiven !== 'string') n.certGiven=''; if (typeof n.surQ !== 'string') n.surQ=''; if (typeof n.engSur !== 'string') n.engSur=''; if (typeof n.engQ !== 'string') n.engQ=''; if (!Array.isArray(n.engTwo)) n.engTwo=[]; if (typeof n.engCertGiven !== 'string') n.engCertGiven=''; if (typeof n.certSurKo !== 'string') n.certSurKo=''; if (typeof n.certSurEn !== 'string') n.certSurEn=''; if (typeof n.oneQ !== 'string') n.oneQ = n.sur || n.engSur || '';
+    if (!Array.isArray(n.two)) n.two = []; if (typeof n.certGiven !== 'string') n.certGiven=''; if (typeof n.surQ !== 'string') n.surQ=''; if (typeof n.engSur !== 'string') n.engSur=''; if (typeof n.engQ !== 'string') n.engQ=''; if (!Array.isArray(n.engTwo)) n.engTwo=[]; if (typeof n.engCertGiven !== 'string') n.engCertGiven=''; if (typeof n.certSurKo !== 'string') n.certSurKo=''; if (typeof n.certSurEn !== 'string') n.certSurEn=''; if (typeof n.koPick !== 'string') n.koPick=''; if (typeof n.koPickFor !== 'string') n.koPickFor=''; if (typeof n.oneQ !== 'string') n.oneQ = n.sur || n.engSur || '';
     if (n.saved.length > SAVE_MAX) n.saved.length = SAVE_MAX;   // 예전에 더 많이 저장해 둔 기기
     return n;
   }
@@ -294,7 +294,7 @@
     } else if(/^[A-Za-z][A-Za-z' -]*$/.test(q)){
       const low=q.toLowerCase();
       if(!ENG_LOWER){ ENG_LOWER={}; ENG_SURNAMES.forEach(x=>{ ENG_LOWER[x.toLowerCase()]=x; }); }
-      en=ENG_LOWER[low]||'';
+      en=ENG_LOWER[low]||(low.length>=3?cap(low):''); /* 목록(12,399개)에 없는 영어 성도 규칙으로 처리 */
       const info=SURNAME_INFO.find(x=>x[1].split('/').some(v=>v.trim().toLowerCase()===low));
       if(info) ko=info[0];
     }
@@ -303,6 +303,50 @@
   /* 하나로 통합: 영어 성(Smith)도 한글 성(스미스)으로 바꿔 한글 이름 2개를 추천한다 */
   const effSur = n => n.sur || (n.engSur ? engKo(n.engSur) : '');
   const effEng = n => n.engSur || (n.sur ? surEng(n.sur) : '');
+
+  /* ---------- 영어 성 → 추천 한글 성 규칙 ----------
+     모든 영어 성(목록 12,399개 + 목록에 없는 성도)에 적용되는 규칙:
+     ① 첨부 자료 「한국의 성씨 목록」 로마자 표기와 일치하면 그 성이 1순위 (Kim→김, Lee→이, Park→박, Young→영)
+     ② 한글 발음(engKo) 첫 음절과 첫소리·모음·받침이 가까울수록 가점, 두 번째 음절 첫소리가 받침과 같으면 가점 (Smith 스미스→서·신·심)
+     ③ 같은 소리 계열(ㄱ/ㅋ, ㄷ/ㅌ, ㅂ/ㅍ, ㅅ/ㅆ, ㅈ/ㅊ, ㄹ/ㄴ) 가점
+     ④ 흔한 성 우선, 복성은 감점(표기 일치 제외)
+     ⑤ 세종 소리오행: 성 안에서 상생(gen)·같은 오행(same)인 성 가점 */
+  const KO_SUR_POP = '김 이 박 최 정 강 조 윤 장 임 한 오 서 신 권 황 안 양 송 홍 전 고 문 손 배 백 허 유 남 심 노 하 곽 성 차 주 우 구 나 민 진 지 엄 채 원 천 방 공 현 함 변 염 여 추 도 소 석 선 설 마 길 연 위 표 명 기 반 왕 금 옥 육 인 맹 제 모 탁 국 어 은 편 용 사 산 상 새 색 섭 승 시 십 아 애 야 언 엽 예 옹 완 요 운 위 윤 음 자 잠 저 점 종 좌 준 증 천 초 쾌 탁 태 판 팽 평 포 풍 피 필 학 해 형 호 화 환 후 훈 흥 갈 감 개 견 경 계 곡 관 교 군 궁 궉 근 길 난 낭 내 뇌 누 단 담 당 대 독 돈 동 두 란 랑 려 로 뢰 루 막 만 매 목 묘 무 묵 미 박 범 벽 복 봉 부 분 비 빈 빙 삼 상 서 석 섭 성 수 숙 순 승 시 신 심 십 아 안 애 야 양 어 언 엄 여 연 염 엽 영 예 오 옥 온 옹 완 왕 요 용 우 운 원 위 유 육 윤 은 음 이 인 임 자 잠 장 저 전 점 정 제 조 종 좌 주 준 증 지 진 차 창 채 천 초 총 최 추 춘 쾌 탁 태 판 팽 편 평 포 표 풍 피 필 하 학 한 함 해 허 현 형 호 홍 화 환 황 후 훈 흥'.split(' ');
+  const POP_RANK = {}; KO_SUR_POP.forEach((x,i)=>{ if(POP_RANK[x]===undefined) POP_RANK[x]=i; });
+  const CHO_GROUP = [['ㄱ','ㄲ','ㅋ'],['ㄷ','ㄸ','ㅌ'],['ㅂ','ㅃ','ㅍ'],['ㅅ','ㅆ'],['ㅈ','ㅉ','ㅊ'],['ㄹ','ㄴ'],['ㅇ','ㅎ']];
+  const JUNG_GROUP = [['ㅏ','ㅑ','ㅐ','ㅒ'],['ㅓ','ㅕ','ㅔ','ㅖ'],['ㅗ','ㅛ','ㅘ','ㅙ','ㅚ'],['ㅜ','ㅠ','ㅝ','ㅞ','ㅟ'],['ㅡ','ㅢ'],['ㅣ']];
+  const inGroup=(groups,a,b)=>groups.some(g=>g.indexOf(a)>=0&&g.indexOf(b)>=0);
+  function koSurRecommend(eng){
+    eng=String(eng||'').trim(); if(!eng) return [];
+    const low=eng.toLowerCase(), trans=engKo(eng), t0=split(trans[0])||{}, t1=trans[1]?split(trans[1]):null;
+    const scored=SURNAME_INFO.map(info=>{
+      const sur=info[0], variants=info[1].split('/').map(v=>v.trim().toLowerCase());
+      const c0=split(sur[0])||{}; let score=0; const why=[];
+      if(variants.indexOf(low)>=0){ score+=1000; why.push('성씨 자료의 로마자 표기가 같아요'); }
+      else if(variants.some(v=>v.length>=3&&low.indexOf(v)===0)){ score+=120; why.push('로마자 표기가 앞부분과 같아요'); }
+      if(c0.cho===t0.cho){ score+=50; why.push('첫소리 '+c0.cho+'가 같아요'); }
+      else if(inGroup(CHO_GROUP,c0.cho,t0.cho)){ score+=28; why.push('첫소리가 같은 계열이에요'); }
+      if(c0.jung===t0.jung){ score+=30; why.push('모음 '+c0.jung+'가 같아요'); }
+      else if(inGroup(JUNG_GROUP,c0.jung,t0.jung)){ score+=16; why.push('모음이 가까워요'); }
+      if(t0.jong&&c0.jong===t0.jong){ score+=22; why.push('받침 '+c0.jong+'가 같아요'); }
+      if(t1&&c0.jong&&c0.jong===t1.cho){ score+=10; why.push('다음 소리 '+t1.cho+'가 받침으로 이어져요'); }
+      if(sur.length>1) score-=14;
+      const rank=POP_RANK[sur]; if(rank!==undefined) score+=Math.max(0,18-rank/5);
+      try{ const ty=analyze(sur.slice(-1),'가').type; if(ty==='gen'||ty==='same'){ score+=4; why.push('소리오행이 서로 살리는 성이에요'); } }catch(e){}
+      return {sur:sur, eng:info[1], hanja:info[2], score:score, why:why.slice(0,2).join(' · ')};
+    }).sort((a,b)=>b.score-a.score);
+    const top=scored[0].score;
+    return scored.slice(0,3).map(x=>({sur:x.sur,eng:x.eng,hanja:x.hanja,why:x.why||'발음이 가장 가까워요',match:x.score>=1000?100:Math.min(99,Math.max(60,Math.round(60+39*x.score/Math.max(1,top))))}));
+  }
+  function koSurHtml(st){
+    const n=N(st); if(!n.engSur) return '';
+    const rec=koSurRecommend(n.engSur);
+    return '<div style="text-align:left"><div class="label">추천 한글 성</div>'+
+      '<p class="cap">규칙: ① 성씨 자료 로마자 표기 일치 ② 한글 발음 첫소리·모음·받침 가까움 ③ 흔한 성·소리오행 상생 우선. 영어 성 '+ENG_SURNAMES.length.toLocaleString()+'개 전부와 목록에 없는 성에도 같은 규칙을 써요.</p>'+
+      rec.map((r,i)=>'<div class="row" style="padding:8px 0"><div class="row-main"><div class="row-title" style="font-weight:800;font-size:18px">'+(i+1)+'. '+esc(r.sur)+' <small style="font-weight:600;color:var(--ink-2)">'+esc(r.eng)+' · '+esc(r.hanja)+' · 일치 '+r.match+'%</small></div><div class="row-sub">'+esc(r.why)+'</div></div>'+
+      '<button class="btn btn--sm '+(n.koPick===r.sur?'btn--primary':'btn--outline')+'" data-act="nm-ko-pick" data-sur="'+esc(r.sur)+'">'+(n.koPick===r.sur?'선택됨':'이 성으로')+'</button></div>').join('')+
+      (n.koPick?'<p class="cap">「'+esc(n.koPick)+'」 성으로 한글 이름을 추천해요. 영어 표기는 '+esc(n.engSur)+' 그대로 보여 드려요.</p>':'<p class="cap">고르지 않으면 「'+esc(engKo(n.engSur))+'」 성으로 추천해요.</p>')+'</div>';
+  }
   function speakText(v, lang){
     v=String(v||'').trim(); if(!v) return;
     try{ const b=window.ATNativeAudio;
@@ -316,8 +360,8 @@
     const n=N(st);
     if(!n.sur && !n.engSur) return '<p class="cap">성씨를 입력하면 한글·영어 발음과 결과가 바로 나와요. 예) 김 · 제갈 · Kim · Smith · 스미스</p>';
     let h='';
+    if(n.engSur) h+=engShow(n.engSur)+koSurHtml(st);
     if(n.sur) h+=surShow(n.sur)+'<div style="display:flex;flex-direction:column;gap:8px">'+typeCard(n.sur)+'</div>';
-    if(n.engSur && !n.sur) h+=engShow(n.engSur);
     return h;
   }
   function surShow(sur){
@@ -406,7 +450,7 @@
       '<main class="content" style="gap:12px">' +
       dosa('성씨를 알려 주게. 훈민정음 <b>소리의 오행</b>이 서로 살리는 이름을 골라 주겠네.') +
       '<div class="card"><div class="field"><label for="nmOne">성씨 입력 · 한글·영어 하나로</label><input class="input" id="nmOne" value="' + esc(n.oneQ) + '" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예) 김 · 제갈 · Kim · Smith · 스미스" aria-describedby="nmOneResult" style="font-size:20px;font-weight:700;text-align:center"></div>' +
-      '<p class="cap">한글 성씨 194개와 영어 성씨 ' + ENG_SURNAMES.length.toLocaleString() + '개를 한 입력창에서 찾아요. 입력하면 결과가 바로 나와요.</p>' +
+      '<p class="cap">한글 성씨 194개와 영어 성씨 ' + ENG_SURNAMES.length.toLocaleString() + '개를 한 입력창에서 찾아요. 영어로 쓰면 추천 한글 성도 함께 나와요.</p>' +
       '<div id="nmOneResult" aria-live="polite" style="display:flex;flex-direction:column;gap:8px">' + oneResult(st) + '</div></div>' +
       '<div class="card card--gold"><h3 class="h3">결제 후 이름 2개 생성</h3><p class="body" style="color:var(--ink-2)">입력한 성씨에 맞는 원리로 이름 2개를 만들어 드려요. 한글 아래 영어 발음을 함께 보여 드리고, 발음해 보고 선택하면 상장증서를 다운로드할 수 있어요.</p>' +
       (st.admin ? '<button class="btn btn--primary" id="nmTwoBtn" data-act="nm-two-all"' + (ok?'':' disabled') + '>관리자 테스트 · 이름 2개 생성</button>'
@@ -499,7 +543,7 @@
     const sync = () => {
       const n = N(A().state()), m = matchOne(inp.value);
       n.oneQ = inp.value;
-      if (m.ko !== n.sur || m.en !== n.engSur) { n.sur = m.ko; n.engSur = m.en; n.two = []; n.engTwo = []; n.certGiven = ''; n.engCertGiven = ''; n.certSurKo=''; n.certSurEn=''; }
+      if (m.ko !== n.sur || m.en !== n.engSur) { if(m.en!==n.koPickFor){n.koPick='';n.koPickFor='';} n.sur = n.koPick||m.ko; n.engSur = m.en; n.two = []; n.engTwo = []; n.certGiven = ''; n.engCertGiven = ''; n.certSurKo=''; n.certSurEn=''; }
       if (box) box.innerHTML = oneResult(A().state());
       if (go) go.disabled = !effSur(n);
       if (two) two.disabled = !effSur(n);
@@ -524,13 +568,13 @@
   Object.assign(X.acts, {
     'nm-suggest': () => {
       const st = A().state(), n = N(st), inp = A().phone.querySelector('#nmOne');
-      if (inp) { const m = matchOne(inp.value); n.oneQ = inp.value; n.sur = m.ko; n.engSur = m.en; }
+      if (inp) { const m = matchOne(inp.value); n.oneQ = inp.value; n.engSur = m.en; n.sur = (n.koPick && n.koPickFor===m.en) ? n.koPick : m.ko; }
       if (!effSur(n)) { A().toast('성씨를 한글 또는 영어로 넣어 주세요', 'info'); return; }
       n.count = (n.count | 0) + 1; A().go('namelist');
     },
     'nm-two-all': () => {
       const st = A().state(), n = N(st), inp = A().phone.querySelector('#nmOne');
-      if (inp) { const m = matchOne(inp.value); n.oneQ = inp.value; n.sur = m.ko; n.engSur = m.en; }
+      if (inp) { const m = matchOne(inp.value); n.oneQ = inp.value; n.engSur = m.en; n.sur = (n.koPick && n.koPickFor===m.en) ? n.koPick : m.ko; }
       if (!st.admin) { A().toast('결제 기능은 준비 중입니다 · 지금은 결제할 수 없어요', 'lock'); return; }
       const sur = effSur(n);
       if (!sur) { A().toast('먼저 성씨를 입력해 주세요', 'info'); return; }
@@ -547,6 +591,7 @@
       n.two = list.map(c => c.given); A().save(); A().render();
       A().toast(n.two.length ? '이름 ' + n.two.length + '개를 만들었어요' : '이름을 만들지 못했어요', 'sparkle');
     },
+    'nm-ko-pick': el => { const st=A().state(), n=N(st), sur=hangulOnly(el.dataset.sur,2); if(!validSur(sur)) return; n.koPick=sur; n.koPickFor=n.engSur; n.sur=sur; n.two=[]; A().save(); A().render(); A().toast(sur+' 성으로 이름을 추천해요','sparkle'); },
     'nm-speak': el => { speakText(hangulOnly(el.dataset.v, 10), 'ko-KR'); },
     'nm-cert': el => { const n = N(A().state()); n.certGiven = hangulOnly(el.dataset.given, 3); n.engCertGiven=''; n.certSurKo=effSur(n); n.certSurEn=effEng(n); A().save(); A().go('namecert'); },
     'nm-eng-two': () => {
@@ -584,5 +629,5 @@
     }
   });
 
-  window.ATName = { meaningOf: meaningOf, effSur: effSur, effEng: effEng, matchOne: matchOne, speakText: speakText, analyze: analyze, suggest: suggest, splitName: splitName, surnames: SURNAMES, surnameInfo: SURNAME_INFO, surEng: surEng, roman: roman, fullEng: fullEng, doubleSurnames: DOUBLE, engSurnames: ENG_SURNAMES, engGivenF: ENG_GIVEN_F, engGivenM: ENG_GIVEN_M, engKo: engKo, state: N, saved: st => N(st).saved.slice(0, SAVE_MAX) };
+  window.ATName = { meaningOf: meaningOf, effSur: effSur, effEng: effEng, matchOne: matchOne, speakText: speakText, analyze: analyze, suggest: suggest, splitName: splitName, surnames: SURNAMES, surnameInfo: SURNAME_INFO, surEng: surEng, roman: roman, fullEng: fullEng, doubleSurnames: DOUBLE, engSurnames: ENG_SURNAMES, engGivenF: ENG_GIVEN_F, engGivenM: ENG_GIVEN_M, engKo: engKo, koSurRecommend: koSurRecommend, state: N, saved: st => N(st).saved.slice(0, SAVE_MAX) };
 })();
