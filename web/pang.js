@@ -845,16 +845,47 @@
   }
 
 
-  /* 0.35.1 아이템 사용 후 3개 매치 잔류 버그 수정:
-     비삭제 아이템(목숨·시간·별·방패·왕관·피버 등)은 사용 후 그 칸에 캐릭터가 복원되는데,
-     복원된 캐릭터로 3개가 완성돼도 resolve가 다시 돌지 않아 안 터지고 점수도 안 올랐다.
-     아이템 큐를 비운 뒤 남은 매치가 있으면 터뜨리고, 그 과정에서 생긴 아이템까지 반복 처리한다. */
+  /* 0.35.3 아이템 사용 후 3·4개 매치 잔류 버그 근본 수정:
+     0.35.1의 drainItemsAndMatches가 아이템 큐를 비우는 대신 자기 자신을 재귀 호출해
+     스택 오버플로로 죽었고, 그래서 아이템 칸이 캐릭터로 복원돼 3·4개가 완성돼도
+     안 터지고 점수도 안 올랐다(터진 칸에 있던 아이템도 itemQ에 쌓인 채 발동 안 됨).
+     이제 itemQ를 실제로 비워 발동시키고, 남은 매치(3개·4개 이상 전부)를 터뜨리며,
+     그 과정에서 새로 생긴 아이템·매치까지 반복 처리한다. */
   async function drainItemsAndMatches(game) {
-    for (let guard = 0; guard < 60 && G === game; guard++) {
-      await drainItemsAndMatches(game);
+    for (let guard = 0; guard < 120 && G === game; guard++) {
+      while (game.itemQ && game.itemQ.length && G === game) {
+        const got = game.itemQ.shift();
+        await applyItem(game, got);
+      }
       if (G !== game || !runs(game.g).length) break;
       await resolve(game, null);
     }
+    /* 가드 소진 시에도 매치가 남아 있으면 마지막으로 한 번 더 터뜨린다 */
+    if (G === game && runs(game.g).length) {
+      await resolve(game, null);
+      while (game.itemQ && game.itemQ.length && G === game) await applyItem(game, game.itemQ.shift());
+      if (G === game && runs(game.g).length) await resolve(game, null);
+    }
+  }
+  /* 0.35.3 안전망: 어떤 경로로든(아이템 변환·스테이지 전환·일시정지 재개 등)
+     매치나 미발동 아이템이 판에 남아 있으면 tick이 감지해 자동으로 터뜨린다 */
+  let _watchdogBusy = false;
+  function settleRemaining() {
+    const game = G;
+    if (!playing() || game.busy || game.clearWait || game.paused || _watchdogBusy) return;
+    if (game.left <= 0) return;
+    if (!(game.itemQ && game.itemQ.length) && !runs(game.g).length) return;
+    _watchdogBusy = true; game.busy = true; clearMarks();
+    (async () => {
+      try { await drainItemsAndMatches(game); } catch (err) { await recoverBoard(game); }
+      _watchdogBusy = false;
+      if (G !== game) return;
+      checkStage(game);
+      game.busy = false; hud();
+      if (game.clearWait) return;
+      armHint();
+      if (game.left <= 0) maybeFinish(); else drainPending();
+    })();
   }
 
 
@@ -875,10 +906,12 @@
     const el = document.createElement('div');
     el.className = 'pg-clear' + (pend.boss ? ' is-boss' : '');
     let confetti = '', stars = '';
-    for (let i = 0; i < 50; i++) confetti += /* 0.33.6 */ '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;background:' + COLOR[rnd(6)] + ';animation-delay:' + (Math.random() * 1.6).toFixed(2) + 's;animation-duration:' + (1.8 + Math.random() * 1.8).toFixed(2) + 's;transform:rotate(' + rnd(360) + 'deg)"></i>';
-    for (let i = 0; i < 18; i++) stars += /* 0.33.6 */ '<s style="left:' + (Math.random() * 100).toFixed(1) + '%;top:' + (Math.random() * 100).toFixed(1) + '%;animation-delay:' + (Math.random() * 1.4).toFixed(2) + 's">✦</s>';
-    el.innerHTML = '<div class="pg-clear-rays"></div><div class="pg-clear-stars">' + stars + '</div><div class="pg-clear-confetti">' + confetti + '</div>' +
-      '<div class="pg-clear-card"><div class="pg-clear-trophy">🏆</div>' +
+    for (let i = 0; i < 70; i++) confetti /* 0.35.2 */ += /* 0.33.6 */ '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;background:' + COLOR[rnd(6)] + ';animation-delay:' + (Math.random() * 1.6).toFixed(2) + 's;animation-duration:' + (1.8 + Math.random() * 1.8).toFixed(2) + 's;transform:rotate(' + rnd(360) + 'deg)"></i>';
+    for (let i = 0; i < 30; i++) stars /* 0.35.2 */ += /* 0.33.6 */ '<s style="left:' + (Math.random() * 100).toFixed(1) + '%;top:' + (Math.random() * 100).toFixed(1) + '%;animation-delay:' + (Math.random() * 1.4).toFixed(2) + 's">✦</s>';
+    let coins = ''; /* 0.35.2 황금 동전 샤워 */
+    for (let i = 0; i < 22; i++) coins += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;animation-delay:' + (Math.random() * 2).toFixed(2) + 's;animation-duration:' + (2 + Math.random() * 1.8).toFixed(2) + 's">' + (i % 4 === 0 ? '👑' : i % 4 === 1 ? '💎' : '🪙') + '</i>';
+    el.innerHTML = '<div class="pg-clear-rays"></div><div class="pg-clear-stars">' + stars + '</div><div class="pg-clear-confetti">' + confetti + '</div><div class="pg-clear-coins">' + coins + '</div>' +
+      '<div class="pg-clear-card"><div class="pg-clear-trophy">🏆</div><div class="pg-clear-gems">💎✨👑✨💎</div>' +
       '<div class="pg-clear-kicker">' + (pend.boss ? '👑 BOSS STAGE CLEAR 👑' : '✨ STAGE CLEAR ✨') + '</div>' +
       '<div class="pg-clear-title">스테이지 ' + pend.cleared + ' 클리어!</div>' +
       '<div class="pg-clear-score">' + fmt(game.score) + '점</div>' +
@@ -1151,6 +1184,7 @@
     if (G.dispLeft != null && G.dispLeft < G.left) G.dispLeft = Math.min(G.left, G.dispLeft + dt * (G.dispRate || 20));
     else G.dispLeft = G.left;
     hud();
+    settleRemaining(); /* 0.35.3 남은 3·4개 매치·미발동 아이템 자동 처리 안전망 */
     if (G.left <= 0 && !G.busy) maybeFinish();
   }
   function stopGame() { if (!G) return; clearInterval(G.iv); clearInterval(G.clearFx); clearTimeout(G.hintT); G = null; }
@@ -1342,6 +1376,6 @@
 
   window.ATPang = {
     state: P, queue: st => P(st).q.slice(), ack: (st, ref) => { const p = P(st); p.q = p.q.filter(x => x.ref !== ref); },
-    _: { runs: runs, plan: plan, settle: settle, findMove: findMove, newBoard: newBoard, shuffle: shuffle, mk: mk, game: () => G, swap: (a, b) => trySwap(a, b), mount: mount, finish: finish, stageTarget: stageTarget, DIFFS: DIFFS, ITEMS: ITEMS, SIZE: SIZE }
+    _: { runs: runs, plan: plan, settle: settle, findMove: findMove, newBoard: newBoard, shuffle: shuffle, mk: mk, game: () => G, swap: (a, b) => trySwap(a, b), mount: mount, finish: finish, stageTarget: stageTarget, DIFFS: DIFFS, ITEMS: ITEMS, SIZE: SIZE, drain: drainItemsAndMatches, resolve: resolve, activateItem: activateItem, settleRemaining: settleRemaining, start: start }
   };
 })();
