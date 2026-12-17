@@ -248,6 +248,18 @@
 
   async function pushPang(s) {
     const P = window.ATPang; if (!P) return;
+    /* 회원 공유 무한 랭킹: 회원 등록(광장 이름) 후에만 등록. 보관 점수는 등록 후에만 대기열로 옮긴다 */
+    if (P.flushInfHold) P.flushInfHold(s);
+    if (P.infQueue) {
+      for (const g of P.infQueue(s)) {
+        const score = /^\d{1,65}$/.test(String(g.score || '')) ? String(g.score) : String(int(g.score, Number.MAX_SAFE_INTEGER));
+        const r = await call('pang/infscore', { score: score, combo: int(g.combo, 1000), moves: int(g.moves, 1e5),
+          diff: ['easy', 'normal', 'hard'].indexOf(g.diff) >= 0 ? g.diff : 'normal', nick: clean(g.nick, 12), ref: clean(g.ref, 24) });
+        if (r.ok || r.status === 422) { P.ackInf(s, g.ref); if (r.ok && P.applySharedRank) P.applySharedRank(s, r.j); }
+        else if (r.status === 429) break;
+        else throw new Error('pang-inf');
+      }
+    }
     for (const g of P.queue(s)) {
       const r = await call('pang/score', { score: int(g.score, 1e8), combo: int(g.combo, 1000), moves: int(g.moves, 1e5), ref: clean(g.ref, 24) });
       if (r.ok || r.status === 422) P.ack(s, g.ref);                  // 422 = 서버가 받지 않는 점수 → 다시 보내지 않는다

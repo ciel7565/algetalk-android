@@ -1,0 +1,9 @@
+알지톡 0.36.4 (code 131) 최종본 수정내역 — 2026-12-18
+
+- 최종본 패키징: 전부 ZIP에 안드로이드·iOS·서버 소스, APK, AAB, 기능명세서, 수정내역 전부 포함
+- 빌드 최신화: compile/target SDK 36, build-tools 36.0.0, bundletool 1.18.1, JDK 21, APK/AAB 서명·validate 확인
+- 최적화·고도화: 중복 이미지 제거 상태 유지(APK 약 7.4MB), 입자·DOM 연출 상한, HUD 캐시, 아이템 중복·동시 발동 큐, 매치 잔류 안전망 유지
+- 기능명세서 0.36.4 최종본으로 갱신(알지팡 999·무한 스테이지·회원 공유 랭킹 반영)
+- 깃 최신화 업로드: algetalk-android·algetalk-ios 텍스트 파일 레포당 한 번씩 묶어서(허용 묶음), 바이너리 이미지는 깃 웹 업로드 필요
+- IPA 불가: Apple Developer 멤버십·Xcode 없음(iOS 소스는 ZIP·깃에 포함)
+- 스토어 등록 안 함, 서버 배포 안 함(jeon 지시 전까지)

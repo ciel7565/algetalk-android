@@ -9,7 +9,7 @@
    · 아이템(전부 게임 안에서 무료로 획득 — 타일 위에 배지로 표시되고, 그 타일이 터지면 발동):
      목숨(♥ 시간 끝나도 20초 부활) · 시간(◷ +8초) · 별(★ 12초 점수 ×2) · 자석(◎ 가장 많은 그림 전부 수집)
      실드(⛨ 6초 시간 정지) · 폭탄(✸ 3×3 폭발) · 십자(✚ 가로·세로줄 제거) · 섞기(⇄ 판 새로 섞기 + 힌트)
-   · 하트 5개(20분에 1개 회복). 한 판에 하트 1개. 주간 랭킹 연동은 기존과 동일(점수·콤보·이동 횟수).
+   · 하트 5개(20분에 1개 회복). 한 판에 하트 1개. 스테이지 999까지, 999 클리어 시 무한 스테이지로 자동 진입(옆 버튼으로 즉시 진입·999 재도전 선택 가능). 무한모드는 선택 난이도의 스테이지 999와 시간·그림 수·아이템 확률·목숨·피버 충전 등 모든 설정이 같고 목표 없이 점수만 무제한 상승한다. 시간이 끝나면(목숨·라스트팡 포함) 랭킹 등록, 랭킹은 무한모드에서만 오로지 점수로만 순위.
 
    상태  st.pang = { best, plays, h, hAt, diff, stageBest, items, last:{score,combo,stage,at}, q:[서버로 올릴 점수] }
    판은 이 파일 안(G)에만 있다 — 게임 중에는 화면을 다시 그리지 않게 ATX.hold 로 막는다. */
@@ -19,7 +19,7 @@
   if (!AT || !X) return;
   const S = AT.screens, ic = AT.ic, fmt = AT.fmt, appbar = AT.appbar, tabbar = AT.tabbar;
   const A = () => window.ATApp;
-  const SIZE = 7, FEVER = 10000, HEART_MAX = 5, HEART_MS = 20 * 60000, STAGE_MAX = 500;
+  const SIZE = 7, FEVER = 10000, HEART_MAX = 5, HEART_MS = 20 * 60000, STAGE_MAX = 999;
   const DIFFS = {
     easy:   { label: '쉬움',   kinds: 5, time: 90000, target: 2200, itemRate: 0.050, lives: 3, desc: '그림 5종 · 90초 · 기본 목숨 3개' },
     normal: { label: '보통',   kinds: 6, time: 75000, target: 3400, itemRate: 0.042, lives: 3, desc: '그림 6종 · 75초 · 기본 목숨 3개' },
@@ -38,7 +38,7 @@
     shuffle:{ badge: '⇄', name: '섞기',   desc: '판 섞기 + 힌트', color: '#5B8DEF' },
     rainbow:{ badge: '🌈', name: '무지개', desc: '무작위 캐릭터 전부 수집', color: '#E85D9E' },
     gold:   { badge: '👑', name: '황금왕관', desc: '즉시 +5,000점 황금 샤워', color: '#C99612' },
-    fever:  { badge: '🔥', name: '피버',   desc: '10초 동안 점수 ×3', color: '#E0483C' }
+    fever:  { badge: '🔥', name: '피버',   desc: '12초 동안 점수 ×3', color: '#E0483C' }
   };
   const ITEM_KEYS = Object.keys(ITEMS);
   /* 캐릭터 타일 — 스크린샷처럼 여우·코끼리·토끼·펭귄·개구리·병아리, 이마 도형으로 구분 */
@@ -106,10 +106,16 @@
   const sleep = n => new Promise(r => setTimeout(r, ms(n)));
   const rnd = n => Math.floor(Math.random() * n);
   const stageTarget = (diff, stage) => { const st = Math.max(1, Math.min(STAGE_MAX, stage | 0 || 1));
-    /* 1~100단계는 기존 목표 유지, 101~500단계는 완만하게 증가해 끝까지 플레이 가능하게 */
-    /* 0.32.2 난이도 추가 하향: 전 스테이지 목표 추가 약 6~14% 하향 (기본 0.85배·증가율·보스 배수 축소) */
-    const growth = st <= 100 ? (st - 1) * 0.49 : 99 * 0.49 + (st - 100) * 0.053;
-    return Math.round(DIFFS[diff].target * 0.85 * (1 + growth) * (st % 5 === 0 ? 1.5 : 1) / 100) * 100; };
+    /* 0.36.0 스테이지 999까지 확장 + 전 스테이지 난이도 좀더 쉽게:
+       기본 0.85배→0.75배, 증가율 축소(1~100단계 0.49→0.42, 101~999단계 0.053→0.045),
+       보스 배수 1.5→1.35 — 보통 기준 1단계 2,900→2,600점, 500단계 보스 306,500→208,500점 안팎 */
+    const growth = st <= 100 ? (st - 1) * 0.42 : 99 * 0.42 + (st - 100) * 0.045;
+    return Math.round(DIFFS[diff].target * 0.75 * (1 + growth) * (st % 5 === 0 ? 1.35 : 1) / 100) * 100; };
+  /* 0.35.6 스테이지가 올라갈수록 피버 게이지가 점점 차기 힘들어짐.
+     스테이지 1은 0.35.5와 같은 충전량(×1.00), 이후 단계마다 충전 배율이
+     0.12%p씩 줄어 스테이지 500에서 ×0.40, 999까지 최소 ×0.25. 피버 유지시간(12초)은 전 스테이지 동일. */
+  const feverRate = stage => { const st = Math.max(1, Math.min(STAGE_MAX, stage | 0 || 1));
+    return Math.max(0.25, 1 - (st - 1) * 0.0012); };
 
   /* ---------- 소리 (WebAudio 합성 — 파일 없음, 실패하면 조용히) ---------- */
   let AC = null;
@@ -154,8 +160,18 @@
     const p = st.pang;
     p.best = p.best | 0; p.plays = p.plays | 0; p.stageBest = p.stageBest | 0; p.items = p.items | 0;
     p.unlocked = Math.min(STAGE_MAX, Math.max(1, p.unlocked | 0));
-    p.selStage = Math.min(st.admin ? STAGE_MAX : p.unlocked, Math.max(1, p.selStage | 0 || 1));   // 관리자: 500단계 전부 해금 (저장 해금값은 안 건드림)
+    p.selStage = Math.min(st.admin ? STAGE_MAX : p.unlocked, Math.max(1, p.selStage | 0 || 1));   // 관리자: 999단계 전부 해금 (저장 해금값은 안 건드림)
     if (!DIFFS[p.diff]) p.diff = 'normal';
+    /* 0.36.1 무한 스테이지 — 999 클리어 시 자동 진입(옆 버튼 즉시 진입 가능).
+       선택 난이도의 스테이지 999와 모든 설정이 같고 점수만 무제한. 시간 종료 시 랭킹 등록, 순위는 오로지 점수로만 정한다 */
+    p.cleared999 = !!p.cleared999; p.infBest = Number.isFinite(+p.infBest) ? Math.max(0, +p.infBest) : 0; p.infPlays = p.infPlays | 0;
+    if (!p.infShared || typeof p.infShared !== 'object') p.infShared = null;   /* 모든 회원 공유 랭킹 캐시 */
+    if (!Array.isArray(p.infRank)) p.infRank = [];
+    p.infRank = p.infRank.filter(x => x && typeof x.score === 'number' && x.score > 0)
+      .map(x => ({ nick: String(x.nick || '나').slice(0, 12), score: x.score, at: x.at | 0 }))
+      .sort((a, b) => b.score - a.score || a.at - b.at).slice(0, 50);
+    if (!Array.isArray(p.infQ)) p.infQ = [];
+    if (!p.infHold || !(+p.infHold.score > 0)) p.infHold = null;   /* 회원 등록 전 보관 점수 */
     if (typeof p.h !== 'number') { p.h = HEART_MAX; p.hAt = 0; }
     if (!Array.isArray(p.q)) p.q = [];
     const now = Date.now();
@@ -168,6 +184,46 @@
     return p;
   }
   const premium = st => !!(st.user && st.user.premium);
+  const infUnlocked = st => !!st.admin || !!P(st).cleared999;   /* 999 클리어(관리자 테스트 포함) 시 무한모드 해금 */
+  const scoreText = score => Number.isFinite(+score) && +score > 0 ? String(Math.floor(+score)) : '0';
+  const fmtScore = score => { const t = String(score == null ? '0' : score).replace(/[^0-9]/g, '') || '0'; return t.replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
+  /* 0.36.2 랭킹 등록은 회원 등록 시에만 가능 — 회원 등록 = 광장 이름 등록(서버 회원 이름).
+     미등록이면 점수를 보관만 하고 랭킹에 올리지 않는다. 등록 후 보관 점수가 자동 등록된다.
+     순위는 오로지 점수로만, 모든 회원이 함께 보는 공유 랭킹. 삭제는 관리자만(서버 관리자 콘솔). */
+  const memberRegistered = st => !!st.admin || /^[0-9A-Za-z\uAC00-\uD7A3]{2,12}$/.test(String((st.sns && st.sns.nick) || ''));
+  function registerInfScore(st, score, meta) {
+    const p = P(st); if (!(score > 0) || !Number.isFinite(+score)) return 0;
+    if (!memberRegistered(st)) {
+      if (!p.infHold || +score > +p.infHold.score)
+        p.infHold = { score: scoreText(score), combo: Math.max(0, (meta || {}).combo | 0), moves: Math.max(0, (meta || {}).moves | 0), diff: DIFFS[(meta || {}).diff] ? meta.diff : p.diff, at: Date.now() };
+      return 0;
+    }
+    meta = meta || {};
+    const nick = (st.sns && st.sns.nick) || '나';
+    const row = { nick: String(nick).slice(0, 12), score: score, at: Date.now(), mine: true };
+    p.infRank.push(row);
+    p.infRank.sort((a, b) => b.score - a.score || a.at - b.at);
+    p.infRank = p.infRank.slice(0, 50);
+    p.infQ.push({ score: scoreText(score), combo: Math.max(0, meta.combo | 0), moves: Math.max(0, meta.moves | 0), diff: DIFFS[meta.diff] ? meta.diff : p.diff,
+      nick: String(nick).slice(0, 12), at: AT.dayKey(), ref: 'i' + Date.now().toString(36) + rnd(1e6).toString(36) });
+    if (p.infQ.length > 50) p.infQ.splice(0, p.infQ.length - 50);
+    const rank = p.infRank.indexOf(row);
+    return rank >= 0 ? rank + 1 : 0;
+  }
+  /* 회원 등록 후 보관해 둔 무한 점수를 랭킹 등록 대기열로 옮긴다 (등록 전에는 절대 올리지 않음) */
+  function flushInfHold(st) {
+    const p = P(st); if (!p.infHold || !memberRegistered(st)) return false;
+    const h = p.infHold; p.infHold = null;
+    registerInfScore(st, +h.score, { combo: h.combo, moves: h.moves, diff: h.diff });
+    return true;
+  }
+  function applySharedRank(st, j) {
+    const p = P(st); if (!j || !Array.isArray(j.top)) return false;
+    p.infShared = { top: j.top.slice(0, 50).map(x => ({ nick: String(x.nick || '회원').slice(0, 20), score: String(x.score || '0'), mine: !!x.mine })),
+      me: j.me && j.me.rank ? { rank: j.me.rank | 0, score: String(j.me.score || '0') } : null,
+      total: Math.max(0, j.total | 0), at: Date.now(), error: false };
+    return true;
+  }
   const lifeLabel = g => g.admin ? '♥×∞' + (g.lifeBonus ? ' +' + g.lifeBonus : '') : '♥×' + g.lives;
   const nextHeart = p => { const s = Math.max(0, Math.ceil((p.hAt + HEART_MS - Date.now()) / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
@@ -429,15 +485,15 @@
       : left <= FEVER && left > 0 ? '피버 ×2 · ' + Math.ceil(shown / 1000) + '초' : Math.ceil(shown / 1000) + '초';
       if (tt.textContent !== t) tt.textContent = t; }
     const b = boardEl(), fv = left <= FEVER && left > 0 && playing(); if (b && _hud.v.fv !== fv) { _hud.v.fv = fv; b.classList.toggle('is-fever', fv); }
-    if (stEl) { const t = (G.stage % 5 === 0 ? '보스 스테이지 ' : '스테이지 ') + G.stage; if (stEl.textContent !== t) stEl.textContent = t; }
-    if (tg) {
-      const _tk = G.diff + ':' + G.stage; if (_hud.v.tk !== _tk) { _hud.v.tk = _tk; _hud.v.need = stageTarget(G.diff, G.stage); } const need = _hud.v.need, got = Math.min(need, G.score - G.stageStart); /* 0.33.6 목표 캐시 */
+    if (stEl) { const t = G.mode === 'inf' ? '♾️ 무한 스테이지' : (G.stage % 5 === 0 ? '보스 스테이지 ' : '스테이지 ') + G.stage; if (stEl.textContent !== t) stEl.textContent = t; }
+    if (tg) { const _tgd = G.mode === 'inf' ? 'none' : ''; if (tg.style.display !== _tgd) tg.style.display = _tgd;
+      const _tk = G.diff + ':' + G.stage; if (_hud.v.tk !== _tk) { _hud.v.tk = _tk; _hud.v.need = stageTarget(G.diff, G.stage); } const need = _hud.v.need, got = G.mode === 'inf' ? Math.max(0, G.score - G.stageStart) : Math.min(need, G.score - G.stageStart); /* 0.36.3 무한모드 목표·999 표시 삭제, 현재 점수만 표시 */
       let bar = tg.firstElementChild;
       if (!bar) { bar = document.createElement('i'); tg.appendChild(bar); }
-      const sx = 'scaleX(' + (got / need).toFixed(3) + ')';
+      const sx = 'scaleX(' + (G.mode === 'inf' ? 1 : got / need).toFixed(3) + ')';
       if (bar.style.transform !== sx) bar.style.transform = sx; /* 100ms마다 innerHTML 재작성 방지 — 떨림 버그 수정 */
       const lb = _hud.lb;
-      if (lb) { const t = '목표 ' + fmt(got) + ' / ' + fmt(need); if (lb.textContent !== t) lb.textContent = t; }
+      if (lb) { const t = G.mode === 'inf' ? fmt(got) + '점' : '목표 ' + fmt(got) + ' / ' + fmt(need); if (lb.textContent !== t) lb.textContent = t; }
     }
     if (lv) { const t = G.admin ? lifeLabel(G) : G.lives > 0 ? '♥×' + G.lives : '<span class="off">♥×0</span>'; if (lv.innerHTML !== t) lv.innerHTML = t; } /* 0.33.3 변경 시에만 */
     if (fx) {
@@ -690,10 +746,10 @@
       if (chain >= 3) addTime(game, (chain - 1) * 1000, chain + '연쇄 콤보');   // 3연쇄부터 시간 추가 (3연쇄 +2초, 4연쇄 +3초…)
       game.score += gain; game.cleared += pl.clear.length;
       game.collect = game.collect || [0,0,0,0,0,0];
-      game.gauge = Math.min(100, (game.gauge || 0) + pl.clear.length * 2 + chain * 4 + (pl.bestCount >= 4 ? Math.min(70, 12 + (pl.bestCount - 4) * 7) : 0));
+      game.gauge = Math.min(100, (game.gauge || 0) + (pl.clear.length * 1.5 + chain * 3 + (pl.bestCount >= 4 ? Math.min(52, 9 + (pl.bestCount - 4) * 5) : 0)) * feverRate(game.stage) /* 무한모드 stage=999라 피버 충전도 999와 동일 */); /* 0.35.6 스테이지 오를수록 피버 충전 감소(유지 12초 동일) */
       if (game.gauge >= 100 && Date.now() >= (game.feverUntil || 0)) {
-        game.gauge = 0; game.feverUntil = Date.now() + 10000;
-        if (G === game) { banner('🔥 피버 게이지 MAX!', '10초 동안 점수 ×3 · 프리즘 글로우', 'is-stage'); feverFx(); sndFanfare(); }
+        game.gauge = 0; game.feverUntil = Date.now() + 12000; /* 0.35.5 피버 유지 10초→12초 */
+        if (G === game) { banner('🔥 피버 게이지 MAX!', '12초 동안 점수 ×3 · 프리즘 글로우', 'is-stage'); feverFx(); sndFanfare(); }
       }
       checkAch(game, chain, pl);
       pl.clear.forEach(c => { const t = game.g[c[0]][c[1]]; if (t && !isItemTile(t)) game.collect[t.k]++; });
@@ -706,7 +762,7 @@
         if (chain === 3 || chain === 5 || chain === 7) { banner(chain + '연쇄 대박!', '점수 ×' + Math.pow(2, chain - 1) + ' · 시간 보너스', 'is-stage'); sndFanfare(); confettiRain(chain >= 5 ? 90 : 55); }
         const luxCells = new Set(); pl.groups.filter(gr => gr.count >= 4).forEach(gr => gr.cells.forEach(c => luxCells.add(c[0] * SIZE + c[1])));
         pl.clear.forEach(c => {
-          const t = game.g[c[0]][c[1]], el = game.els.get(t.id), lux = luxCells.has(c[0] * SIZE + c[1]);
+          const t = game.g[c[0]][c[1]]; if (!t) return; const el = game.els.get(t.id), lux = luxCells.has(c[0] * SIZE + c[1]);
           if (el) el.classList.add('is-pop'); if (el && lux) el.classList.add(pl.bestCount >= 10 ? 'is-lux-pop10' : pl.bestCount === 9 ? 'is-lux-pop9' : pl.bestCount === 8 ? 'is-lux-pop8' : pl.bestCount === 7 ? 'is-lux-pop7' : pl.bestCount === 6 ? 'is-lux-pop6' : pl.bestCount === 5 ? 'is-lux-pop5' : 'is-lux-pop');
           fxBurst(c[0], c[1], lux ? '#FFD27A' : COLOR[t.k], Math.max(7, Math.round((lux ? 34 : chain >= 3 ? 28 : 18) * Math.min(1, 11 / Math.max(1, pl.clear.length)))), (lux ? 2.1 : 1.35) + chain * 0.2); /* 0.33.6 총량 상한 */
         });
@@ -736,8 +792,23 @@
 
   /* 아이템으로 칸들을 지운다 (자석·폭탄·십자 공용) */
   async function clearCells(game, cells, label, color) {
-    const uniq = [], seen = new Set();
-    cells.forEach(c => { const k = c[0] * SIZE + c[1]; if (game.g[c[0]][c[1]] && !seen.has(k)) { seen.add(k); uniq.push(c); } });
+    /* 0.35.4 동시에 2개 이상 터질 때: 폭발·줄삭제에 휩쓸린 특수타일(↔↕💥)도
+       버려지지 않고 연쇄 발동하고, 휩쓸린 아이템은 전부 itemQ로 모아 발동한다 */
+    const uniq = [], seen = new Set(), spSeen = new Set(), queue = (cells || []).slice();
+    while (queue.length) {
+      const c = queue.pop();
+      if (!c || c[0] < 0 || c[0] >= SIZE || c[1] < 0 || c[1] >= SIZE) continue;
+      const k = c[0] * SIZE + c[1]; if (seen.has(k)) continue;
+      const t = game.g[c[0]][c[1]]; if (!t) continue;
+      seen.add(k); uniq.push(c);
+      if (t.sp && !spSeen.has(t.id)) {
+        spSeen.add(t.id); const sp = t.sp; t.sp = '';
+        if (G === game) beam(c[0], c[1], sp === 'bomb' ? 'bomb' : sp);
+        if (sp === 'row') for (let i = 0; i < SIZE; i++) queue.push([c[0], i]);
+        else if (sp === 'col') for (let i = 0; i < SIZE; i++) queue.push([i, c[1]]);
+        else for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) queue.push([c[0] + dr, c[1] + dc]);
+      }
+    }
     if (!uniq.length) return;
     collectItems(game, uniq);
     const gain = Math.round(uniq.length * 15 * (starOn() ? 2 : 1) * (game.diff === 'hard' ? 1.3 : 1));
@@ -745,7 +816,7 @@
     if (G === game) {
       const mid = uniq[Math.floor(uniq.length / 2)];
       float(mid[0], mid[1], label + ' +' + fmt(gain), 'is-big'); hud();
-      const _cs = Math.min(1, 14 / Math.max(1, uniq.length)); uniq.forEach(c => { const t = game.g[c[0]][c[1]], el = game.els.get(t.id); if (el) el.classList.add('is-pop'); fxBurst(c[0], c[1], color || COLOR[t.k], Math.max(5, Math.round(12 * _cs)), 1.2); }); /* 0.33.6 총량 상한 */
+      const _cs = Math.min(1, 14 / Math.max(1, uniq.length)); uniq.forEach(c => { const t = game.g[c[0]][c[1]]; if (!t) return; const el = game.els.get(t.id); if (el) el.classList.add('is-pop'); fxBurst(c[0], c[1], color || COLOR[t.k], Math.max(5, Math.round(12 * _cs)), 1.2); }); /* 0.33.6 총량 상한 */
       shake(uniq.length >= 9); sndBoom();
     }
     await sleep(280); /* 0.33.5 터짐 약간 슬로우 */
@@ -798,7 +869,7 @@
     } else if (got.item === 'star') {
       game.starUntil = Math.max(game.starUntil, Date.now()) + 12000;
     } else if (got.item === 'shield') {
-      game.freezeUntil = Math.max(game.freezeUntil, Date.now()) + 6000;
+game.freezeUntil = Math.max(game.freezeUntil, Date.now()) + 6000;   /* 무한모드도 999와 동일하게 6초 시간 정지 */
     } else if (got.item === 'shuffle') {
       shuffle(game.g, DIFFS[game.diff].kinds);
       if (G === game) { mount(); setTimeout(hint, 350); }
@@ -832,8 +903,8 @@
       game.score += 5000;
       if (G === game) { banner('👑 황금왕관 +5,000점!', '황금 샤워가 쏟아져요', 'is-stage'); goldShower(); sndFanfare(); }
     } else if (got.item === 'fever') {
-      game.feverUntil = Math.max(game.feverUntil || 0, Date.now()) + 10000;
-      if (G === game) { banner('🔥 피버 타임!', '10초 동안 점수 ×3', 'is-stage'); feverFx(); }
+      game.feverUntil = Math.max(game.feverUntil || 0, Date.now()) + 12000; /* 0.35.5 피버 아이템도 12초 */
+      if (G === game) { banner('🔥 피버 타임!', '12초 동안 점수 ×3', 'is-stage'); feverFx(); }
     } else if (got.item === 'cross') {
       beam(got.r, got.c, 'row'); beam(got.r, got.c, 'col');
       const cells = [];
@@ -851,21 +922,81 @@
      안 터지고 점수도 안 올랐다(터진 칸에 있던 아이템도 itemQ에 쌓인 채 발동 안 됨).
      이제 itemQ를 실제로 비워 발동시키고, 남은 매치(3개·4개 이상 전부)를 터뜨리며,
      그 과정에서 새로 생긴 아이템·매치까지 반복 처리한다. */
-  async function drainItemsAndMatches(game) {
-    for (let guard = 0; guard < 120 && G === game; guard++) {
-      while (game.itemQ && game.itemQ.length && G === game) {
-        const got = game.itemQ.shift();
-        await applyItem(game, got);
+  /* 0.35.4 연출 중 눌러 대기열에 쌓인 아이템·특수타일을 같은 턴 안에서 전부
+     itemQ/spQ로 옮긴다 — 클리어 화면·시간 종료·복귀 경로에서 stranded 되지 않게.
+     이미 폭발에 휩쓸려 발동/수집된 타일은 판에 없으므로 중복 발동 없이 버린다 */
+  function harvestPending(game) {
+    if (!game.pendingTaps || !game.pendingTaps.length) return;
+    const ids = game.pendingTaps.splice(0, game.pendingTaps.length);
+    ids.forEach(id => {
+      const qel = game.els && game.els.get(id); if (qel) qel.classList.remove('is-queued');
+      for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
+        const t = game.g[r][c];
+        if (!t || t.id !== id) continue;
+        if (t.item) { game.itemQ.push({ item: t.item, r: r, c: c }); t.item = ''; refreshTile(t); }
+        if (t.sp) { (game.spQ = game.spQ || []).push({ sp: t.sp, r: r, c: c, id: t.id }); }
+        return;
       }
-      if (G !== game || !runs(game.g).length) break;
-      await resolve(game, null);
+    });
+  }
+  async function fireSpecialAt(game, q) {
+    /* 대기 중 이동했으면 현재 위치에서, 이미 터졌으면(clearCells 연쇄) 중복 없이 종료 */
+    let r = q.r, c = q.c, t = game.g[r] && game.g[r][c];
+    if (!t || t.id !== q.id) {
+      t = null;
+      for (let rr = 0; rr < SIZE && !t; rr++) for (let cc = 0; cc < SIZE; cc++)
+        if (game.g[rr][cc] && game.g[rr][cc].id === q.id) { t = game.g[rr][cc]; r = rr; c = cc; break; }
+      if (!t) return;
     }
-    /* 가드 소진 시에도 매치가 남아 있으면 마지막으로 한 번 더 터뜨린다 */
-    if (G === game && runs(game.g).length) {
-      await resolve(game, null);
-      while (game.itemQ && game.itemQ.length && G === game) await applyItem(game, game.itemQ.shift());
+    if (!t.sp) return;
+    if (G === game) { banner(t.sp === 'bomb' ? '💥 대폭발!' : t.sp === 'row' ? '↔ 가로줄 삭제!' : '↕ 세로줄 삭제!', '특수타일 발동', 'is-stage'); shake(true); sndBoom(); }
+    await clearCells(game, [[r, c]], t.sp === 'bomb' ? '💥' : t.sp === 'row' ? '↔' : '↕', '#FFD700');
+    await resolve(game, null);
+  }
+  async function drainItemsAndMatches(game) {
+    game.itemQ = game.itemQ || []; game.spQ = game.spQ || [];
+    for (let guard = 0; guard < 240 && G === game; guard++) {
+      harvestPending(game);
+      let did = false;
+      while (game.itemQ.length && G === game) {
+        did = true;
+        /* 아이템 하나가 오류나도 나머지는 전부 발동 — 중복 사용 보장 */
+        try { await applyItem(game, game.itemQ.shift()); } catch (err) { /* 다음 아이템 계속 */ }
+        harvestPending(game);
+      }
+      while (game.spQ.length && G === game) {
+        did = true;
+        try { await fireSpecialAt(game, game.spQ.shift()); } catch (err) { /* 다음 특수타일 계속 */ }
+        harvestPending(game);
+        while (game.itemQ.length && G === game) {
+          try { await applyItem(game, game.itemQ.shift()); } catch (err) { /* 계속 */ }
+          harvestPending(game);
+        }
+      }
+      if (G !== game) break;
+      if (runs(game.g).length) { did = true; await resolve(game, null); continue; }
+      harvestPending(game);
+      if (!did && !game.itemQ.length && !game.spQ.length && !(game.pendingTaps && game.pendingTaps.length)) break;
+      if (!game.itemQ.length && !game.spQ.length && !runs(game.g).length) break;
+    }
+    /* 가드 소진 시에도 남은 것은 마지막으로 전부 비운다 */
+    if (G === game) {
+      harvestPending(game);
+      while (game.itemQ.length && G === game) { try { await applyItem(game, game.itemQ.shift()); } catch (err) { /* 계속 */ } harvestPending(game); }
+      while (game.spQ.length && G === game) { try { await fireSpecialAt(game, game.spQ.shift()); } catch (err) { /* 계속 */ } harvestPending(game); }
       if (G === game && runs(game.g).length) await resolve(game, null);
     }
+  }
+  /* 턴 종료 공통 처리: 어떤 오류가 나도 busy를 풀고, 목숨 부활 시 대기 아이템까지 발동 */
+  function endTurn(game) {
+    if (G !== game) return;
+    try { checkStage(game); } catch (err) { /* busy는 아래에서 반드시 풀린다 */ }
+    game.busy = false;
+    try { hud(); } catch (err) { /* 표시 오류로 게임이 멈추지 않게 */ }
+    if (game.clearWait) return;   // 클리어 화면 — 다음 스테이지 클릭 시 대기열 발동
+    armHint();
+    if (game.left <= 0) maybeFinish();
+    if (playing() && G === game && !game.busy && !game.clearWait && !game.paused) drainPending();
   }
   /* 0.35.3 안전망: 어떤 경로로든(아이템 변환·스테이지 전환·일시정지 재개 등)
      매치나 미발동 아이템이 판에 남아 있으면 tick이 감지해 자동으로 터뜨린다 */
@@ -874,17 +1005,13 @@
     const game = G;
     if (!playing() || game.busy || game.clearWait || game.paused || _watchdogBusy) return;
     if (game.left <= 0) return;
-    if (!(game.itemQ && game.itemQ.length) && !runs(game.g).length) return;
+    if ((game.pendingTaps && game.pendingTaps.length) && !(game.itemQ && game.itemQ.length) && !runs(game.g).length) { drainPending(); return; } /* 0.35.4 대기 탭 안전망 */
+    if (!(game.itemQ && game.itemQ.length) && !(game.spQ && game.spQ.length) && !runs(game.g).length) return;
     _watchdogBusy = true; game.busy = true; clearMarks();
     (async () => {
       try { await drainItemsAndMatches(game); } catch (err) { await recoverBoard(game); }
       _watchdogBusy = false;
-      if (G !== game) return;
-      checkStage(game);
-      game.busy = false; hud();
-      if (game.clearWait) return;
-      armHint();
-      if (game.left <= 0) maybeFinish(); else drainPending();
+      endTurn(game);
     })();
   }
 
@@ -913,12 +1040,16 @@
     el.innerHTML = '<div class="pg-clear-rays"></div><div class="pg-clear-stars">' + stars + '</div><div class="pg-clear-confetti">' + confetti + '</div><div class="pg-clear-coins">' + coins + '</div>' +
       '<div class="pg-clear-card"><div class="pg-clear-trophy">🏆</div><div class="pg-clear-gems">💎✨👑✨💎</div>' +
       '<div class="pg-clear-kicker">' + (pend.boss ? '👑 BOSS STAGE CLEAR 👑' : '✨ STAGE CLEAR ✨') + '</div>' +
-      '<div class="pg-clear-title">스테이지 ' + pend.cleared + ' 클리어!</div>' +
+      '<div class="pg-clear-title">' + (pend.cleared >= STAGE_MAX ? '👑 스테이지 999 최종 클리어!' : '스테이지 ' + pend.cleared + ' 클리어!') + '</div>' +
       '<div class="pg-clear-score">' + fmt(game.score) + '점</div>' +
       '<div class="pg-clear-sub">시간 보너스 <b>+' + (pend.bonus / 1000) + '초</b> · ' + pend.parts.join(' · ') + '<br>' +
-      '최고 ' + game.stageCombo + '연쇄 · 목숨 ' + lifeLabel(game) + (game.admin ? ' 무제한' : '') + '<br>다음 목표 ' + fmt(stageTarget(game.diff, pend.cleared + 1)) + '점</div>' +
-      (pend.cleared >= STAGE_MAX ? '<button class="pg-clear-next" data-act="pg-next-stage">👑 최종 스테이지 클리어! 다시 도전 ▶</button>' : '<button class="pg-clear-next" data-act="pg-next-stage">다음 스테이지 ' + (pend.cleared + 1) + ' ▶</button>') +
-      '<div class="pg-clear-hint">버튼을 눌러야 다음 스테이지로 넘어가요 · 그동안 시간은 멈춰 있어요</div></div>';
+      '최고 ' + game.stageCombo + '연쇄 · 목숨 ' + lifeLabel(game) + (game.admin ? ' 무제한' : '') + '<br>' +
+      (pend.cleared >= STAGE_MAX ? '♾️ 무한 스테이지 해금! 999와 모든 설정이 같고 점수만 무제한 · 5초 뒤 자동 진입해요' : '다음 목표 ' + fmt(stageTarget(game.diff, pend.cleared + 1)) + '점') + '</div>' +
+      (pend.cleared >= STAGE_MAX
+        ? '<div class="pg-clear-actions"><button class="pg-clear-next" data-act="pg-inf-start">♾️ 무한 스테이지 ▶</button>' +
+          '<button class="pg-clear-next pg-clear-retry" data-act="pg-next-stage">👑 999 다시 도전</button></div>'
+        : '<button class="pg-clear-next" data-act="pg-next-stage">다음 스테이지 ' + (pend.cleared + 1) + ' ▶</button>') +
+      '<div class="pg-clear-hint">' + (pend.cleared >= STAGE_MAX ? '5초 뒤 무한 스테이지로 자동 진입해요 · 옆 버튼으로 바로 들어가거나 999를 다시 도전할 수 있어요' : '버튼을 눌러야 다음 스테이지로 넘어가요 · 그동안 시간은 멈춰 있어요') + '</div></div>';
     b.appendChild(el);
     sndStage(); shake(true);
     try { if (navigator.vibrate) navigator.vibrate([60, 40, 60, 40, 140]); } catch (e) { /* 진동 없어도 진행 */ }
@@ -928,8 +1059,20 @@
     boom(); setTimeout(boom, 380); setTimeout(boom, 820);
     clearInterval(game.clearFx);
     game.clearFx = setInterval(boom, 1500);
+    clearTimeout(game.infAutoT);
+    if (pend.cleared >= STAGE_MAX) game.infAutoT = setTimeout(() => { if (G === game && game.clearWait && game.pendingClear && game.pendingClear.cleared >= STAGE_MAX) enterInfinite(game); }, ms(5000));   /* 999 클리어 5초 뒤 무한 자동 진입 */
+  }
+  /* 999 클리어 화면에서 무한 스테이지로 진입 — 추가 하트 없이, 선택 난이도의 999 시작 설정 그대로 새 판 */
+  function enterInfinite(game) {
+    if (!game || G !== game || !game.clearWait || !game.pendingClear || game.pendingClear.cleared < STAGE_MAX) return;
+    const diff = game.diff;
+    clearTimeout(game.infAutoT); clearInterval(game.clearFx); clearInterval(game.iv); clearTimeout(game.hintT);
+    game.state = 'over'; game.clearWait = false; game.pendingClear = null;
+    const st = A().state(), p = P(st); p.diff = diff; A().save();
+    start('inf', { fromClear: true, diff: diff });
   }
   function checkStage(game) {
+    if (game.mode === 'inf') { if (G === game) hud(); return; }   /* 무한모드: 999 설정 그대로, 목표 클리어 없이 점수만 무제한 상승 */
     if (game.clearWait) return;
     const target = stageTarget(game.diff, game.stage);
     if (game.score - game.stageStart < target) { if (G === game) hud(); return; }
@@ -945,7 +1088,9 @@
     game.pendingClear = { cleared: cleared, boss: boss, bonus: bonus, parts: parts, stageStartNext: game.stageStart + target };
     game.clearWait = true; clearTimeout(game.hintT); clearHint();
     const _st = A().state(), pp = P(_st);
-    if (!_st.admin && cleared + 1 > pp.unlocked) { pp.unlocked = Math.min(STAGE_MAX, cleared + 1); A().save(); }
+    if (!_st.admin && cleared + 1 > pp.unlocked) { pp.unlocked = Math.min(STAGE_MAX, cleared + 1); }
+    if (cleared >= STAGE_MAX) pp.cleared999 = true;   /* 999 클리어 → 무한 스테이지 해금·자동 진입 */
+    A().save();
     if (G === game) { hud(); showClear(game, game.pendingClear); }
   }
   /* 다음 스테이지 버튼을 눌렀을 때만 진행 */
@@ -953,7 +1098,7 @@
     const game = G; if (!game || !game.clearWait || !game.pendingClear) return;
     const pend = game.pendingClear;
     game.pendingClear = null; game.clearWait = false;
-    clearInterval(game.clearFx);
+    clearTimeout(game.infAutoT); clearInterval(game.clearFx);
     const b = boardEl(); if (b) { const el = b.querySelector('.pg-clear'); if (el) el.remove(); }
     game.stage = pend.cleared >= STAGE_MAX ? STAGE_MAX : pend.cleared + 1; game.stageStart = pend.stageStartNext;
     game.stageStartAt = Date.now(); game.stageCombo = 0; game.last = Date.now();
@@ -1007,12 +1152,8 @@
       await drainItemsAndMatches(game);
       checkStage(game);
     }
-    } catch (err) { await recoverBoard(game); checkStage(game); }
-    if (G !== game) return;
-    game.busy = false;
-    if (game.clearWait) return;   // 클리어 화면 — 다음 스테이지 클릭 대기 (타이머 정지)
-    if (game.left <= 0) { maybeFinish(); return; }
-    armHint(); drainPending();
+    } catch (err) { await recoverBoard(game); }
+    endTurn(game);   /* 0.35.4 부활·대기 아이템까지 전부 처리 */
   }
 
   /* 아이템 타일을 누르면 바로 발동 — 줄 삭제·폭탄·십자·자석은 그 자리에서 터지고, 나머지는 효과만 적용 */
@@ -1022,18 +1163,14 @@
     const t = game.g[r][c]; if (!t || !t.item) return;
     game.busy = true; clearMarks();
     const got = { item: t.item, r: r, c: c }; t.item = '';
+    if (t.sp) queueTap(t.id);   /* 0.35.4 아이템+특수타일 동시 칸은 둘 다 발동 */
     const el = game.els.get(t.id);
     if (el) refreshTile(t); /* 아이템만 있던 칸에 캐릭터 복원 */
     try {
       await applyItem(game, got);
       await drainItemsAndMatches(game);
     } catch (err) { await recoverBoard(game); }
-    if (G !== game) return;
-    checkStage(game);
-    game.busy = false; hud();
-    if (game.clearWait) return;
-    armHint();
-    if (game.left <= 0) maybeFinish(); drainPending();
+    endTurn(game);
   }
   /* 특수타일(↔ 줄·↕ 줄·💥 폭탄)을 누르면 바로 발동 — 전에는 선택만 되고 안 터지던 버그 */
   async function activateSpecial(r, c) {
@@ -1042,29 +1179,10 @@
     const t = game.g[r][c]; if (!t || !t.sp) return;
     game.busy = true; clearMarks(); clearTimeout(game.hintT);
     try {
-      const cells = [], seen = new Set(), queue = [[r, c]];
-      while (queue.length) {
-        const cur = queue.pop(), ct = game.g[cur[0]][cur[1]];
-        if (!ct || !ct.sp || seen.has(ct.id)) continue;
-        seen.add(ct.id);
-        const area = [];
-        if (ct.sp === 'row') { beam(cur[0], cur[1], 'row'); for (let i = 0; i < SIZE; i++) area.push([cur[0], i]); }
-        else if (ct.sp === 'col') { beam(cur[0], cur[1], 'col'); for (let i = 0; i < SIZE; i++) area.push([i, cur[1]]); }
-        else { beam(cur[0], cur[1], 'bomb'); for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const rr = cur[0] + dr, cc = cur[1] + dc; if (rr >= 0 && rr < SIZE && cc >= 0 && cc < SIZE) area.push([rr, cc]); } }
-        area.forEach(a => { cells.push(a); const at = game.g[a[0]][a[1]]; if (at && at.sp && !seen.has(at.id)) queue.push(a); });
-      }
-      banner(t.sp === 'bomb' ? '💥 대폭발!' : t.sp === 'row' ? '↔ 가로줄 삭제!' : '↕ 세로줄 삭제!', '특수타일 발동', 'is-stage');
-      shake(true); sndBoom();
-      await clearCells(game, cells, t.sp === 'bomb' ? '💥' : t.sp === 'row' ? '↔' : '↕', '#FFD700');
-      await resolve(game, null);
+      await fireSpecialAt(game, { sp: t.sp, r: r, c: c, id: t.id });   /* 휩쓸린 특수타일·아이템까지 연쇄 */
       await drainItemsAndMatches(game);
     } catch (err) { await recoverBoard(game); }
-    if (G !== game) return;
-    checkStage(game);
-    game.busy = false; hud();
-    if (game.clearWait) return;
-    armHint();
-    if (game.left <= 0) maybeFinish(); drainPending();
+    endTurn(game);
   }
   /* 연출 중(busy)에 누른 아이템·특수타일은 버리지 않고 줄 세워 연속 사용 가능하게 */
   function queueTap(id) { if (!G) return; G.pendingTaps = G.pendingTaps || [];
@@ -1072,18 +1190,17 @@
       const el = G.els && G.els.get(id); if (el) el.classList.add('is-queued');
       tone(1568, 0.1, 'triangle', 0.06); hud(); } }
   function drainPending() {
-    if (!playing() || G.busy || G.clearWait || G.paused || !G.pendingTaps || !G.pendingTaps.length) return;
-    while (G.pendingTaps.length) {
-      const id = G.pendingTaps.shift();
-      const qel = G.els && G.els.get(id); if (qel) qel.classList.remove('is-queued');
-      for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
-        const t = G.g[r][c];
-        if (t && t.id === id && (t.item || t.sp)) { if (t.item) activateItem(r, c); else activateSpecial(r, c); return; }
-      }
-    }
+    const game = G;
+    if (!playing() || game.busy || game.clearWait || game.paused || !game.pendingTaps || !game.pendingTaps.length) return;
+    game.busy = true; clearMarks();
+    (async () => {
+      try { await drainItemsAndMatches(game); } catch (err) { await recoverBoard(game); }
+      endTurn(game);   /* 대기 중 새로 눌린 것까지 endTurn이 다시 이어서 발동 */
+    })();
   }
   function bindBoard(b) {
-    let drag = null, lastItemTap = { id: 0, at: 0 };
+    let drag = null; const lastItemTap = new Map();   /* 0.35.4 타일별 중복 가드 — 다른 아이템 동시 터치는 막지 않음 */
+    const tapGuard = id => { const now = Date.now(); if (now - (lastItemTap.get(id) || 0) < 450) return true; lastItemTap.set(id, now); if (lastItemTap.size > 64) lastItemTap.forEach((v, k) => { if (now - v > 1000) lastItemTap.delete(k); }); return false; };
     const cellAt = e => { const q = b.getBoundingClientRect(); return [Math.max(0, Math.min(SIZE - 1, Math.floor((e.clientY - q.top) / q.height * SIZE))), Math.max(0, Math.min(SIZE - 1, Math.floor((e.clientX - q.left) / q.width * SIZE)))]; };
     /* 터치한 타일 요소로 칸을 찾는다 — 아이템 배지가 이웃 칸 위로 넘어가 있어도
        좌표 계산이 이웃 칸으로 어긋나 아이템이 안 눌리던 버그 수정 */
@@ -1098,19 +1215,17 @@
       /* 아이템·특수타일은 누르는 순간 바로 발동(연출 중·일시정지·클리어 중이면 대기열) — 손가락이 밀려 취소되던 문제 제거 */
       if (t0 && (t0.item || t0.sp)) {
         e.preventDefault();
-        const now = Date.now();
-        if (lastItemTap.id === t0.id && now - lastItemTap.at < 450) { drag = null; return; } /* pointer+touch+click 중복 방지 */
-        lastItemTap = { id: t0.id, at: now };
+        if (tapGuard(t0.id)) return; /* pointer+touch+click 중복 방지 (타일별) */
         if (t0.item) activateItem(cell0[0], cell0[1]); else activateSpecial(cell0[0], cell0[1]);
-        drag = null; return;
+        return;   /* 다른 손가락 드래그는 건드리지 않음 — 동시 터치 가능 */
       }
       if (G.clearWait || G.paused || G.busy) return;
       clearHint(); armHint();
-      drag = { cell: cell0, x: e.clientX, y: e.clientY, w: b.getBoundingClientRect().width }; /* 0.33.3 rect 캐시 */
+      drag = { cell: cell0, x: e.clientX, y: e.clientY, w: b.getBoundingClientRect().width, pid: e.pointerId }; /* 0.33.3 rect 캐시 */
       try { b.setPointerCapture(e.pointerId); } catch (err) { /* 없어도 동작 */ }
     });
     b.addEventListener('pointermove', e => {
-      if (!drag || !playing()) return;
+      if (!drag || !playing() || (drag.pid != null && e.pointerId !== drag.pid)) return;
       const dt0 = G.g[drag.cell[0]][drag.cell[1]];
       if (dt0 && (dt0.item || dt0.sp)) return; /* 아이템·특수타일은 밀려도 교환하지 않고 탭 발동으로 처리 */
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y, lim = (drag.w || 340) / SIZE * 0.34;
@@ -1120,8 +1235,8 @@
       if (t[0] < 0 || t[0] >= SIZE || t[1] < 0 || t[1] >= SIZE) return;
       trySwap(a, t);
     });
-    b.addEventListener('pointerup', () => {
-      if (!drag || !playing()) { drag = null; return; }
+    b.addEventListener('pointerup', e => {
+      if (!drag || !playing() || (drag.pid != null && e.pointerId !== drag.pid)) return;
       const c = drag.cell; drag = null;
       if (G.busy) { const t = G.g[c[0]][c[1]]; if (t && (t.item || t.sp)) queueTap(t.id); return; }
       const s = G.sel;
@@ -1133,39 +1248,41 @@
       clearMarks();
       if (!same) { G.sel = c; const el = G.els.get(G.g[c[0]][c[1]].id); if (el) el.classList.add('is-sel'); }
     });
-    b.addEventListener('pointercancel', () => { drag = null; });
+    b.addEventListener('pointercancel', e => { if (drag && (drag.pid == null || e.pointerId === drag.pid)) drag = null; });
     /* WebView에서 pointer 이벤트가 씹히는 경우 대비 — 아이템·특수타일만 touch/click으로도 발동(중복은 위 시간 가드로 차단) */
     const itemTapFallback = e => {
       if (!playing()) return;
-      const src = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0] : e;
-      const cell = cellOf({ target: e.target, clientX: src.clientX, clientY: src.clientY });
-      const t = G.g[cell[0]][cell[1]];
-      if (!t || !(t.item || t.sp)) return;
-      const now = Date.now();
-      if (lastItemTap.id === t.id && now - lastItemTap.at < 450) return;
-      lastItemTap = { id: t.id, at: now };
-      if (t.item) activateItem(cell[0], cell[1]); else activateSpecial(cell[0], cell[1]);
+      const srcs = e.changedTouches && e.changedTouches.length ? Array.from(e.changedTouches) : [e];   /* 동시 터치 전부 */
+      srcs.forEach(src => {
+        const cell = cellOf({ target: e.target, clientX: src.clientX, clientY: src.clientY });
+        const t = G.g[cell[0]][cell[1]];
+        if (!t || !(t.item || t.sp) || tapGuard(t.id)) return;
+        if (t.item) activateItem(cell[0], cell[1]); else activateSpecial(cell[0], cell[1]);
+      });
     };
     b.addEventListener('touchstart', itemTapFallback, { passive: true });
     b.addEventListener('click', itemTapFallback);
   }
 
-  function start() {
+  function start(mode, opts) {
+    opts = opts || {};
     const st = A().state(), p = P(st);
-    if (playing()) return;
+    if (playing() && !opts.fromClear) return;
+    const inf = mode === 'inf';
+    if (inf && !infUnlocked(st)) { A().toast('스테이지 999를 클리어하면 무한 스테이지가 열려요', 'lock'); return; }
     window.__pgMute = !!p.mute; audio();
-    if (!premium(st)) {
+    if (!opts.fromClear && !premium(st)) {   /* 무한모드도 999 시작과 같게 하트 1개(999 클리어 자동 진입은 추가 하트 없음) */
       if (p.h <= 0) { A().toast('하트가 없어요 · ' + nextHeart(p) + ' 뒤에 1개가 채워져요', 'heart'); return; }
       if (p.h >= HEART_MAX) p.hAt = Date.now();
       p.h--;
     }
     stopGame();
-    const d = DIFFS[p.diff];
+    const diff = DIFFS[opts.diff] ? opts.diff : p.diff, d = DIFFS[diff];   /* 무한모드도 선택 난이도의 스테이지 999와 모든 설정 동일 */
     G = {
-      g: newBoard(d.kinds), diff: p.diff, score: 0, maxCombo: 0, cleared: 0, moves: 0,
-      left: d.time, timeCap: d.time, state: 'play', busy: false, sel: null, els: new Map(), admin: !!st.admin, clearWait: false, pendingClear: null, clearFx: 0,
-      last: Date.now(), hintT: 0, iv: 0, stage: p.selStage || 1, stageStart: 0, lives: st.admin ? Infinity : 3, lifeBonus: 0,
-      starUntil: 0, freezeUntil: 0, feverUntil: 0, gauge: 0, ach: {}, bestCountSeen: 0, dispScore: 0, paused: false, shuffles: 3, collect: [0,0,0,0,0,0], itemQ: [], pendingTaps: [], sinceItem: 14, itemsGot: 0, stageStartAt: Date.now(), stageCombo: 0, dispLeft: null, dispRate: 20
+      g: newBoard(d.kinds), diff: diff, mode: inf ? 'inf' : 'stage', score: 0, maxCombo: 0, cleared: 0, moves: 0,
+      left: d.time, timeCap: d.time,   /* 무한모드 타임 = 선택 난이도 스테이지 999 시작 타임 */ state: 'play', busy: false, sel: null, els: new Map(), admin: !!st.admin, clearWait: false, pendingClear: null, clearFx: 0,
+      last: Date.now(), hintT: 0, iv: 0, stage: inf ? STAGE_MAX : (p.selStage || 1), stageStart: 0, lives: st.admin ? Infinity : 3, lifeBonus: 0,
+      starUntil: 0, freezeUntil: 0, feverUntil: 0, gauge: 0, ach: {}, bestCountSeen: 0, dispScore: 0, paused: false, shuffles: 3, collect: [0,0,0,0,0,0], itemQ: [], spQ: [], pendingTaps: [], sinceItem: 14, itemsGot: 0, stageStartAt: Date.now(), stageCombo: 0, dispLeft: null, dispRate: 20, infAutoT: 0
     };
     /* 시작 판에 아이템 2개 미리 심어 재미를 바로 보여 준다 */
     G.g[rnd(SIZE)][rnd(SIZE)].item = 'clock';
@@ -1173,23 +1290,23 @@
     A().save(); A().render();
     G.iv = setInterval(tick, 100);
     armHint();
-    setTimeout(() => { if (playing()) banner((G.stage % 5 === 0 ? '보스 스테이지 ' : '스테이지 ') + G.stage, '목표 ' + fmt(stageTarget(G.diff, G.stage)) + '점 · ' + DIFFS[G.diff].label, 'is-stage'); }, 350);
+    setTimeout(() => { if (playing()) banner(G.mode === 'inf' ? '♾️ 무한 스테이지' : (G.stage % 5 === 0 ? '보스 스테이지 ' : '스테이지 ') + G.stage, G.mode === 'inf' ? '점수 ∞ · 무제한 상승 · 시간 끝나면 랭킹 등록' : '목표 ' + fmt(stageTarget(G.diff, G.stage)) + '점 · ' + DIFFS[G.diff].label, 'is-stage'); }, 350);
   }
   function tick() {
     if (!playing()) return;
     const now = Date.now(), dt = Math.min(1000, Math.max(0, now - G.last)); G.last = now;
     if (G.clearWait) return;   // 클리어 축하 화면 동안 타이머 정지 — 다음 스테이지 클릭시에만 재개
     if (G.paused || document.hidden) return; if (now - (G._sheetAt || 0) > 300) { G._sheetAt = now; G._sheet = !!A().phone.querySelector('.sheet-backdrop, .ad'); } if (G._sheet) return; /* 0.33.6 시트 조회 300ms 캐시 */
-    if (!frozen()) G.left -= dt;
+    if (!frozen()) G.left -= dt;   /* 무한모드도 999와 같게 시간 감소 */
     if (G.dispLeft != null && G.dispLeft < G.left) G.dispLeft = Math.min(G.left, G.dispLeft + dt * (G.dispRate || 20));
     else G.dispLeft = G.left;
     hud();
     settleRemaining(); /* 0.35.3 남은 3·4개 매치·미발동 아이템 자동 처리 안전망 */
     if (G.left <= 0 && !G.busy) maybeFinish();
   }
-  function stopGame() { if (!G) return; clearInterval(G.iv); clearInterval(G.clearFx); clearTimeout(G.hintT); G = null; }
+  function stopGame() { if (!G) return; clearInterval(G.iv); clearInterval(G.clearFx); clearTimeout(G.hintT); clearTimeout(G.infAutoT); G = null; }
   function maybeFinish() {
-    const game = G; if (!game || game.state !== 'play' || game.clearWait) return;
+    const game = G; if (!game || game.state !== 'play' || game.clearWait) return;   /* 무한모드도 시간 종료 → 목숨 부활·라스트팡 후 랭킹 등록 */
     if (game.admin || game.lives > 0) {                          // 목숨 부활 (관리자 무제한 · 소비자 기본 3 + 아이템 무제한 누적)
       if (!game.admin) game.lives--;
       game.dispLeft = 0; game.dispRate = 34; game.left = 20000; game.timeCap = Math.max(game.timeCap, 20000); game.last = Date.now();
@@ -1197,22 +1314,24 @@
       sndStage(); shake(false); hud();
       return;
     }
-    if (!game.lastPangDone) { /* 라스트팡: 남은 특수타일 자동 발동 후 종료 (애니팡 참고) */
+    if (!game.lastPangDone) { /* 라스트팡: 남은 특수타일+아이템+대기 탭 전부 자동 발동 후 종료 */
       const cells = [];
       game.g.forEach((row, r) => row.forEach((t, c) => { if (t && t.sp) cells.push([r, c]); }));
-      if (cells.length) {
+      harvestPending(game);
+      const itemCells = [];
+      game.g.forEach((row, r) => row.forEach((t, c) => { if (t && t.item) itemCells.push([r, c]); }));
+      if (cells.length || itemCells.length || (game.itemQ && game.itemQ.length)) {
         game.lastPangDone = true; game.busy = true; game.left = 1;
-        banner('🎆 라스트팡!', '남은 특수타일 ' + cells.length + '개 자동 발동', 'is-stage');
+        banner('🎆 라스트팡!', '남은 특수타일 ' + cells.length + '개 · 아이템 ' + (itemCells.length + (game.itemQ || []).length) + '개 자동 발동', 'is-stage');
         confettiRain(64); goldShower(); sndFanfare();
         (async () => {
-          const area = [];
-          cells.forEach(([r, c]) => { const t = game.g[r][c]; if (!t) return;
-            if (t.sp === 'row') for (let i = 0; i < SIZE; i++) area.push([r, i]);
-            else if (t.sp === 'col') for (let i = 0; i < SIZE; i++) area.push([i, c]);
-            else for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const rr = r + dr, cc = c + dc; if (rr >= 0 && rr < SIZE && cc >= 0 && cc < SIZE) area.push([rr, cc]); } });
-          await clearCells(game, area, '🎆 라스트팡', '#FFD700');
-          await resolve(game, null);
-          try { await drainItemsAndMatches(game); } catch (err) { await recoverBoard(game); }
+          try {
+            if (cells.length) await clearCells(game, cells, '🎆 라스트팡', '#FFD700');   /* 연쇄 특수타일+아이템 수집 */
+            collectItems(game, itemCells);
+            itemCells.forEach(([r, c]) => { const t = game.g[r][c]; if (t) refreshTile(t); });
+            await resolve(game, null);
+            await drainItemsAndMatches(game);
+          } catch (err) { await recoverBoard(game); }
           game.busy = false; if (G === game) finish();
         })();
         return;
@@ -1225,16 +1344,27 @@
     clearInterval(game.iv); clearTimeout(game.hintT);
     game.state = 'over'; game.left = 0;
     sndOver();
-    const st = A().state(), p = P(st), best = game.score > p.best;
-    p.plays++; if (best) p.best = game.score;
-    if (!st.admin && game.stage > p.stageBest) p.stageBest = game.stage;
-    if (!st.admin && game.stage > p.unlocked) p.unlocked = Math.min(STAGE_MAX, game.stage);
+    const st = A().state(), p = P(st);
     p.items += game.itemsGot;
-    game.newBest = best && game.score > 0;
-    p.last = { score: game.score, combo: game.maxCombo, stage: game.stage, at: AT.dayKey() };
-    if (game.score > 0) { p.q.push({ score: game.score, combo: game.maxCombo, moves: game.moves, at: AT.dayKey(), ref: 'g' + Date.now().toString(36) + rnd(1e6).toString(36) }); if (p.q.length > 20) p.q.splice(0, p.q.length - 20); }
+    if (game.mode === 'inf') {
+      /* 랭킹 등록은 무한모드에서만 — 오로지 점수로만 순위 */
+      p.infPlays++;
+      game.newBest = game.score > p.infBest && game.score > 0;
+      if (game.score > p.infBest) p.infBest = game.score;
+      game.infRankPos = registerInfScore(st, game.score, { combo: game.maxCombo, moves: game.moves, diff: game.diff });
+      game.infNeedMember = !memberRegistered(st) && game.score > 0;   /* 회원 등록 전에는 랭킹 등록 불가·점수 보관 */
+      p.last = { score: game.score, combo: game.maxCombo, stage: STAGE_MAX, at: AT.dayKey(), inf: true };
+    } else {
+      const best = game.score > p.best;
+      p.plays++; if (best) p.best = game.score;
+      if (!st.admin && game.stage > p.stageBest) p.stageBest = game.stage;
+      if (!st.admin && game.stage > p.unlocked) p.unlocked = Math.min(STAGE_MAX, game.stage);
+      game.newBest = best && game.score > 0;
+      p.last = { score: game.score, combo: game.maxCombo, stage: game.stage, at: AT.dayKey() };
+      /* 스테이지 모드는 랭킹에 등록하지 않는다 (랭킹은 무한모드 전용) */
+    }
     A().save(); A().render();
-    if (window.ATSync && window.ATSync.now) setTimeout(() => window.ATSync.now(), 600);
+    if (game.mode === 'inf' && window.ATSync && window.ATSync.now) setTimeout(() => { try { window.ATSync.now(); } catch (e) { /* 오프라인이면 대기열에 남는다 */ } }, 300);   /* 모든 회원 공유 랭킹에 바로 등록 시도 */
   }
 
   /* ---------- 화면 ---------- */
@@ -1250,13 +1380,21 @@
     let cover = '';
     if (over) {
       const grade = G.score >= 30000 || G.maxCombo >= 7 ? 'S 👑' : G.score >= 18000 || G.maxCombo >= 5 ? 'A 💎' : G.score >= 10000 ? 'B ✨' : G.score >= 5000 ? 'C' : 'D';
-      cover = '<div class="pg-cover" id="pgCover"><div class="pg-grade">' + grade + '</div><div class="label" style="color:#CFC9F5">시간 끝 · 스테이지 ' + G.stage + '까지</div><div class="num num--xl" id="pgFinal">' + fmt(G.score) + '</div>' +
-        (G.newBest ? '<span class="pill pill--gold">' + ic('trophy', 'ic--xs') + ' 새 최고 기록</span>' : '<div class="cap">최고 ' + fmt(p.best) + '점 · 최고 스테이지 ' + p.stageBest + '</div>') +
+      const infOver = G.mode === 'inf';
+      cover = '<div class="pg-cover" id="pgCover"><div class="pg-grade">' + grade + '</div><div class="label" style="color:#CFC9F5">' + (infOver ? (G.infNeedMember ? '♾️ 무한 스테이지 종료 · 회원 등록 후 랭킹 등록 가능' : '♾️ 무한 스테이지 종료 · 점수만으로 랭킹 등록 완료') : '시간 끝 · 스테이지 ' + G.stage + '까지') + '</div><div class="num num--xl" id="pgFinal">' + fmt(G.score) + '</div>' +
+        (infOver
+          ? (G.infNeedMember ? '<div class="cap">랭킹 등록은 회원 등록 시에만 가능해요. 점수는 보관 중이며, 광장 이름을 등록하면 회원끼리 공유되는 랭킹에 자동 등록돼요.</div><button class="btn btn--primary btn--sm" data-act="sn-nick">회원 등록하고 랭킹 등록</button>'
+            : G.infRankPos ? '<span class="pill pill--gold">' + ic('trophy', 'ic--xs') + ' 무한모드 랭킹 ' + G.infRankPos + '위 등록</span>' : '<div class="cap">무한모드 최고 ' + fmt(p.infBest) + '점</div>') +
+            (G.newBest ? '<span class="pill pill--gold">새 무한모드 최고 기록</span>' : '')
+          : (G.newBest ? '<span class="pill pill--gold">' + ic('trophy', 'ic--xs') + ' 새 최고 기록</span>' : '<div class="cap">최고 ' + fmt(p.best) + '점 · 최고 스테이지 ' + p.stageBest + '</div>')) +
         '<div class="cap">가장 긴 연쇄 ' + G.maxCombo + ' · 아이템 ' + G.itemsGot + '개 · 움직인 횟수 ' + G.moves + '</div>' +
         '<div class="pg-collect">' + NAME.map((n, i) => '<span>' + EMOJI[i] + ' ' + n + ' <b>' + ((G.collect || [])[i] || 0) + '</b></span>').join('') + '</div>' +
-        diffChips(p) +
-        '<button class="btn btn--primary" data-act="pg-start">' + ic('refresh', 'ic--s') + ' 다시 하기</button>' +
-        '<div class="btn-row" style="width:100%;max-width:240px"><button class="btn btn--cosmos btn--sm" data-go="pangrank">랭킹</button><button class="btn btn--cosmos btn--sm" data-act="pg-share">자랑하기</button></div></div>';
+        (infOver ? '' : diffChips(p)) +
+        (infOver
+          ? '<button class="btn btn--primary" data-act="pg-inf-start">' + ic('refresh', 'ic--s') + ' 무한모드 다시 하기</button>' +
+            '<div class="btn-row" style="width:100%;max-width:240px"><button class="btn btn--cosmos btn--sm" data-go="pangrank">무한모드 랭킹</button><button class="btn btn--cosmos btn--sm" data-act="pg-start">스테이지 모드</button></div>'
+          : '<button class="btn btn--primary" data-act="pg-start">' + ic('refresh', 'ic--s') + ' 다시 하기</button>' +
+            '<div class="btn-row" style="width:100%;max-width:240px"><button class="btn btn--cosmos btn--sm" data-go="pangrank">무한모드 랭킹</button><button class="btn btn--cosmos btn--sm" data-act="pg-share">자랑하기</button></div>') + '</div>';
     } else if (!play) {
       const empty = !premium(st) && p.h <= 0;
       cover = '<div class="pg-cover" id="pgCover"><div class="pg-charrow">' + EMOJI.map(e => '<span>' + e + '</span>').join('') + '</div><div class="h2">알지팡</div><div class="cap">같은 그림 3개 이상을 한 줄로!<br>스테이지 목표를 채우면 시간이 늘어나요.</div>' +
@@ -1265,19 +1403,23 @@
         '<button class="btn btn--cosmos btn--sm" data-go="pangstage">스테이지 선택 · 지금 ' + (p.selStage || 1) + '단계 (해금 ' + (st.admin ? STAGE_MAX : p.unlocked) + '/' + STAGE_MAX + ')</button>' +
         (empty ? '<div class="cap">하트가 없어요 · <b id="pgNext">' + nextHeart(p) + '</b> 뒤에 1개가 채워져요</div>'
           : '<button class="btn btn--primary" data-act="pg-start">' + ic('play', 'ic--s') + ' 스테이지 ' + (p.selStage || 1) + ' 시작 (하트 1개)</button>') +
-        '<button class="btn btn--cosmos btn--sm" data-go="pangrank">이번 주 랭킹</button></div>';
+        (infUnlocked(st)
+          ? '<button class="btn btn--primary" data-act="pg-inf-start">♾️ 무한 스테이지 시작 (999와 동일 · 하트 1개)</button>'
+          : '<div class="cap">🔒 스테이지 999 클리어하면 ♾️ 무한 스테이지로 자동 진입해요</div>') +
+        '<button class="btn btn--cosmos btn--sm" data-go="pangrank">무한모드 랭킹 확인</button></div>';
     }
     return '<div class="screen">' + appbar({ title: '알지팡', eyebrow: '스테이지 그림 맞추기', right: play ? '<button class="iconbtn" data-act="pg-quit" aria-label="게임 그만두기">' + ic('x') + '</button>' : '<button class="iconbtn" data-go="pangrank" aria-label="랭킹">' + ic('trophy') + '</button>' }) +
       '<main class="content pg-content" style="gap:10px">' +
-      '<div class="pg-hud"><div><div class="label">점수</div><div class="sc" id="pgScore">' + fmt(G ? G.score : 0) + '</div></div><div class="pill pill--muted" id="pgTime">' + (G ? Math.ceil(Math.max(0, G.left) / 1000) : Math.round(DIFFS[p.diff].time / 1000)) + '초</div><div style="display:flex;justify-content:flex-end">' + hearts(st, p) + '</div></div>' +
-      '<div class="pg-sub"><span id="pgStage">' + (G ? (G.stage % 5 === 0 ? '보스 스테이지 ' : '스테이지 ') + G.stage : '스테이지 1') + '</span>' +
-      '<span class="pg-target" id="pgTarget"><i style="transform:scaleX(0)"></i></span><span id="pgTargetLb">목표 0 / ' + fmt(stageTarget(p.diff, G ? G.stage : 1)) + '</span>' +
+      '<div class="pg-hud"><div><div class="label">점수</div><div class="sc" id="pgScore">' + fmt(G ? G.score : 0) + '</div></div><div class="pill pill--muted" id="pgTime">' + ((G ? Math.ceil(Math.max(0, G.left) / 1000) : Math.round(DIFFS[p.diff].time / 1000)) + '초') + '</div><div style="display:flex;justify-content:flex-end">' + hearts(st, p) + '</div></div>' +
+      '<div class="pg-sub"><span id="pgStage">' + (G && G.mode === 'inf' ? '♾️ 무한 스테이지' : G ? (G.stage % 5 === 0 ? '보스 스테이지 ' : '스테이지 ') + G.stage : '스테이지 1') + '</span>' +
+      '<span class="pg-target" id="pgTarget"' + (G && G.mode === 'inf' ? ' style="display:none"' : '') + '><i style="transform:scaleX(0)"></i></span><span id="pgTargetLb">' + (G && G.mode === 'inf' ? '0점' : '목표 0 / ' + fmt(stageTarget(p.diff, G ? G.stage : 1))) + '</span>' +
       '<span class="pg-lives" id="pgLives" aria-label="목숨">' + (st.admin ? (G ? lifeLabel(G) : '♥×∞') : G ? (G.lives ? '♥×' + G.lives : '<span class="off">♥×0</span>') : '♥×3') + '</span></div>' +
       '<div class="pg-fxtags" id="pgFx" style="visibility:hidden">&nbsp;</div>' +
       '<div class="pg-time"><i id="pgBar" style="transform:scaleX(' + (G ? Math.min(1, Math.max(0, G.left) / G.timeCap) : 1) + ')"></i></div>' +
       '<div class="pg-gauge" aria-label="피버 게이지"><span>🔥 피버</span><div class="pg-gauge-track"><i id="pgGauge"></i></div><span id="pgGaugePct">' + (G ? Math.round(G.gauge || 0) : 0) + '%</span></div>' +
       '<div class="pg-wrap"><div class="pg-board" role="application" aria-label="알지팡 판 · 이웃한 두 그림을 밀어서 바꿔요">' + '</div>' + cover + '</div>' +
-      (play ? '<div class="pg-tools"><button class="btn btn--cosmos btn--sm" data-act="pg-pause">' + (G.paused ? '▶ 재개' : '⏸ 일시정지') + '</button><button class="btn btn--cosmos btn--sm" data-act="pg-sound">' + (p.mute ? '🔇 소리 켜기' : '🔊 소리 끄기') + '</button></div><p class="cap" style="text-align:center">캐릭터를 밀거나 두 칸을 눌러 바꿔요 · 아이템·특수타일은 누르는 순간 바로 발동 · 연달아 눌러도 대기열로 전부 사용</p>'
+      (play ? '<div class="pg-tools"><button class="btn btn--cosmos btn--sm" data-act="pg-pause">' + (G.paused ? '▶ 재개' : '⏸ 일시정지') + '</button><button class="btn btn--cosmos btn--sm" data-act="pg-sound">' + (p.mute ? '🔇 소리 켜기' : '🔊 소리 끄기') + '</button>' +
+        (G.mode === 'inf' ? '<button class="btn btn--primary btn--sm" data-act="pg-inf-end">🏆 종료하고 랭킹 등록</button>' : '') + '</div><p class="cap" style="text-align:center">캐릭터를 밀거나 두 칸을 눌러 바꿔요 · 아이템·특수타일은 누르는 순간 바로 발동 · 연달아 눌러도 대기열로 전부 사용</p>'
         : '<div class="card card--soft" style="gap:6px"><div class="section-head"><span class="cap">지금까지 ' + fmt(p.plays) + '판 · 아이템 ' + fmt(p.items) + '개 획득</span><span class="cap">' + NAME.slice(0, DIFFS[p.diff].kinds).join(' · ') + '</span></div>' +
           '<p class="cap">소비자 기본 목숨 3개·관리자 무제한, 아이템 먹을 때마다 목숨 +1(증가 횟수 무제한, 관리자는 ♥×∞ +N 표시). 블록 매치 점수는 4·5개 ×2, 6개 ×4, 7개 ×8, 8개 ×16, 9개 ×32, 10개 ×64처럼 개수 1개 늘 때마다 곱절이에요 — 판 최대 49개면 ×35,184,372,088,832까지 올라가요. 콤보는 무제한 — 3연쇄부터 시간 추가, 점수는 연쇄마다 곱절(×2·×4·×8…). 스테이지 클리어하면 축하 화면에서 멈추고 다음 스테이지 버튼을 눌러야 넘어가요(+15초, 보스 +25초).</p>' + itemLegend + '</div>') +
       '</main>' + (play ? '' : tabbar('pang')) + '</div>';
@@ -1301,7 +1443,7 @@
     X.acts['pg-quit'](); return true;
   });
 
-  /* 스테이지 선택 — 500단계, 클리어하면 다음 단계 해금, 5단계마다 보스 */
+  /* 스테이지 선택 — 999단계, 클리어하면 다음 단계 해금, 5단계마다 보스, 999 클리어 시 무한 스테이지 자동 진입 */
   S.pangstage = function (st) {
     const p = P(st), unl = st.admin ? STAGE_MAX : p.unlocked;
     let cells = '';
@@ -1311,6 +1453,8 @@
         (locked ? ' disabled aria-label="스테이지 ' + n + ' 잠김"' : ' data-act="pg-stage-pick" data-n="' + n + '" aria-label="스테이지 ' + n + ' 선택"') + '>' +
         (locked ? ic('lock', 'ic--s') : '<b>' + n + '</b>') + (boss ? '<span>보스</span>' : '') + '</button>';
     }
+    /* 0.36.2 999 클리어 시 999 옆 칸에 ♾️ 무한 표시 추가 (누르면 무한 스테이지 시작) */
+    if (infUnlocked(st)) cells += '<button class="pg-stage-cell is-inf" data-act="pg-inf-start" aria-label="무한 스테이지 시작"><b>♾️</b><span>무한</span></button>';
     const sel = p.selStage || 1;
     return '<div class="screen">' + appbar({ back: true, title: '스테이지 선택', eyebrow: '알지팡 · 해금 ' + unl + '/' + STAGE_MAX + (st.admin ? ' · 관리자 테스트' : '') }) +
       '<main class="content" style="gap:12px">' +
@@ -1318,12 +1462,12 @@
       '<div class="num num--lg" style="color:#fff">' + (sel % 5 === 0 ? '보스 ' : '') + sel + '단계</div>' +
       '<p class="cap" style="color:var(--cosmos-muted)">' + DIFFS[p.diff].label + ' 기준 목표 ' + fmt(stageTarget(p.diff, sel)) + '점 · 클리어하면 다음 스테이지 해금 + 시간 보너스' + (sel % 5 === 0 ? ' · 보스는 목표가 높고 보너스도 커요' : '') + '</p>' +
       '<button class="btn btn--primary" data-act="pg-stage-go">' + ic('play', 'ic--s') + ' 이 스테이지로 시작</button></div>' +
-      '<div class="pg-stage-jump">' + [1, 51, 101, 151, 201, 251, 301, 351, 401, 451].map(n => '<button class="pg-jump-chip' + (sel >= n && sel < n + 50 ? ' is-on' : '') + '" data-act="pg-stage-jump" data-n="' + n + '">' + n + '–' + (n + 49) + '</button>').join('') +
+      '<div class="pg-stage-jump">' + [1, 101, 201, 301, 401, 501, 601, 701, 801, 901].map(n => '<button class="pg-jump-chip' + (sel >= n && sel < n + 100 ? ' is-on' : '') + '" data-act="pg-stage-jump" data-n="' + n + '">' + n + '–' + Math.min(STAGE_MAX, n + 99) + '</button>').join('') +
       '<button class="pg-jump-chip" data-act="pg-stage-jump" data-n="' + unl + '">해금 끝 ' + unl + '</button></div>' +
       '<div class="pg-stage-grid">' + cells + '</div>' +
       '<div class="pg-stage-sticky"><span>' + (sel % 5 === 0 ? '👑 보스 ' : '') + sel + '단계 · 목표 ' + fmt(stageTarget(p.diff, sel)) + '점</span>' +
       '<button class="btn btn--primary btn--sm" data-act="pg-stage-go">' + ic('play', 'ic--s') + ' 바로 시작</button></div>' +
-      '<p class="cap">' + (st.admin ? '관리자 테스트 모드: 500단계 전부 열려 있어요. 원하는 단계를 눌러 바로 시작하세요.' : '잠긴 스테이지는 앞 단계를 클리어하면 열려요.') + ' 난이도는 단계가 오를수록 목표 점수가 높아져요.</p>' +
+      '<p class="cap">' + (st.admin ? '관리자 테스트 모드: 999단계 전부 열려 있어요. 원하는 단계를 눌러 바로 시작하세요.' : '잠긴 스테이지는 앞 단계를 클리어하면 열려요.') +  (infUnlocked(st) ? ' 999 옆 ♾️ 무한을 누르면 무한 스테이지가 시작돼요.' : ' 스테이지 999를 클리어하면 999 옆에 ♾️ 무한이 표시되고 무한 스테이지로 자동 진입해요.') + ' 무한모드는 999와 모든 설정이 같고 점수만 무제한이며, 시간이 끝나면 오로지 점수로만 랭킹에 등록돼요. 랭킹 등록은 회원 등록 시에만 가능해요.</p>' +
       '</main></div>';
   };
 
@@ -1333,27 +1477,52 @@
   };
   X.leave.pangstage = function () { window.__pgStageScrolled = false; };
 
+  /* 모든 회원 공유 무한 랭킹 — 등록은 무한모드에서만, 순위는 오로지 점수로만.
+     서버 랭킹을 받아 모든 회원의 최고 점수를 함께 보여 주고, 오프라인이면 기기 기록과 등록 대기를 표시한다. */
   S.pangrank = function (st) {
-    const p = P(st), R = st.pangRank;
-    const rows = R && Array.isArray(R.top) && R.top.length ? '<div class="list list--card">' + R.top.map((x, i) => '<div class="pg-rank' + (x.mine ? ' is-me' : '') + '"><span class="no">' + (i + 1) + '</span><span>' + AT.escHtml(x.nick) + (x.mine ? ' (나)' : '') + '</span><span class="pt">' + fmt(x.score) + '</span></div>').join('') + '</div>'
-      : '<div class="empty-box">' + ic('trophy') + '<p class="body">' + (R && R.error ? '랭킹을 불러오지 못했어요. 연결되면 다시 보여 드려요.' : R ? '이번 주 첫 기록의 주인공이 되어 보세요.' : '랭킹을 불러오는 중…') + '</p></div>';
-    return '<div class="screen">' + appbar({ back: true, title: '이번 주 랭킹', eyebrow: '알지팡' }) +
-      '<main class="content" style="gap:12px"><div class="card card--cosmos"><div class="label" style="color:var(--cosmos-muted)">내 최고 점수</div><div class="section-head"><span class="num num--lg" style="color:#fff">' + fmt(p.best) + '점</span>' +
-      (R && R.me && R.me.rank ? '<span class="pill pill--cosmos">이번 주 ' + R.me.rank + '위 · ' + fmt(R.me.score) + '점</span>' : '') + '</div>' +
-      '<div class="cap" style="color:var(--cosmos-muted)">최고 스테이지 ' + p.stageBest + ' · 아이템 ' + fmt(p.items) + '개 획득 · ' + fmt(p.plays) + '판</div></div>' + rows +
-      '<p class="cap">랭킹은 매주 월요일 0시에 새로 시작해요. 이름은 광장 › 내 이름에서 바꿀 수 있어요.</p></main></div>';
+    const p = P(st), R = p.infShared, shared = !!(R && Array.isArray(R.top) && R.top.length);
+    const list = shared ? R.top : p.infRank;
+    const rows = list.length ? '<div class="list list--card">' + list.map((x, i) => '<div class="pg-rank' + (x.mine ? ' is-me' : '') + '"><span class="no">' + (i + 1) + '</span><span>' + AT.escHtml(x.nick) + (x.mine ? ' (나)' : '') + '</span><span class="pt">' + fmtScore(x.score) + '점</span></div>').join('') + '</div>'
+      : '<div class="empty-box">' + ic('trophy') + '<p class="body">' + (R && R.error ? '공유 랭킹을 불러오지 못했어요. 연결되면 모든 회원 점수가 보여요.' : infUnlocked(st) ? '아직 공유 랭킹 기록이 없어요. 첫 랭킹의 주인공이 되어 보세요.' : '스테이지 999를 클리어하면 무한 스테이지와 공유 랭킹이 열려요.') + '</p></div>';
+    const pending = p.infQ.length;
+    return '<div class="screen">' + appbar({ back: true, title: '모든 회원 무한 랭킹', eyebrow: '알지팡 · 오로지 점수로만 순위' }) +
+      '<main class="content" style="gap:12px"><div class="card card--cosmos"><div class="label" style="color:var(--cosmos-muted)">내 무한모드 최고 점수</div><div class="section-head"><span class="num num--lg" style="color:#fff">' + fmtScore(scoreText(p.infBest)) + '점</span>' +
+      (infUnlocked(st) ? '<button class="btn btn--primary btn--sm" data-act="pg-inf-start">♾️ 무한모드 시작</button>' : '<span class="pill pill--cosmos">🔒 999 클리어 시 해금</span>') + '</div>' +
+      '<div class="cap" style="color:var(--cosmos-muted)">' + (R && R.me ? '공유 랭킹 ' + fmt(R.me.rank) + '위 · ' + fmtScore(R.me.score) + '점 · ' : '') +
+      (R && R.total ? '참여 회원 ' + fmt(R.total) + '명 · ' : '') + '무한모드 ' + fmt(p.infPlays) + '판' +
+      (pending ? ' · 등록 대기 ' + pending + '건(연결되면 자동 등록)' : '') +
+      (p.infHold ? ' · 보관 점수 ' + fmtScore(p.infHold.score) + '점(회원 등록 후 자동 등록)' : '') + '</div>' +
+      (memberRegistered(st) ? '<div class="cap" style="color:var(--cosmos-muted)">회원 등록 완료 · 랭킹은 회원끼리 공유돼요 · 랭킹 삭제는 관리자만 가능해요</div>'
+        : '<div class="cap" style="color:var(--cosmos-muted)">랭킹 등록은 회원 등록 시에만 가능해요. 광장 이름을 등록하면 보관 점수가 공유 랭킹에 자동 등록돼요.</div><button class="btn btn--primary btn--sm" data-act="sn-nick">회원 등록하기</button>') +
+      '</div>' + rows +
+      '<p class="cap">모든 회원이 무한 스테이지 점수를 등록하고 함께 보는 공유 랭킹이에요. 회원마다 최고 점수 한 줄만 남고, 순위는 콤보·스테이지·난이도와 관계없이 오로지 점수로만 정해져요. 무한 스테이지는 선택 난이도의 999와 시간·그림 수·아이템 확률·목숨·피버 충전까지 같고 점수만 무제한이에요. 이름은 광장 › 내 이름에서 바꿀 수 있어요. 랭킹 삭제는 관리자만 가능하며 일반 회원은 지울 수 없어요.</p></main></div>';
   };
+  let rankFetching = false;
   X.after.pangrank = function () {
-    const sync = window.ATSync;
-    const done = (r, err) => { const s = A().state(); if (s.route !== 'pangrank') return; s.pangRank = (err || !r) ? { error: true, top: [], at: Date.now() } : { top: (Array.isArray(r.top) ? r.top : []).slice(0, 50).map(x => ({ nick: String(x.nick || '').slice(0, 20), score: x.score | 0, mine: !!x.mine })), me: r.me && r.me.rank ? { rank: r.me.rank | 0, score: r.me.score | 0 } : null, at: Date.now() }; if (A().canRedraw()) A().render(); };
-    const s = A().state();
-    if (s.pangRank && s.pangRank.at && Date.now() - s.pangRank.at < 15000) return;
-    if (!sync || !sync.call) { if (!s.pangRank || !s.pangRank.error) { s.pangRank = { error: true, top: [], at: Date.now() }; A().render(); } return; }
-    sync.call('pang/top').then(r => done(r.j, !r.ok), () => done(null, true));
+    const sync = window.ATSync, s = A().state(), p = P(s);
+    if (!sync || !sync.call || rankFetching) return;
+    if (p.infShared && !p.infShared.error && !p.infQ.length && Date.now() - (p.infShared.at || 0) < 15000) return;
+    rankFetching = true;
+    (async () => {
+      try {
+        if (sync.now) await sync.now();   /* 등록 대기 점수를 먼저 올린다 */
+        const r = await sync.call('pang/inftop');
+        const st = A().state(), pp = P(st);
+        if (r.ok && applySharedRank(st, r.j)) { A().save(); if (st.route === 'pangrank' && A().canRedraw()) A().render(); }
+        else if (!pp.infShared) { pp.infShared = { top: [], me: null, total: 0, at: Date.now(), error: true }; A().save(); if (st.route === 'pangrank' && A().canRedraw()) A().render(); }
+      } catch (e) {
+        const st = A().state(), pp = P(st);
+        if (!pp.infShared) { pp.infShared = { top: [], me: null, total: 0, at: Date.now(), error: true }; A().save(); if (st.route === 'pangrank' && A().canRedraw()) A().render(); }
+      } finally { rankFetching = false; }
+    })();
   };
 
   Object.assign(X.acts, {
-    'pg-start': start,
+    'pg-start': () => start(),
+    'pg-inf-start': () => { if (G && G.clearWait && G.pendingClear && G.pendingClear.cleared >= STAGE_MAX) { enterInfinite(G); return; } if (G && G.state === 'over') stopGame(); if (G && G.clearWait) { clearTimeout(G.infAutoT); clearInterval(G.clearFx); stopGame(); } A().go('pang'); setTimeout(() => start('inf'), 60); },
+    'pg-inf-end': () => { if (!G || G.mode !== 'inf' || G.state !== 'play') return;
+      const reg = memberRegistered(A().state());
+      A().sheet('무한모드를 종료할까요?', reg ? '지금 점수 ' + fmt(G.score) + '점이 오로지 점수만으로 회원 공유 랭킹에 등록돼요.' : '랭킹 등록은 회원 등록 시에만 가능해요. 지금 점수 ' + fmt(G.score) + '점은 보관되며, 광장 이름을 등록하면 자동 등록돼요.', reg ? '종료하고 랭킹 등록' : '종료하고 점수 보관', () => { finish(); }, false); },
     'pg-pause': () => { if (!G) return; G.paused = !G.paused; G.last = Date.now(); banner(G.paused ? '⏸ 일시정지' : '▶ 다시 시작!', G.paused ? '시간이 멈췄어요' : '캐릭터들이 기다렸어요', 'is-stage'); A().render(); if (!G.paused) drainPending(); },
     'pg-sound': () => { const st = A().state(), p = P(st); p.mute = !p.mute; window.__pgMute = !!p.mute; A().save(); A().render(); if (!p.mute) tone(1046, 0.15, 'sine', 0.07); },
     'pg-next-stage': nextStage,
@@ -1366,16 +1535,18 @@
       if (cell) cell.scrollIntoView({ block: 'center', behavior: 'smooth' }); },
     'pg-stage-go': () => { A().go('pang'); setTimeout(start, 60); },
     'pg-diff': el => { const p = P(A().state()); if (DIFFS[el.dataset.d]) { p.diff = el.dataset.d; A().save(); A().render(); } },
-    'pg-quit': () => A().sheet('게임을 그만둘까요?', '지금 점수는 기록되지 않고, 쓴 하트는 돌아오지 않아요.', '그만두기', () => { stopGame(); A().render(); }, true),
+    'pg-quit': () => { if (G && G.mode === 'inf' && G.state === 'play') { X.acts['pg-inf-end'](); return; }
+      A().sheet('게임을 그만둘까요?', '지금 점수는 기록되지 않고, 쓴 하트는 돌아오지 않아요.', '그만두기', () => { stopGame(); A().render(); }, true); },
     'pg-share': () => {
       const p = P(A().state()); if (!p.last) return;
-      const txt = '알지팡 ' + fmt(p.last.score) + '점, 스테이지 ' + (p.last.stage || 1) + '까지! 가장 긴 연쇄 ' + p.last.combo + '. 내 최고 기록은 ' + fmt(p.best) + '점이에요.';
+      const txt = p.last.inf ? '알지팡 ♾️ 무한 스테이지 ' + fmt(p.last.score) + '점! 랭킹은 오로지 점수로만 정해져요. 내 무한모드 최고 기록은 ' + fmt(p.infBest) + '점이에요.' : '알지팡 ' + fmt(p.last.score) + '점, 스테이지 ' + (p.last.stage || 1) + '까지! 가장 긴 연쇄 ' + p.last.combo + '. 내 최고 기록은 ' + fmt(p.best) + '점이에요.';
       if (window.ATSns) window.ATSns.compose('game', txt); else A().toast('광장 기능을 불러오지 못했어요', 'info');
     }
   });
 
   window.ATPang = {
     state: P, queue: st => P(st).q.slice(), ack: (st, ref) => { const p = P(st); p.q = p.q.filter(x => x.ref !== ref); },
-    _: { runs: runs, plan: plan, settle: settle, findMove: findMove, newBoard: newBoard, shuffle: shuffle, mk: mk, game: () => G, swap: (a, b) => trySwap(a, b), mount: mount, finish: finish, stageTarget: stageTarget, DIFFS: DIFFS, ITEMS: ITEMS, SIZE: SIZE, drain: drainItemsAndMatches, resolve: resolve, activateItem: activateItem, settleRemaining: settleRemaining, start: start }
+    infQueue: st => P(st).infQ.slice(), flushInfHold: flushInfHold, memberRegistered: memberRegistered, ackInf: (st, ref) => { const p = P(st); p.infQ = p.infQ.filter(x => x.ref !== ref); }, applySharedRank: applySharedRank,
+    _: { runs: runs, plan: plan, settle: settle, findMove: findMove, newBoard: newBoard, shuffle: shuffle, mk: mk, game: () => G, swap: (a, b) => trySwap(a, b), mount: mount, finish: finish, stageTarget: stageTarget, feverRate: feverRate, DIFFS: DIFFS, ITEMS: ITEMS, SIZE: SIZE, drain: drainItemsAndMatches, clearCells: clearCells, harvestPending: harvestPending, queueTap: queueTap, drainPending: drainPending, resolve: resolve, activateItem: activateItem, settleRemaining: settleRemaining, start: start, startInf: () => start('inf'), enterInfinite: enterInfinite, maybeFinish: maybeFinish, registerInfScore: registerInfScore, flushInfHold: flushInfHold, memberRegistered: memberRegistered, infUnlocked: infUnlocked, STAGE_MAX: STAGE_MAX, finish: finish }
   };
 })();
