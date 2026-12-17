@@ -300,3 +300,29 @@
 .burn-ov{gap:8px}
 .burn-stage{max-height:46dvh}
 .burn-stage canvas.paper{width:100%;height:100%;object-fit:contain}
+
+/* 성씨 선택 · 이름 2개 · 상장증서 */
+.nm-surgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;max-height:264px;overflow-y:auto;padding:2px;-webkit-overflow-scrolling:touch}
+.nm-surpick{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 2px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);cursor:pointer;min-height:48px}
+.nm-surpick b{font-size:17px;line-height:1.15}.nm-surpick small{font-size:11px;color:var(--ink-3)}
+.nm-surpick.is-on{background:var(--gold-soft);border-color:var(--gold);color:var(--gold-ink)}
+.nm-surshow{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;padding:10px 0 4px}
+.nm-surshow-ko{font-size:44px;font-weight:800;line-height:1.1;letter-spacing:.04em}
+.nm-surshow-en{font-size:20px;font-weight:700;color:var(--gold-ink)}
+.nm-eng{font-size:14px;font-weight:600;color:var(--ink-3);letter-spacing:.02em;margin-top:2px}
+.nm-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+@media(max-width:420px){.nm-two{grid-template-columns:1fr}}
+.nm-twocard{align-items:center;text-align:center;gap:6px}
+.nm-twoko{font-size:34px;font-weight:800;letter-spacing:.04em;line-height:1.15}
+.nm-twoen{font-size:18px;font-weight:700;color:var(--gold-ink)}
+.nm-cert{background:#FFFDF4;color:#2B2118;border:3px solid #B8862B;border-radius:6px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.nm-cert-in{border:1px solid #B8862B;padding:34px 18px 28px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.nm-cert-title{font-size:36px;font-weight:800;letter-spacing:.28em;margin-right:-.28em}
+.nm-cert-sub{font-size:12px;font-weight:700;letter-spacing:.3em;color:#8A6D2F}
+.nm-cert-body{font-size:14.5px;line-height:1.7;color:#4A3B2A;margin:12px 0 4px}
+.nm-cert-ko{font-size:56px;font-weight:800;letter-spacing:.06em;line-height:1.15}
+.nm-cert-en{font-size:24px;font-weight:700;color:#6B5320}
+.nm-cert-mean{font-size:14px;color:#6B5B45;line-height:1.6}
+.nm-cert-date{margin-top:16px;font-size:15px}
+.nm-cert-sign{position:relative;font-size:19px;font-weight:700;padding-right:54px}
+.nm-seal{position:absolute;right:0;top:50%;transform:translateY(-50%) rotate(-6deg);width:46px;height:46px;border:2px solid #C0392B;border-radius:50%;color:#C0392B;font-size:15px;display:flex;align-items:center;justify-content:center;background:rgba(192,57,43,.06)}

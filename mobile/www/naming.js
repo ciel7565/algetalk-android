@@ -56,6 +56,23 @@
     '하 학 한 함 해 허 헌 현 형 호 홍 화 환 황 후 훈 흥 치').split(' ').concat(DOUBLE);
   const SURNAME_SET = new Set(SURNAMES);
 
+  /* 성씨 194개 — 첨부 자료 「한국의 성씨 목록」(통계청 인구주택총조사 기준, 한글·영어 로마자·대표 한자) 그대로 */
+  const SURNAME_INFO = [["가","Ga / Ka","賈"],["간","Gan / Kan","簡"],["갈","Gal / Kal","葛"],["감","Gam / Kam","甘"],["강","Kang / Gang","姜, 康, 强, 剛"],["강전","Gangjeon / Kangjeon","岡田 (복성)"],["개","Gae / Kae","介"],["견","Gyeon / Kyeon","甄, 堅"],["경","Gyeong / Kyeong","慶, 景, 京"],["계","Gye / Kye","桂"],["고","Go / Ko","高"],["곡","Gok / Kok","曲"],["공","Gong / Kong","孔, 公"],["곽","Gwak / Kwak","郭"],["관","Gwan / Kwan","管, 關"],["교","Gyo / Kyo","橋, 喬"],["구","Gu / Koo / Ku","具, 丘, 邱"],["국","Guk / Kook / Kuk","鞠, 國, 菊"],["군","Gun / Kun","君"],["궁","Gung / Kung","弓"],["궉","Gwok / Kwok","鴌"],["권","Kwon / Gwon","權"],["근","Geun / Keun","斤"],["금","Geum / Keum","琴, 金"],["기","Gi / Ki","奇, 箕"],["길","Gil / Kil","吉"],["김","Kim / Gim","金"],["나","Na / Ra","羅"],["난","Nan","欒"],["남","Nam","南"],["남궁","Namgung / Namkoong","南宮 (복성)"],["낭","Nang","浪"],["내","Nae","乃, 奈"],["노","Noh / No / Ro","盧, 魯, 路"],["뇌","Noe","雷"],["누","Nu","樓"],["단","Dan","段, 單"],["담","Dam","譚"],["당","Dang","唐"],["대","Dae","大"],["도","Do","都, 陶, 道"],["독고","Dokgo","獨孤 (복성)"],["돈","Don","頓"],["동","Dong","董, 童"],["동방","Dongbang","東方 (복성)"],["두","Du / Doo","杜"],["라","Ra / Na","羅"],["란","Ran","欒"],["랑","Rang","浪"],["려","Ryeo / Yeo","呂"],["로","Ro / Noh","盧, 魯, 路"],["뢰","Roe","雷"],["류","Ryu / Yoo / Yu","柳, 劉"],["리","Ri / Lee / Yi","李"],["림","Rim / Lim / Im","林"],["마","Ma","馬, 麻"],["만","Man","萬"],["망절","Mangjeol","網切 (복성)"],["매","Mae","梅"],["맹","Maeng","孟"],["명","Myeong / Myung","明"],["모","Mo","牟, 毛"],["목","Mok","睦"],["묘","Myo","苗"],["묵","Muk","墨"],["문","Moon / Mun","文"],["미","Mi","米"],["민","Min","閔"],["박","Park / Bak / Pak","朴"],["반","Ban / Pan","潘, 班"],["방","Bang / Pang","方, 房, 龐, 邦"],["배","Bae / Pae","裵"],["백","Baek / Paik / Baik","白"],["번","Beon","樊"],["범","Beom / Bum","范, 凡"],["변","Byun / Byeon","邊, 卞"],["보","Bo","保, 寶"],["복","Bok","卜"],["봉","Bong","奉, 鳳"],["부","Bu / Boo","夫, 傅"],["비","Bi","丕"],["빈","Bin","賓, 彬"],["빙","Bing","氷"],["사","Sa","史, 謝, 司"],["사공","Sagong","司空 (복성)"],["산","San","山"],["삼","Sam","森, 杉"],["상","Sang","尙"],["서","Seo / Suh","徐, 西"],["서문","Seomun","西門 (복성)"],["석","Seok / Suk","石, 昔"],["선","Seon / Sun","宣"],["선우","Seonu / Sunwoo","鮮于 (복성)"],["설","Seol / Sul","薛, 偰"],["섭","Seop / Sub","葉"],["성","Sung / Seong","成"],["소","So","蘇, 邵"],["소봉","Sobong","小峰 (복성)"],["손","Son / Sohn","孫"],["송","Song","宋, 松"],["수","Su / Soo","水, 洙"],["순","Sun / Soon","荀, 舜, 淳, 順"],["승","Seung","昇, 承"],["시","Si / Shi","柴, 施"],["신","Shin / Sin","申, 辛, 愼"],["심","Shim / Sim","沈"],["십","Sip","什"],["아","Ah / A","阿"],["안","Ahn / An","安"],["애","Ae","艾"],["야","Ya","夜"],["양","Yang / Ryang","梁, 楊"],["어","Eo / Uh","魚"],["어금","Eogeum","魚金 (복성)"],["엄","Eom / Um","嚴"],["여","Yeo / Ryeo","呂, 余"],["연","Yeon / Youn","延, 連, 燕"],["염","Yeom / Yum","廉"],["엽","Yeop / Yup","葉"],["영","Yeong / Young","永, 榮, 影"],["예","Ye","芮"],["오","Oh / O","吳"],["옥","Ok","玉"],["온","On","溫"],["옹","Ong","邕, 雍"],["왕","Wang","王"],["요","Yo","姚"],["용","Yong","龍"],["우","Woo / U","禹, 于"],["운","Un / Woon","雲, 芸"],["원","Won","元, 袁, 苑"],["위","Wi","魏, 韋"],["유","Yoo / Yu / Ryu","柳, 劉, 兪, 庾"],["육","Yuk / Yook","陸"],["윤","Yoon / Yun","尹"],["은","Eun","殷"],["음","Eum","陰"],["이","Lee / Yi / Rhee","李, 伊, 異"],["인","In","印"],["임","Lim / Im / Yim","林, 任"],["자","Ja","慈"],["장","Jang / Chang","張, 蔣, 章, 莊"],["전","Jeon / Jun / Chun","全, 田, 錢"],["점","Jeom","占"],["정","Jung / Jeong / Chung","鄭, 丁, 程"],["제","Je","諸"],["제갈","Jegal","諸葛 (복성)"],["조","Jo / Cho","趙, 曺"],["종","Jong","宗, 鍾"],["좌","Jwa","左"],["주","Joo / Ju / Chu","周, 朱"],["준","Jun / Joon","俊"],["즙","Jeup","汁"],["증","Jeung","曾, 增"],["지","Ji / Jee","池, 智"],["진","Jin / Chin","陳, 秦, 晉, 眞"],["차","Cha","車"],["창","Chang","昌, 倉"],["채","Chae","蔡"],["천","Cheon / Chun","千, 天"],["초","Cho","楚, 初"],["총","Chong","叢"],["최","Choi / Choe","崔"],["추","Choo / Chu","秋, 鄒"],["쾌","Kwae","快"],["탁","Tak","卓"],["탄","Tan","彈"],["태","Tae","太"],["판","Pan","判"],["팽","Paeng","彭"],["편","Pyeon / Pyun","片"],["평","Pyeong / Pyung","平"],["포","Po","包"],["표","Pyo","表"],["풍","Poong / Pung","風, 馮"],["피","Pi","皮"],["필","Pil","弼"],["하","Ha","河, 夏"],["학","Hak","學"],["한","Han","韓, 漢"],["함","Ham","咸"],["해","Hae","海"],["허","Heo / Hur / Huh","許"],["현","Hyun / Hyeon","玄"],["형","Hyeong / Hyung","邢"],["호","Ho","扈, 胡, 鎬"],["홍","Hong","洪"],["화","Hwa","化"],["환","Hwan","桓"],["황","Hwang","黃"],["황목","Hwangmok","荒木 (복성)"],["황보","Hwangbo","皇甫 (복성)"],["후","Hu / Hoo","侯, 后"],["흥","Heung","興"]];
+  const SUR_INFO = {}; SURNAME_INFO.forEach(x => { SUR_INFO[x[0]] = x; });
+  /* 한글 음절 → 영어 발음 표기 (국립국어원 로마자 표기법 기준 간이 변환) */
+  const ROM_CHO = ['g','kk','n','d','tt','r','m','b','pp','s','ss','','j','jj','ch','k','t','p','h'];
+  const ROM_JUNG = ['a','ae','ya','yae','eo','e','yeo','ye','o','wa','wae','oe','yo','u','wo','we','wi','yu','eu','ui','i'];
+  const ROM_JONG = ['','k','k','k','n','n','n','t','l','k','m','l','l','l','p','l','m','p','p','t','t','ng','t','t','k','t','p','t'];
+  function romanSyl(ch){ const c=ch.charCodeAt(0)-0xAC00; if(c<0||c>11171) return ch;
+    return ROM_CHO[Math.floor(c/588)] + ROM_JUNG[Math.floor((c%588)/28)] + ROM_JONG[c%28]; }
+  const cap = t => t ? t.charAt(0).toUpperCase()+t.slice(1) : t;
+  const roman = hangul => cap(String(hangul||'').split('').map(romanSyl).join(''));
+  const romanHyphen = hangul => String(hangul||'').split('').map(romanSyl).map(cap).join('-');
+  /* 성씨 영어 표기: 자료의 대표 표기(첫 번째) 우선, 없으면 로마자 변환 */
+  const surEng = sur => SUR_INFO[sur] ? SUR_INFO[sur][1].split('/')[0].trim() : roman(sur);
+  const surEngAll = sur => SUR_INFO[sur] ? SUR_INFO[sur][1] : roman(sur);
+  const fullEng = (sur,given) => surEng(sur) + ' ' + roman(given);
+
   /* 이름 풀이: analyze('김', '수연') → { ok, type, rule, nodes, rels, why[], yy } */
   function analyze(sur, given) {
     const full = sur + given;
@@ -183,6 +200,7 @@
     if (['any', '1', '2'].indexOf(n.len) < 0) n.len = '2';
     n.pure = !!n.pure; n.seed = n.seed | 0 || 1;
     if (!Array.isArray(n.saved)) n.saved = [];
+    if (!Array.isArray(n.two)) n.two = []; if (typeof n.certGiven !== 'string') n.certGiven=''; if (typeof n.surQ !== 'string') n.surQ='';
     if (n.saved.length > SAVE_MAX) n.saved.length = SAVE_MAX;   // 예전에 더 많이 저장해 둔 기기
     return n;
   }
@@ -218,6 +236,70 @@
   }
   const seg = (path, cur, opts) => '<div class="seg" role="group">' + opts.map(o => '<button class="' + (cur === o[0] ? 'is-on' : '') + '" data-set="' + path + '" data-val="' + o[0] + '" aria-pressed="' + (cur === o[0]) + '">' + o[1] + '</button>').join('') + '</div>';
 
+
+  /* ---------- 성씨 선택 · 이름 2개 · 상장증서 ---------- */
+  function surGrid(q, cur){
+    q=String(q||'').trim().toLowerCase();
+    const list=SURNAME_INFO.filter(x=>!q||x[0].indexOf(q)>=0||x[1].toLowerCase().indexOf(q)>=0);
+    if(!list.length) return '<p class="cap">찾는 성씨가 없어요. 한글 또는 영어로 다시 찾아 보세요.</p>';
+    return list.map(x=>'<button class="nm-surpick'+(x[0]===cur?' is-on':'')+'" data-act="nm-pick-sur" data-v="'+esc(x[0])+'" aria-pressed="'+(x[0]===cur)+'"><b>'+esc(x[0])+'</b><small>'+esc(x[1].split('/')[0].trim())+'</small></button>').join('');
+  }
+  function surShow(sur){
+    if(!validSur(sur)) return '<p class="cap">아래에서 성씨를 선택하면 한글과 영어 발음이 나와요.</p>';
+    const info=SUR_INFO[sur];
+    return '<div class="nm-surshow"><div class="nm-surshow-ko">'+esc(sur)+'</div><div class="nm-surshow-en">'+esc(surEngAll(sur))+'</div>'+
+      (info?'<div class="cap">대표 한자 '+esc(info[2])+'</div>':'')+
+      '<button class="btn btn--xs btn--outline" data-act="nm-speak" data-v="'+esc(sur)+'">발음 듣기</button></div>';
+  }
+  function twoCards(st){
+    const n=N(st);
+    if(!n.two.length||!validSur(n.sur)) return '';
+    return '<div class="nm-two">'+n.two.slice(0,2).map((g,i)=>{ const r=analyze(n.sur,g); return '<div class="card nm-twocard"><div class="cap">이름 '+(i+1)+'</div>'+
+      '<div class="nm-twoko">'+esc(n.sur+g)+'</div><div class="nm-twoen">'+esc(fullEng(n.sur,g))+'</div><div class="cap">'+esc(romanHyphen(n.sur+g))+'</div>'+
+      (r?verdict(r):'')+'<div class="btn-row"><button class="btn btn--sm btn--outline" data-act="nm-speak" data-v="'+esc(n.sur+g)+'">발음 듣기</button>'+
+      '<button class="btn btn--sm btn--primary" data-act="nm-cert" data-given="'+esc(g)+'">이 이름 선택</button></div></div>'; }).join('')+'</div>'+
+      '<p class="cap">소리 내어 발음해 보고 마음에 드는 이름을 선택하면 상장증서를 보여 드려요. 뜻풀이 양식은 준비 중이에요.</p>';
+  }
+  function certHtml(st){
+    const n=N(st), g=n.certGiven, sur=n.sur, r=g?analyze(sur,g):null, pure=g?PURE.find(p=>p[0]===g):null;
+    const today=new Date(), date=today.getFullYear()+'년 '+(today.getMonth()+1)+'월 '+today.getDate()+'일';
+    return '<div class="nm-cert" id="nmCert"><div class="nm-cert-in">'+
+      '<div class="nm-cert-title">상 장 증 서</div><div class="nm-cert-sub">CERTIFICATE OF NAME</div>'+
+      '<p class="nm-cert-body">아래 이름은 성씨의 소리와 오행의 원리에 따라<br>정성껏 지은 이름임을 증명합니다.</p>'+
+      '<div class="nm-cert-ko">'+esc(sur+g)+'</div><div class="nm-cert-en">'+esc(fullEng(sur,g))+'</div>'+
+      '<div class="cap">'+esc(romanHyphen(sur+g))+(SUR_INFO[sur]?' · '+esc(sur)+'('+esc(SUR_INFO[sur][2])+')':'')+'</div>'+
+      '<p class="nm-cert-mean">'+(pure?esc('순우리말 ‘'+pure[0]+'’ — '+pure[2]):'뜻풀이는 준비 중이에요.')+(r&&r.ok?'<br>'+esc(RULE[r.rule])+'의 이름':'')+'</p>'+
+      '<div class="nm-cert-date">'+date+'</div><div class="nm-cert-sign">알지톡 · 일초선생<span class="nm-seal">일초</span></div>'+
+      '</div></div>';
+  }
+  function downloadCert(st){
+    const n=N(st), sur=n.sur, g=n.certGiven; if(!g) return;
+    const cv=document.createElement('canvas'); cv.width=1240; cv.height=1754; const x=cv.getContext('2d');
+    x.fillStyle='#FFFDF4'; x.fillRect(0,0,1240,1754);
+    x.strokeStyle='#B8862B'; x.lineWidth=10; x.strokeRect(48,48,1144,1658);
+    x.lineWidth=3; x.strokeRect(78,78,1084,1598);
+    x.fillStyle='#2B2118'; x.textAlign='center';
+    x.font='700 92px sans-serif'; x.fillText('상 장 증 서',620,300);
+    x.font='600 34px sans-serif'; x.fillStyle='#8A6D2F'; x.fillText('CERTIFICATE OF NAME',620,365);
+    x.fillStyle='#4A3B2A'; x.font='400 40px sans-serif';
+    x.fillText('아래 이름은 성씨의 소리와 오행의 원리에 따라',620,520);
+    x.fillText('정성껏 지은 이름임을 증명합니다.',620,585);
+    x.fillStyle='#1E160E'; x.font='700 190px sans-serif'; x.fillText(sur+g,620,850);
+    x.font='600 72px sans-serif'; x.fillStyle='#6B5320'; x.fillText(fullEng(sur,g),620,970);
+    x.font='400 40px sans-serif'; x.fillStyle='#6B5B45'; x.fillText(romanHyphen(sur+g),620,1050);
+    const pure=PURE.find(p=>p[0]===g);
+    x.font='400 42px sans-serif'; x.fillText(pure?('순우리말 ‘'+pure[0]+'’ — '+pure[2]):'뜻풀이는 준비 중이에요.',620,1200);
+    const t=new Date(); x.font='400 44px sans-serif'; x.fillStyle='#2B2118';
+    x.fillText(t.getFullYear()+'년 '+(t.getMonth()+1)+'월 '+t.getDate()+'일',620,1420);
+    x.font='700 52px sans-serif'; x.fillText('알지톡 · 일초선생',620,1530);
+    x.strokeStyle='#C0392B'; x.lineWidth=5; x.beginPath(); x.arc(930,1500,72,0,Math.PI*2); x.stroke();
+    x.fillStyle='#C0392B'; x.font='700 44px sans-serif'; x.fillText('일초',930,1516);
+    const done=blob=>{ if(!blob){A().toast('증서를 만들지 못했어요','info');return;}
+      const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+      a.download='알지톡-상장증서-'+sur+g+'.png'; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href),4000); A().toast('상장증서를 다운로드했어요','download'); };
+    if(cv.toBlob) cv.toBlob(done,'image/png'); else A().toast('이 기기에서는 다운로드를 지원하지 않아요','info');
+  }
   /* ---------- 작명 탭 ---------- */
   S.naming = function (st) {
     const n = N(st), ok = validSur(n.sur);
@@ -227,7 +309,14 @@
       '<main class="content" style="gap:12px">' +
       dosa('성씨를 알려 주게. 훈민정음 <b>소리의 오행</b>이 서로 살리는 이름을 골라 주겠네.') +
       '<div class="card"><div class="field"><label for="nmSur">성(姓)</label><div class="nm-sur"><input class="input" id="nmSur" value="' + esc(n.sur) + '" maxlength="2" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="김 · 제갈 · 선우" aria-describedby="nmType"><span class="cap">한글 한 글자 또는 두 글자<br>복성·희귀 성 모두 가능해요</span></div></div>' +
-      '<div id="nmType" aria-live="polite" style="display:flex;flex-direction:column;gap:8px">' + typeCard(n.sur) + '</div>' + '</div>' +
+      '<div id="nmSurShow">' + surShow(n.sur) + '</div>' +
+      '<div id="nmType" aria-live="polite" style="display:flex;flex-direction:column;gap:8px">' + typeCard(n.sur) + '</div>' +
+      '<div class="field"><label for="nmSurQ">성씨 선택 (194개)</label><input class="input" id="nmSurQ" value="' + esc(n.surQ) + '" autocomplete="off" spellcheck="false" placeholder="한글 또는 영어로 찾기 · 예) 김, Kim, 제갈"></div>' +
+      '<div class="nm-surgrid" id="nmSurGrid">' + surGrid(n.surQ, n.sur) + '</div></div>' +
+      '<div class="card card--gold"><h3 class="h3">결제 후 이름 2개 생성</h3><p class="body" style="color:var(--ink-2)">선택한 성씨에 맞는 원리(소리오행)로 이름 2개를 만들어 드려요. 한글 아래 영어 발음을 함께 보여 드리고, 발음해 보고 선택하면 상장증서를 다운로드할 수 있어요.</p>' +
+      (st.admin ? '<button class="btn btn--primary" data-act="nm-two"' + (ok?'':' disabled') + '>관리자 테스트 · 이름 2개 생성</button>'
+                : '<button class="btn btn--primary" data-act="nm-two">결제하고 이름 2개 받기 · 결제 준비 중</button><p class="cap">결제 기능은 준비 중이라 지금은 결제할 수 없어요.</p>') +
+      twoCards(st) + '</div>' +
       '<div class="card"><div class="field"><label>이름 느낌</label>' + seg('naming.gender', n.gender, [['all', '두루'], ['f', '여자 이름'], ['m', '남자 이름']]) + '</div>' +
       '<div class="field"><label>글자 수</label>' + seg('naming.len', n.len, [['2', '두 글자'], ['1', '외자'], ['any', '상관없음']]) + '</div>' +
       '<div class="section-head"><div class="row-main"><div class="row-title">순우리말 이름만</div><div class="row-sub">하늘 · 가람 · 다온처럼 뜻이 있는 우리말</div></div><button class="toggle' + (n.pure ? ' is-on' : '') + '" role="switch" aria-checked="' + n.pure + '" aria-label="순우리말 이름만" data-set="naming.pure"></button></div></div>' +
@@ -271,6 +360,16 @@
       '<button class="btn btn--secondary" data-act="nm-share">' + ic('chat', 'ic--s') + ' 광장에 자랑</button></div></div></div>';
   };
 
+  S.namecert = function (st) {
+    const n = N(st);
+    if (!validSur(n.sur) || !n.certGiven) return S.naming(st);
+    return '<div class="screen">' + appbar({ back: true, title: '상장증서', eyebrow: '선택한 이름' }) +
+      '<main class="content" style="gap:12px">' + certHtml(st) +
+      '<p class="cap">증서 양식과 뜻풀이는 준비 중이에요. 지금은 기본 양식으로 보여 드려요.</p></main>' +
+      '<div class="cta"><div class="btn-row"><button class="btn btn--outline" data-act="nm-speak" data-v="' + esc(n.sur + n.certGiven) + '">발음 듣기</button>' +
+      '<button class="btn btn--primary" data-act="nm-cert-download">' + ic('download', 'ic--s') + ' 상장증서 다운로드</button></div></div></div>';
+  };
+
   S.namecheck = function (st) {
     const n = N(st);
     return '<div class="screen">' + appbar({ back: true, title: '이름 풀이하기', eyebrow: '세종대왕 작명법' }) +
@@ -305,12 +404,14 @@
     const sync = () => {                                        // 한글 조합 중에는 화면을 통째로 다시 그리지 않고 안내만 바꾼다
       const v = hangulOnly(inp.value, 2), n = N(A().state());
       if (v === n.sur) return;
-      n.sur = v; box.innerHTML = typeCard(v); go.disabled = !validSur(v); A().save();
+      n.sur = v; box.innerHTML = typeCard(v); const ss=phone.querySelector('#nmSurShow'); if(ss) ss.innerHTML=surShow(v); const gr=phone.querySelector('#nmSurGrid'); if(gr) gr.innerHTML=surGrid(n.surQ,v); go.disabled = !validSur(v); A().save();
     };
     inp.addEventListener('input', sync);
     inp.addEventListener('compositionend', sync);
     inp.addEventListener('blur', () => { const v = hangulOnly(inp.value, 2); if (inp.value !== v) inp.value = v; sync(); });
     inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); inp.blur(); if (validSur(N(A().state()).sur)) X.acts['nm-suggest'](); } });
+    const q = phone.querySelector('#nmSurQ'), gr = phone.querySelector('#nmSurGrid');
+    if (q && gr) q.addEventListener('input', () => { const n = N(A().state()); n.surQ = q.value; gr.innerHTML = surGrid(q.value, n.sur); });
   };
   X.after.namecheck = function (st, phone) {
     const inp = phone.querySelector('#nmFullIn'); if (!inp) return;
@@ -331,6 +432,22 @@
       if (!validSur(n.sur)) { A().toast('성을 한글로 넣어 주세요', 'info'); return; }
       n.count = (n.count | 0) + 1; A().go('namelist');
     },
+    'nm-pick-sur': el => { const n = N(A().state()); n.sur = hangulOnly(el.dataset.v, 2); n.two = []; n.certGiven=''; A().save(); A().render(); },
+    'nm-two': () => {
+      const st = A().state(), n = N(st);
+      if (!st.admin) { A().toast('결제 기능은 준비 중입니다 · 지금은 결제할 수 없어요', 'lock'); return; }
+      if (!validSur(n.sur)) { A().toast('먼저 성씨를 선택해 주세요', 'info'); return; }
+      n.seed++; const list = suggest(n.sur, { gender: n.gender, len: '2', pure: n.pure, seed: n.seed, limit: 2 });
+      n.two = list.map(c => c.given); A().save(); A().render();
+      A().toast(n.two.length ? '이름 ' + n.two.length + '개를 만들었어요' : '이름을 만들지 못했어요', 'sparkle');
+    },
+    'nm-speak': el => {
+      const v = hangulOnly(el.dataset.v, 5); if (!v) return;
+      try { const u = new SpeechSynthesisUtterance(v); u.lang = 'ko-KR'; u.rate = 0.85; speechSynthesis.cancel(); speechSynthesis.speak(u); }
+      catch (e) { A().toast('이 기기에서는 발음 듣기를 지원하지 않아요', 'info'); }
+    },
+    'nm-cert': el => { const n = N(A().state()); n.certGiven = hangulOnly(el.dataset.given, 3); A().save(); A().go('namecert'); },
+    'nm-cert-download': () => downloadCert(A().state()),
     'nm-more': () => { const n = N(A().state()); n.seed++; A().render(); const c = A().phone.querySelector('.content'); if (c) c.scrollTop = 0; A().toast('다른 이름을 골랐어요', 'refresh'); },
     'nm-open': el => { const n = N(A().state()); n.cur = { sur: hangulOnly(el.dataset.sur, 2), given: hangulOnly(el.dataset.given, 3) }; A().go('namedetail'); },
     'nm-save': el => {
@@ -354,5 +471,5 @@
     }
   });
 
-  window.ATName = { analyze: analyze, suggest: suggest, splitName: splitName, surnames: SURNAMES, doubleSurnames: DOUBLE, state: N, saved: st => N(st).saved.slice(0, SAVE_MAX) };
+  window.ATName = { analyze: analyze, suggest: suggest, splitName: splitName, surnames: SURNAMES, surnameInfo: SURNAME_INFO, surEng: surEng, roman: roman, fullEng: fullEng, doubleSurnames: DOUBLE, state: N, saved: st => N(st).saved.slice(0, SAVE_MAX) };
 })();
