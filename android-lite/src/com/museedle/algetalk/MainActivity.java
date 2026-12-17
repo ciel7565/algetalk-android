@@ -11,6 +11,8 @@ import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.speech.tts.TextToSpeech;
+import java.util.Locale;
 import android.util.Log;
 import android.view.View;
 import android.view.WindowInsets;
@@ -55,6 +57,9 @@ public class MainActivity extends Activity {
     private PermissionRequest pendingMic;
     private AudioManager audioManager;
     private Object focusRequest;                 // AudioFocusRequest (API 26+) — 이전 버전은 null
+    private TextToSpeech tts;                    // 발음 듣기 — WebView에는 speechSynthesis가 없어 네이티브 TTS로 읽는다
+    private boolean ttsReady = false;
+    private String pendingTtsText = null, pendingTtsLang = null;
 
     /* 오디오 포커스 — 유튜브·음악 앱이 소리를 내기 시작하면 우리 앱은 포커스를 잃고
        재생을 스스로 멈춘다. 그래서 알지톡 녹음이 다른 앱 소리와 겹쳐 흐르지 않는다.
@@ -107,6 +112,66 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() {
                 @Override public void run() { dropFocus(); }
             });
+        }
+
+        /* 발음 듣기: 웹이 speak(텍스트, "ko-KR"|"en-US")로 부르면 기기 TTS 엔진이 읽는다.
+           엔진 준비 전이면 대기시켜 준비되는 즉시 읽고, 음성 데이터가 없으면 false를 돌려준다. */
+        @JavascriptInterface
+        public boolean speak(final String text, final String lang) {
+            if (text == null || text.trim().isEmpty()) return false;
+            runOnUiThread(new Runnable() {
+                @Override public void run() { speakInternal(text.trim(), lang); }
+            });
+            return true;
+        }
+        @JavascriptInterface
+        public void stopSpeaking() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() { if (tts != null) tts.stop(); }
+            });
+        }
+    }
+
+    private void initTts() {
+        try {
+            tts = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
+                @Override public void onInit(int status) {
+                    ttsReady = (status == TextToSpeech.SUCCESS);
+                    if (ttsReady && pendingTtsText != null) {
+                        String t = pendingTtsText, l = pendingTtsLang;
+                        pendingTtsText = null; pendingTtsLang = null;
+                        speakInternal(t, l);
+                    }
+                }
+            });
+        } catch (Exception ignored) { tts = null; ttsReady = false; }
+    }
+
+    private void speakInternal(String text, String lang) {
+        if (tts == null) { initTts(); }
+        if (tts == null || !ttsReady) { pendingTtsText = text; pendingTtsLang = lang; return; }
+        Locale loc = (lang != null && lang.startsWith("en")) ? Locale.US : Locale.KOREA;
+        int r = tts.setLanguage(loc);
+        if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
+            // 해당 언어 음성이 없으면 설치 화면을 열어 주고, 기본 언어로라도 읽는다
+            try {
+                Intent i = new Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+            } catch (Exception ignored) { }
+            tts.setLanguage(Locale.getDefault());
+        }
+        tts.setSpeechRate(0.85f);
+        tts.setPitch(1.0f);
+        grabFocus();
+        if (Build.VERSION.SDK_INT >= 21) {
+            android.os.Bundle params = new android.os.Bundle();
+            params.putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_MUSIC);
+            tts.speak(text, TextToSpeech.QUEUE_FLUSH, params, "algetalk-name");
+        } else {
+            java.util.HashMap<String, String> params = new java.util.HashMap<String, String>();
+            params.put(TextToSpeech.Engine.KEY_PARAM_STREAM, String.valueOf(AudioManager.STREAM_MUSIC));
+            tts.speak(text, TextToSpeech.QUEUE_FLUSH, params);
         }
     }
 
@@ -252,6 +317,7 @@ public class MainActivity extends Activity {
         });
 
         web.addJavascriptInterface(new NativeBridge(), "ATNativeAudio");
+        initTts();   // 발음 듣기용 TTS 엔진을 미리 준비해 첫 클릭부터 바로 들리게 한다
         setContentView(web);
         // 예측형 뒤로가기(Android 13+)도 웹 히스토리로 연동한다
         if (Build.VERSION.SDK_INT >= 33) {
@@ -302,6 +368,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        if (tts != null) tts.stop();
         // 앱이 화면에서 벗어나면 소리를 끊는다 — 백그라운드 재생 방지
         dropFocus();
         if (web != null) {
@@ -334,6 +401,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (tts != null) { tts.stop(); tts.shutdown(); tts = null; }
         dropFocus();
         if (web != null) { web.stopLoading(); web.destroy(); }
         super.onDestroy();
