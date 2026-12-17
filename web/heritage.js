@@ -4,6 +4,9 @@
 'use strict';const AT=window.AT,X=window.ATX;if(!AT||!X)return;
 const S=AT.screens,esc=AT.escHtml,appbar=AT.appbar,tabbar=AT.tabbar,ic=AT.ic,A=()=>window.ATApp;
 const INTRO='예전 할머니께서는 장독대에 정안수(맑은 물)를 떠 놓고, 자식과 가정의 안녕과 집안에서 이루어지는 인사만사를 지극정성으로 빌어 소원을 성취하셨습니다. 100일 동안 정갈한 온 마음을 다해 기도하던 이 방식은 한국의 모든 백성이 한결같이 행하던 소원성취 기도문화로, 북두칠성과 삼신할머니, 전택(집터)의 안녕을 향한 간절한 정성이었습니다. 알지톡은 이 한국문화(K-컬처)를 오늘의 화면 위에 재현합니다.';
+/* 0.35.1 용량 최적화: 장군 그림 100장 중 바이트가 완전히 같은 중복을 제거하고
+   날짜→대표 파일 매핑으로 같은 그림을 그대로 보여 준다 (약 3.3MB 절감) */
+const GEN=[1,1,1,1,5,5,5,8,8,10,10,10,10,14,14,14,14,18,18,18,18,22,23,23,23,23,27,27,29,30,31,32,33,34,29,30,31,32,33,34,29,30,31,32,33,34,29,30,31,32,33,34,29,30,31,32,33,34,29,30,31,32,33,34,29,30,31,32,33,34,29,30,31,32,33,34,29,30,31,32,33,34,29,30,31,32,33,34,29,30,31,32,33,34,29,30,31,32,33,100];
 const STARS=[['탐랑',18,92],['거문',58,74],['녹존',98,82],['문곡',132,58],['염정',174,42],['무곡',216,52],['파군',252,24]];
 function jangdok(day,r,extra,rest){
  const a=day<=28, star=a?STARS[Math.floor((day-1)/4)]:null;
@@ -13,7 +16,7 @@ function jangdok(day,r,extra,rest){
  '<div class="jd-copy"><span class="pill pill--gold">제'+day+'일 · '+esc(label)+'</span><h3>장독대 정안수 기도</h3><p>'+esc(r&&r.n?r.n:'오늘의 기도')+'<br>맑은 물에 마음을 비추고 북두칠성·삼신할머니께 가정의 안녕을 빕니다.</p></div>'+
  (extra?'<div class="jd-detail">'+extra+'</div>':'')+
  '<div class="jd-foot">간절 · 일념 · 신념으로, 조급하지 않게 100일을 이어 갑니다</div></section>'+
- '<figure class="jd-general-card" aria-label="제'+day+'일 기도 장군 그림"><img class="jd-general" loading="lazy" decoding="async" src="img/general/'+String(day).padStart(3,'0')+'.webp" alt="제'+day+'일 기도 장군 그림"></figure>'+
+ '<figure class="jd-general-card" aria-label="제'+day+'일 기도 장군 그림"><img class="jd-general" loading="lazy" decoding="async" src="img/general/'+String(GEN[day-1]||day).padStart(3,'0')+'.webp" alt="제'+day+'일 기도 장군 그림"></figure>'+
  (rest?'<div class="jd-rest">'+rest+'</div>':'');
 }
 function introCard(){return '<section class="heritage-card"><span class="pill pill--gold">한국 소원성취 기도문화 · K-컬처</span><h3>할머니의 장독대 정안수 기도</h3><p>'+esc(INTRO)+'</p><p><b>구성:</b> 제1~28일 북두칠성·28숙 성군 기도 + 제29~100일 진택 72령부(가정·집터의 평안). 매일 기도가 끝나면 천신께 다시 발원하고 부적을 소각합니다.</p>'+'</section>';}

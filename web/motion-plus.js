@@ -34,8 +34,18 @@
       requestAnimationFrame(loop); })();
   }
   function boot(){ enhance(document); particles();
-    new MutationObserver(function(ms){ ms.forEach(function(m){
-      m.addedNodes.forEach(function(n){ if(n.nodeType===1) enhance(n.parentNode||document); }); }); })
-      .observe(document.body,{childList:true,subtree:true}); }
+    /* 0.33.0 최적화: HUD 숫자·타일 등 잦은 DOM 변경마다 전체를 훑지 않음.
+       새 화면(.screen)이 들어올 때만 enhance — 게임 중 프레임 비용 제거. */
+    var pending=false;
+    new MutationObserver(function(ms){
+      if(pending) return;
+      for(var i=0;i<ms.length;i++){ var ns=ms[i].addedNodes;
+        for(var j=0;j<ns.length;j++){ var n=ns[j];
+          if(n.nodeType===1 && (n.classList.contains("screen") || (n.querySelector && n.querySelector(".screen:not(.mp-done)")))){
+            pending=true;
+            requestAnimationFrame(function(){ pending=false; enhance(document); });
+            return;
+          } } }
+    }).observe(document.body,{childList:true,subtree:true}); }
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",boot); else boot();
 })();

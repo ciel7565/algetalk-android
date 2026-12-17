@@ -361,7 +361,7 @@
 .pg-lux.is-five .pg-lux-rays{background:repeating-conic-gradient(from 0deg,rgba(255,224,138,.48) 0 10deg,rgba(238,90,123,.18) 10deg 16deg,transparent 16deg 24deg);animation-duration:3.6s}
 .pg-lux-spark i{position:absolute;top:-5%;width:8px;height:14px;border-radius:2px;box-shadow:0 0 10px rgba(255,215,0,.9);animation:pgConfetti linear both}
 .pg-lux-badge{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:1px;padding:13px 28px 15px;border-radius:22px;text-align:center;color:#3A2400;background:linear-gradient(145deg,#FFF6D8,#FFD27A 42%,#F2A33A 72%,#FFE9A8);border:2px solid rgba(255,255,255,.9);box-shadow:0 18px 44px rgba(0,0,0,.45),0 0 0 5px rgba(255,210,122,.4),0 0 44px 10px rgba(255,190,60,.75),inset 0 2px 0 #fff;animation:pgLuxBadge .95s cubic-bezier(.18,1.75,.35,1) both;white-space:nowrap}
-.pg-lux-badge small{font-size:11px;font-weight:900;letter-spacing:.2em;color:#8A5A00}
+.pg-lux-badge small{font-size:11px;font-weight:900;letter-spacing:.2em;color:#6B4300}
 .pg-lux-badge b{font-size:31px;font-weight:900;line-height:1.05;letter-spacing:-.02em}
 .pg-lux-badge strong{font-size:25px;font-weight:900;line-height:1.1;background:linear-gradient(90deg,#B45309,#EE5A7B,#5B3FE0,#B45309);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:pgShine 1.1s linear infinite}
 .pg-lux.is-five .pg-lux-badge{padding:16px 34px 18px;border-color:#FFD700;box-shadow:0 22px 54px rgba(0,0,0,.5),0 0 0 6px rgba(255,215,0,.5),0 0 64px 16px rgba(255,190,60,.95),inset 0 2px 0 #fff;animation-duration:1.2s}
@@ -371,6 +371,736 @@
 .pg-tile.is-lux-pop,.pg-tile.is-lux-pop5{z-index:4}
 .pg-tile.is-lux-pop>i{box-shadow:0 0 0 3px #FFD700,0 0 26px 8px rgba(255,215,0,.95),inset 0 0 0 2px #fff;filter:brightness(1.65) saturate(1.45);transform:scale(1.28) rotate(14deg);transition:transform .24s cubic-bezier(.2,1.7,.4,1),filter .2s ease}
 .pg-tile.is-lux-pop5>i{box-shadow:0 0 0 4px #FFD700,0 0 38px 13px rgba(255,215,0,1),0 0 58px 18px rgba(238,90,123,.75),inset 0 0 0 2px #fff;filter:brightness(1.95) saturate(1.7);transform:scale(1.42) rotate(-18deg);transition:transform .3s cubic-bezier(.2,1.7,.4,1),filter .2s ease}
-.pg-float.is-lux{z-index:8;font-size:30px;font-weight:900;color:#FFE9A8;text-shadow:0 2px 0 #92400E,0 0 18px rgba(255,190,60,1),0 8px 26px rgba(0,0,0,.55);animation:pgLuxFloat 1.05s cubic-bezier(.2,1.5,.4,1) both}
+.pg-float.is-lux{z-index:8;font-size:30px;font-weight:900;color:#FFE9A8;text-shadow:0 2px 0 #7A3208,0 0 18px rgba(255,190,60,1),0 8px 26px rgba(0,0,0,.55);animation:pgLuxFloat 1.05s cubic-bezier(.2,1.5,.4,1) both}
 @keyframes pgLuxFloat{0%{opacity:0;transform:translate(-50%,-50%) scale(.45) rotate(-5deg)}32%{opacity:1;transform:translate(-50%,-70%) scale(1.28) rotate(2deg)}58%{transform:translate(-50%,-92%) scale(1.05)}100%{opacity:0;transform:translate(-50%,-155%) scale(1.12)}}
 @media (prefers-reduced-motion:reduce){.pg-board.is-lux4,.pg-board.is-lux5,.pg-lux,.pg-lux-rays,.pg-lux-spark i,.pg-lux-badge,.pg-lux-badge strong,.pg-float.is-lux{animation-duration:.01s!important}}
+
+/* ===== 0.28 알지팡 3D 캐릭터 · 럭셔리 ===== */
+.pg-wrap{perspective:1100px}
+.pg-board{transform:rotateX(5deg);transform-style:preserve-3d;background:radial-gradient(120% 90% at 50% 0%,#3B2E8F 0%,#1B1650 48%,#0A0728 100%);box-shadow:0 26px 44px rgba(10,6,40,.55),0 6px 0 #06041C,inset 0 2px 0 rgba(255,255,255,.22),inset 0 -30px 44px rgba(0,0,0,.5),inset 0 0 0 2px rgba(255,215,122,.28)}
+.pg-board::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0 1px,transparent 1px 14.2857%),repeating-linear-gradient(0deg,rgba(255,255,255,.045) 0 1px,transparent 1px 14.2857%),radial-gradient(60% 34% at 50% 0%,rgba(255,255,255,.20),transparent 70%);pointer-events:none;z-index:0}
+.pg-tile{padding:2.5px;z-index:1}
+.pg-tile>i{position:relative;overflow:hidden;border-radius:26%;transform-style:preserve-3d;animation:pgBob 2.6s ease-in-out infinite;animation-delay:var(--d,0s);
+  box-shadow:inset 0 3px 5px rgba(255,255,255,.75),inset 0 -7px 0 rgba(0,0,0,.30),inset 3px 0 6px rgba(255,255,255,.28),inset -4px 0 7px rgba(0,0,0,.22),0 5px 0 rgba(0,0,0,.38),0 10px 14px rgba(0,0,0,.45)}
+.pg-k0>i{background:linear-gradient(160deg,#FF8A5C,#F0522E 55%,#B91F12)}
+.pg-k1>i{background:linear-gradient(160deg,#7FE7FF,#2FB9E6 55%,#1273A8)}
+.pg-k2>i{background:linear-gradient(160deg,#D9A7FF,#9B5DE5 55%,#5B21B6)}
+.pg-k3>i{background:linear-gradient(160deg,#5E7FE8,#2B5FE3 55%,#16307A)}
+.pg-k4>i{background:linear-gradient(160deg,#B6F09A,#4CC94F 55%,#1E7A34)}
+.pg-k5>i{background:linear-gradient(160deg,#FFF3A3,#FFD93D 55%,#E89B0C)}
+@keyframes pgBob{0%,100%{transform:translateY(0) rotateX(4deg)}50%{transform:translateY(-2.2px) rotateX(-2deg) scale(1.015)}}
+.pg-face{width:96%;height:96%;filter:drop-shadow(0 3px 2px rgba(0,0,0,.35));transform:translateZ(14px)}
+.pg-gloss{position:absolute;inset:0;border-radius:26%;background:linear-gradient(155deg,rgba(255,255,255,.65) 0%,rgba(255,255,255,.16) 34%,transparent 52%,rgba(0,0,0,.14) 100%);pointer-events:none;z-index:2}
+.pg-gloss::after{content:"";position:absolute;left:9%;top:5%;width:52%;height:26%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.95),transparent);transform:rotate(-18deg)}
+.pg-rim{position:absolute;inset:0;border-radius:26%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),inset 0 -3px 6px rgba(0,0,0,.35);pointer-events:none;z-index:3}
+.pg-shadow{position:absolute;left:12%;right:12%;bottom:3%;height:12%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.5),transparent);z-index:0}
+.pg-tile.is-sel{z-index:5}
+.pg-tile.is-sel>i{animation:pgSel3d .42s ease-in-out infinite alternate;box-shadow:0 0 0 3px #fff,0 0 26px 8px rgba(255,215,0,.95),inset 0 3px 5px rgba(255,255,255,.8),0 10px 0 rgba(0,0,0,.35),0 20px 26px rgba(0,0,0,.5)}
+@keyframes pgSel3d{from{transform:translateY(-3px) scale(1.07) rotate(-2deg)}to{transform:translateY(-7px) scale(1.14) rotate(2deg)}}
+.pg-tile.is-pop>i{animation:none;transform:scale(.1) rotateY(160deg) rotate(40deg);filter:brightness(2.4) saturate(1.6);transition:transform .2s ease-in,filter .2s}
+.pg-tile.is-hint>i{animation:pgHint3d .5s ease-in-out infinite}
+@keyframes pgHint3d{0%,100%{transform:translateY(0) scale(1.05) rotate(-3deg)}50%{transform:translateY(-6px) scale(1.18) rotate(3deg)}}
+.pg-tile.sp-row>i,.pg-tile.sp-col>i{box-shadow:0 0 0 3px #FFD700,0 0 22px 6px rgba(255,215,0,.85),inset 0 3px 5px rgba(255,255,255,.8),0 6px 0 rgba(0,0,0,.35)}
+.pg-tile.sp-bomb>i{background:conic-gradient(from 0deg,#FFD700,#EE5A7B,#8E6BFF,#3DA9F2,#37B26C,#FFD700);animation:pgBob 1.6s ease-in-out infinite,pgGoldPulse .8s ease-in-out infinite alternate}
+.pg-tile.sp-bomb .pg-face{animation:none}
+@keyframes pgGoldPulse{from{box-shadow:0 0 0 3px #FFD700,0 0 18px 5px rgba(255,215,0,.8)}to{box-shadow:0 0 0 4px #fff,0 0 34px 12px rgba(255,215,0,1)}}
+.pg-speech{position:absolute;left:50%;top:9%;transform:translateX(-50%);z-index:7;display:flex;flex-direction:column;align-items:center;gap:1px;background:linear-gradient(160deg,#fff,#FFF3D6);color:#4A2C00;border:2px solid #FFD27A;border-radius:16px;padding:7px 14px;pointer-events:none;box-shadow:0 12px 26px rgba(0,0,0,.45),inset 0 2px 0 #fff;animation:pgSpeech 1.45s cubic-bezier(.2,1.5,.4,1) both;white-space:nowrap}
+.pg-speech b{font-size:14px}.pg-speech span{font-size:12.5px;font-weight:700;color:#6B4300}
+.pg-speech::after{content:"";position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);border:5px solid transparent;border-top-color:#FFD27A;border-bottom:0}
+@keyframes pgSpeech{0%{opacity:0;transform:translateX(-50%) translateY(14px) scale(.7)}18%{opacity:1;transform:translateX(-50%) translateY(0) scale(1.06)}28%{transform:translateX(-50%) scale(1)}82%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-10px) scale(.94)}}
+.pg-rain{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:6}
+.pg-rain i{position:absolute;top:-16px;width:9px;height:14px;border-radius:2px;animation:pgRain linear both;box-shadow:0 2px 5px rgba(0,0,0,.3)}
+.pg-rain--gold i{width:auto;height:auto;background:none;font-style:normal;font-size:17px;box-shadow:none}
+@keyframes pgRain{0%{transform:translateY(0) rotate(0);opacity:1}85%{opacity:1}100%{transform:translateY(430px) rotate(720deg);opacity:0}}
+.pg-tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.pg-tools .btn{background:#fff;color:#241B4D;border:2px solid #C9BFF5;font-weight:800;box-shadow:0 3px 10px rgba(36,27,77,.16)}
+.pg-tools .btn:active{background:#EFE9FF}
+.pg-tile.sp-row,.pg-tile.sp-col,.pg-tile.sp-bomb{z-index:4}
+.pg-sp-name{pointer-events:auto}
+.pg-charrow{display:flex;gap:4px;font-size:30px;filter:drop-shadow(0 5px 5px rgba(0,0,0,.5))}
+.pg-charrow span{animation:pgCharHop 1.5s ease-in-out infinite}
+.pg-charrow span:nth-child(2){animation-delay:.15s}.pg-charrow span:nth-child(3){animation-delay:.3s}.pg-charrow span:nth-child(4){animation-delay:.45s}.pg-charrow span:nth-child(5){animation-delay:.6s}.pg-charrow span:nth-child(6){animation-delay:.75s}
+@keyframes pgCharHop{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-8px) rotate(3deg) scale(1.12)}}
+.pg-collect{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;font-size:12px}
+.pg-collect span{background:rgba(255,255,255,.14);border:1px solid rgba(255,215,122,.45);border-radius:999px;padding:3px 9px}
+@media (prefers-reduced-motion:reduce){.pg-tile>i,.pg-charrow span,.pg-speech,.pg-rain i{animation-duration:.01s!important}}
+
+/* ===== 0.29 깃허브 매치3 레퍼런스 참고: 피버게이지·업적·등급·번개 ===== */
+.pg-gauge{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:#B45309}
+.pg-gauge-track{flex:1;height:12px;border-radius:999px;background:linear-gradient(180deg,#E7E0FF,#CFC4FF);overflow:hidden;box-shadow:inset 0 2px 4px rgba(0,0,0,.25),inset 0 0 0 1px rgba(255,215,122,.7)}
+.pg-gauge-track>i{display:block;height:100%;width:100%;transform-origin:left center;transform:scaleX(0);border-radius:999px;background:linear-gradient(90deg,#F2B33D,#F27E3D,#E0483C,#EE5A7B);transition:transform .35s cubic-bezier(.2,1.4,.4,1);box-shadow:0 0 12px rgba(242,126,61,.8)}
+.pg-gauge.is-max .pg-gauge-track{animation:pgGoldPulse .5s ease-in-out infinite alternate}
+.pg-board.is-goldfever{box-shadow:0 26px 50px rgba(224,72,60,.55),0 0 0 4px #FFD700,0 0 52px 12px rgba(255,180,0,.85),inset 0 0 64px rgba(255,150,0,.45);animation:pgFever .45s ease-in-out infinite alternate}
+.pg-hud .sc.is-hot{color:#E0483C;text-shadow:0 0 14px rgba(255,180,0,.9);animation:pgCharHop .6s ease-in-out infinite}
+.pg-ach{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);z-index:8;display:flex;flex-direction:column;align-items:center;background:linear-gradient(160deg,#3B2E8F,#171040);color:#FFD27A;border:2px solid #FFD700;border-radius:14px;padding:8px 18px;pointer-events:none;box-shadow:0 14px 30px rgba(0,0,0,.55),0 0 24px rgba(255,215,0,.55);animation:pgSpeech 2.2s cubic-bezier(.2,1.5,.4,1) both;white-space:nowrap}
+.pg-ach small{font-size:10.5px;letter-spacing:.18em;color:#CFC9F5}.pg-ach b{font-size:15px}
+.pg-grade{font-size:54px;font-weight:900;line-height:1;color:#FFD700;text-shadow:0 4px 0 #B45309,0 10px 26px rgba(255,180,0,.75);animation:pgCharHop 1.2s ease-in-out infinite}
+.pg-lightning{position:absolute;top:-4%;width:5px;height:108%;z-index:7;pointer-events:none;background:linear-gradient(180deg,#fff,#FFE45C 40%,rgba(255,215,0,0));clip-path:polygon(60% 0,100% 0,55% 42%,90% 42%,20% 100%,38% 55%,0 55%);filter:drop-shadow(0 0 12px #FFD700);animation:pgBolt .55s ease-out both}
+@keyframes pgBolt{0%{opacity:0}18%{opacity:1}38%{opacity:.25}58%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.pg-grade,.pg-ach,.pg-lightning{animation-duration:.01s!important}}
+
+/* ===== 0.29.1 알지팡 떨림 버그 수정 =====
+   원인: 타일 49개 전체 무한 둥실(pgBob, rotateX) + 얼굴 translateZ + 판 filter
+   무한 애니메이션 + margin 흔들림이 겹쳐 WebView에서 상시 미세 떨림 발생.
+   3D 질감(그라데이션·광택·림·그림자)은 유지하고 상시 움직임만 제거. */
+.pg-tile{transition:transform .2s cubic-bezier(.25,.9,.35,1),opacity .16s ease}
+.pg-tile>i{animation:none;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.pg-face{transform:none}
+.pg-tile.sp-bomb>i{animation:none;box-shadow:0 0 0 3px #FFD700,0 0 24px 7px rgba(255,215,0,.9),inset 0 3px 5px rgba(255,255,255,.8),0 5px 0 rgba(0,0,0,.38)}
+.pg-tile.has-item>i{animation:none;box-shadow:inset 0 3px 5px rgba(255,255,255,.75),inset 0 -7px 0 rgba(0,0,0,.30),0 0 0 2px rgba(255,255,255,.8),0 0 16px rgba(255,210,122,.9),0 5px 0 rgba(0,0,0,.38)}
+.pg-item{animation:none}
+.pg-board.is-fever,.pg-board.is-goldfever{animation:none}
+.pg-hud .sc.is-hot{animation:none}
+.pg-gauge.is-max .pg-gauge-track{animation:none;box-shadow:inset 0 2px 4px rgba(0,0,0,.25),0 0 0 2px #FFD700,0 0 14px rgba(255,180,0,.85)}
+/* 흔들림: margin(레이아웃) → transform, 판 기울기(rotateX 5deg) 유지해 스냅 방지 */
+.pg-board.pg-shake{animation:pgShakeFix .28s ease-out}
+.pg-board.pg-shake-lg{animation:pgShakeLgFix .42s ease-out}
+@keyframes pgShakeFix{0%,100%{transform:rotateX(5deg) translate3d(0,0,0)}30%{transform:rotateX(5deg) translate3d(-3px,0,0)}65%{transform:rotateX(5deg) translate3d(3px,0,0)}}
+@keyframes pgShakeLgFix{0%,100%{transform:rotateX(5deg) translate3d(0,0,0)}20%{transform:rotateX(5deg) translate3d(-6px,2px,0)}45%{transform:rotateX(5deg) translate3d(5px,-2px,0)}70%{transform:rotateX(5deg) translate3d(-3px,1px,0)}}
+
+/* ===== 0.30 알지팡 아이템 가시성 최우선 · 떨림 제거 · 럭셔리 최적화 =====
+   핵심: 배지가 overflow:hidden 타일 안에 -3px로 붙어 잘리고 19px로 작아 안 보였음.
+   → overflow 해제 + 배지 28px + 이름표 + 판 위 아이템 바 + 등장/발동 대형 알림. */
+/* 떨림: 판 기울기(rotateX) 제거 — 서브픽셀 떨림 원인. 3D 질감은 타일 그림자/광택으로 유지 */
+.pg-board{transform:none;transform-style:flat}
+.pg-board.pg-shake{animation:pgShake30 .26s ease-out}
+.pg-board.pg-shake-lg{animation:pgShakeLg30 .4s ease-out}
+@keyframes pgShake30{0%,100%{transform:translate3d(0,0,0)}30%{transform:translate3d(-3px,0,0)}65%{transform:translate3d(3px,0,0)}}
+@keyframes pgShakeLg30{0%,100%{transform:translate3d(0,0,0)}20%{transform:translate3d(-6px,2px,0)}45%{transform:translate3d(5px,-2px,0)}70%{transform:translate3d(-3px,1px,0)}}
+.pg-tile{will-change:auto}
+.pg-tile.is-pop{will-change:transform,opacity}
+.pg-tile>i{overflow:visible}
+.pg-face{border-radius:26%}
+/* 선택/힌트: 회전 없이 부드럽게만 (떨림 방지), 그래도 황금 글로우로 확실히 */
+.pg-tile.is-sel>i{animation:pgSel30 .5s ease-in-out infinite alternate}
+@keyframes pgSel30{from{transform:translateY(-2px) scale(1.08)}to{transform:translateY(-5px) scale(1.13)}}
+.pg-tile.is-hint>i{animation:pgHint30 .55s ease-in-out infinite}
+@keyframes pgHint30{0%,100%{transform:translateY(0) scale(1.06)}50%{transform:translateY(-5px) scale(1.16)}}
+/* 아이템 타일: 황금 이중 링 + 밝기 + 큰 배지 + 이름표 */
+.pg-tile.has-item{z-index:4}
+.pg-tile.has-item>i{filter:brightness(1.14) saturate(1.25);box-shadow:0 0 0 3px #FFD700,0 0 0 5px #fff,0 0 24px 8px rgba(255,215,0,.95),inset 0 3px 5px rgba(255,255,255,.8),inset 0 -7px 0 rgba(0,0,0,.3),0 6px 0 rgba(0,0,0,.38),0 12px 18px rgba(0,0,0,.5)}
+.pg-item{right:-7px;top:-7px;min-width:29px;height:29px;padding:0 4px;font-size:16px;line-height:29px;border:2.5px solid #fff;z-index:6;text-shadow:0 1px 2px rgba(0,0,0,.5);box-shadow:0 4px 12px rgba(0,0,0,.55),0 0 16px 4px rgba(255,215,0,.9),inset 0 2px 0 rgba(255,255,255,.65);animation:pgItemPulse30 .9s ease-in-out infinite alternate}
+@keyframes pgItemPulse30{from{transform:scale(1)}to{transform:scale(1.18)}}
+.pg-item-name{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);z-index:6;font-style:normal;font-size:11px;font-weight:900;color:#fff;white-space:nowrap;padding:2px 8px;border-radius:999px;border:2px solid #fff;text-shadow:0 1px 2px rgba(0,0,0,.55);box-shadow:0 4px 10px rgba(0,0,0,.5),0 0 12px rgba(255,215,0,.75);pointer-events:none}
+.pg-sp-name{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);z-index:6;font-style:normal;font-size:10.5px;font-weight:900;color:#3A2400;white-space:nowrap;padding:2px 7px;border-radius:999px;border:2px solid #fff;background:linear-gradient(90deg,#FFE9A8,#FFD700,#F2A33A);box-shadow:0 4px 10px rgba(0,0,0,.5),0 0 14px rgba(255,215,0,.9);pointer-events:none}
+/* 판 위 아이템 바 */
+.pg-itembar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;justify-content:center;min-height:30px}
+.pg-itembar-lb{font-size:12px;font-weight:800;color:var(--ink-2)}
+.pg-itembar-chip{font-size:13px;font-weight:900;color:#fff;padding:4px 11px;border-radius:999px;border:2px solid #FFD700;text-shadow:0 1px 2px rgba(0,0,0,.5);box-shadow:0 3px 10px rgba(0,0,0,.3),0 0 10px rgba(255,215,0,.55)}
+/* 아이템 등장 플로트 + 발동 대형 배너 */
+.pg-float.is-item-spawn{z-index:8;font-size:17px;font-weight:900;color:#3A2400;background:linear-gradient(90deg,#FFF6D8,#FFD700);border:2px solid #fff;padding:4px 13px;border-radius:999px;box-shadow:0 8px 22px rgba(0,0,0,.45),0 0 20px rgba(255,215,0,.9);animation:pgSpawn30 1.15s cubic-bezier(.2,1.5,.4,1) both;white-space:nowrap}
+@keyframes pgSpawn30{0%{opacity:0;transform:translate(-50%,-30%) scale(.5)}25%{opacity:1;transform:translate(-50%,-75%) scale(1.15)}45%{transform:translate(-50%,-90%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-140%) scale(1.02)}}
+.pg-item-banner{position:absolute;left:50%;top:15%;transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:11px;padding:10px 18px 10px 11px;border-radius:20px;color:#fff;background:linear-gradient(145deg,rgba(24,16,64,.94),rgba(58,36,0,.94));border:2.5px solid #FFD700;box-shadow:0 18px 42px rgba(0,0,0,.55),0 0 34px 8px rgba(255,215,0,.65),inset 0 2px 0 rgba(255,255,255,.35);pointer-events:none;white-space:nowrap;animation:pgItemBanner30 1.15s cubic-bezier(.18,1.7,.35,1) both}
+.pg-item-banner b{display:flex;align-items:center;justify-content:center;width:50px;height:50px;border-radius:50%;font-size:27px;background:var(--ic,#F2B33D);border:3px solid #fff;text-shadow:0 1px 3px rgba(0,0,0,.5);box-shadow:0 0 22px 5px rgba(255,215,0,.85)}
+.pg-item-banner span{display:flex;flex-direction:column;line-height:1.2;text-align:left}
+.pg-item-banner strong{font-size:21px;font-weight:900;color:#FFE9A8}
+.pg-item-banner small{font-size:13px;font-weight:700;color:#E6E1FF}
+@keyframes pgItemBanner30{0%{opacity:0;transform:translateX(-50%) translateY(-18px) scale(.55)}28%{opacity:1;transform:translateX(-50%) translateY(0) scale(1.08)}45%{transform:translateX(-50%) scale(1)}82%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-14px) scale(.96)}}
+.pg-item-pop{width:68px;height:68px;margin:-34px;font-size:34px;border:3px solid #fff}
+/* 스테이지 선택 편의: 구간 점프 + 하단 고정 시작바 + 큰 셀 */
+.pg-stage-jump{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}
+.pg-jump-chip{border:2px solid var(--line);background:var(--surface);color:var(--ink);font-weight:900;font-size:13.5px;padding:8px 14px;border-radius:999px;cursor:pointer}
+.pg-jump-chip.is-on{background:linear-gradient(90deg,#FFD27A,#F2A33A);color:#3A2400;border-color:#FFD700;box-shadow:0 6px 16px rgba(242,163,58,.5)}
+.pg-stage-cell{min-height:62px}
+.pg-stage-cell.is-on{border:3px solid #FFD700;box-shadow:0 0 0 3px rgba(255,215,0,.45),0 10px 24px rgba(242,163,58,.5)}
+.pg-stage-sticky{position:sticky;bottom:10px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border-radius:18px;color:#FFEFC0;font-weight:900;font-size:15px;background:linear-gradient(145deg,#2A2470,#171040);border:2px solid #FFD700;box-shadow:0 16px 36px rgba(0,0,0,.4),0 0 22px rgba(255,215,0,.4)}
+@media (prefers-reduced-motion:reduce){.pg-item,.pg-tile.is-sel>i,.pg-tile.is-hint>i,.pg-float.is-item-spawn,.pg-item-banner{animation-duration:.01s!important}}
+
+/* ===== 0.30.1 스테이지 시작 캐릭터 떨림 수정 · 아이템 한글 표시 삭제 =====
+   시작 화면 캐릭터 줄(pgCharHop 무한 회전+점프)이 떨림으로 보였음 → 정지.
+   아이템 배지 펄스·힌트/선택 흔들림도 정지(글로우·확대만 유지). */
+.pg-charrow span{animation:none!important;transform:none}
+.pg-grade{animation:none!important}
+.pg-item{animation:none!important}
+.pg-tile.is-sel>i{animation:none!important;transform:translateY(-4px) scale(1.12)}
+.pg-tile.is-hint>i{animation:none!important;transform:translateY(-3px) scale(1.12)}
+.pg-sp-name{font-size:15px;padding:2px 9px}
+
+/* ===== 0.31 알지팡 아이템 럭셔리 화려 연출 · 터치/중복 사용 ===== */
+.pg-itembar-chip{cursor:pointer;font-family:inherit;min-height:34px;transition:transform .12s ease,box-shadow .12s ease}
+.pg-itembar-chip:active{transform:scale(.92);box-shadow:0 0 0 3px #fff,0 0 26px 8px rgba(255,215,0,.95)}
+.pg-tile.is-queued>i{box-shadow:0 0 0 4px #fff,0 0 0 7px #FFD700,0 0 34px 12px rgba(255,215,0,1),inset 0 3px 5px rgba(255,255,255,.85),0 6px 0 rgba(0,0,0,.38)}
+.pg-tile.is-queued .pg-item,.pg-tile.is-queued .pg-sp-name{background:linear-gradient(90deg,#FFE9A8,#FFD700,#F2A33A)!important;color:#3A2400}
+.pg-board.is-itemflash{box-shadow:0 0 0 4px #FFD700,0 0 44px 14px rgba(255,215,0,.85),0 24px 50px rgba(20,10,60,.45)}
+.pg-luxitem{position:absolute;z-index:10;width:150px;height:150px;margin:-75px;pointer-events:none;display:flex;align-items:center;justify-content:center}
+.pg-luxitem-rays{position:absolute;inset:-38px;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,215,0,.85) 0 7deg,transparent 7deg 18deg);-webkit-mask:radial-gradient(circle,transparent 0 24%,#000 30%,transparent 72%);mask:radial-gradient(circle,transparent 0 24%,#000 30%,transparent 72%);animation:pgLuxRays .95s cubic-bezier(.2,.9,.3,1) both}
+@keyframes pgLuxRays{0%{opacity:0;transform:scale(.35) rotate(-28deg)}30%{opacity:1}100%{opacity:0;transform:scale(1.35) rotate(38deg)}}
+.pg-luxitem-core{position:relative;width:74px;height:74px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:900;color:#fff;background:radial-gradient(circle at 32% 24%,#fff8,var(--ic,#F2B33D) 42%,#7A4A00 125%);border:4px solid #FFD700;box-shadow:0 0 0 4px #fff,0 0 42px 14px rgba(255,215,0,.9),0 18px 34px rgba(0,0,0,.5);text-shadow:0 2px 4px rgba(0,0,0,.55);animation:pgLuxCore .95s cubic-bezier(.18,1.7,.35,1) both}
+@keyframes pgLuxCore{0%{opacity:0;transform:scale(.3) rotate(-16deg)}32%{opacity:1;transform:scale(1.28) rotate(5deg)}52%{transform:scale(1)}82%{opacity:1}100%{opacity:0;transform:scale(1.18) translateY(-18px)}}
+.pg-luxitem-spark i{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4px;border-radius:2px;box-shadow:0 0 12px 3px rgba(255,215,0,.8);animation:pgLuxSpark .9s cubic-bezier(.15,.8,.3,1) both}
+@keyframes pgLuxSpark{0%{opacity:0;transform:rotate(var(--a)) translateX(18px) scale(.4)}25%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateX(var(--d)) scale(1.25) rotate(160deg)}}
+@media (prefers-reduced-motion:reduce){.pg-luxitem-rays,.pg-luxitem-core,.pg-luxitem-spark i{animation-duration:.01s!important}}
+
+/* ===== 0.32 아이템 터치 확실하게 · 스테이지 500 ===== */
+.pg-board{touch-action:none}
+.pg-tile.has-item,.pg-tile[class*="sp-"]{cursor:pointer}
+.pg-item{min-width:34px;height:34px;line-height:34px;font-size:18px;right:-9px;top:-9px}
+.pg-sp-name{font-size:19px;padding:4px 13px;bottom:-9px;min-width:46px;text-align:center}
+.pg-stage-grid{content-visibility:auto}
+
+/* ===== 0.32.1 피버 화면 흔들림 최소화 =====
+   피버 중 흔들림은 pang.js shake()에서 생략. 평소 흔들림 진폭도 절반 이하로 축소. */
+.pg-board.pg-shake{animation:pgShake321 .22s ease-out}
+.pg-board.pg-shake-lg{animation:pgShakeLg321 .32s ease-out}
+@keyframes pgShake321{0%,100%{transform:translate3d(0,0,0)}40%{transform:translate3d(-1.5px,0,0)}75%{transform:translate3d(1.5px,0,0)}}
+@keyframes pgShakeLg321{0%,100%{transform:translate3d(0,0,0)}30%{transform:translate3d(-3px,1px,0)}60%{transform:translate3d(2.5px,-1px,0)}85%{transform:translate3d(-1px,0,0)}}
+.pg-board.is-fever,.pg-board.is-goldfever{animation:none!important;transition:none}
+
+/* ===== 0.32.2 피버 종료 직후 흔들림 최소화 =====
+   피버 종료 후 2.5초 흔들림 생략은 pang.js shake()에서 처리. 평소 진폭도 추가 축소. */
+.pg-board.pg-shake{animation:pgShake322 .2s ease-out}
+.pg-board.pg-shake-lg{animation:pgShakeLg322 .3s ease-out}
+@keyframes pgShake322{0%,100%{transform:translate3d(0,0,0)}40%{transform:translate3d(-1px,0,0)}75%{transform:translate3d(1px,0,0)}}
+@keyframes pgShakeLg322{0%,100%{transform:translate3d(0,0,0)}30%{transform:translate3d(-2px,.5px,0)}60%{transform:translate3d(1.5px,-.5px,0)}85%{transform:translate3d(-.5px,0,0)}}
+
+/* ===== 0.32.3 캐릭터 좀더 3D·럭셔리·화려 + 약간 확대 =====
+   타일 여백 축소·얼굴 확대, 두꺼운 입체 엣지·황금 림·강한 광택·깊은 그림자.
+   상시 애니메이션은 넣지 않음(떨림 방지) — 질감과 빛으로만 3D 표현. */
+.pg-tile{padding:1.5px}
+.pg-tile>i{border-radius:27%;filter:saturate(1.18) brightness(1.05);
+  box-shadow:inset 0 4px 6px rgba(255,255,255,.9),inset 0 -9px 0 rgba(0,0,0,.34),
+  inset 4px 0 8px rgba(255,255,255,.38),inset -5px 0 9px rgba(0,0,0,.28),
+  inset 0 0 0 2px rgba(255,215,122,.55),0 7px 0 rgba(0,0,0,.42),0 14px 20px rgba(0,0,0,.52)}
+.pg-face{width:104%;height:104%;margin:-2%;filter:drop-shadow(0 4px 3px rgba(0,0,0,.45)) saturate(1.15)}
+.pg-gloss{background:linear-gradient(150deg,rgba(255,255,255,.8) 0%,rgba(255,255,255,.22) 32%,transparent 52%,rgba(0,0,0,.18) 100%)}
+.pg-gloss::after{left:7%;top:4%;width:58%;height:30%}
+.pg-rim{box-shadow:inset 0 0 0 2px rgba(255,235,180,.85),inset 0 2px 3px rgba(255,255,255,.9),inset 0 -4px 7px rgba(0,0,0,.4)}
+.pg-shadow{left:9%;right:9%;bottom:2%;height:14%;background:radial-gradient(closest-side,rgba(0,0,0,.62),transparent)}
+.pg-charrow{font-size:34px;gap:5px;filter:drop-shadow(0 6px 6px rgba(0,0,0,.55))}
+
+/* ===== 0.32.4 타일 겹침 제거 · 가운데 캐릭터만 약간 확대 =====
+   0.32.3에서 여백 1.5px+얼굴 104%(음수 마진)+아래 그림자 7px로 타일이 붙어/겹쳐 보였음.
+   → 타일 여백 3px로 간격 확보, 그림자 오프셋 축소해 이웃 칸 침범 제거.
+   캐릭터 얼굴은 타일 안에 딱 맞게 100%(기존 96%보다 약간 큼, 타일 밖으로 안 나감). */
+.pg-tile{padding:3px}
+.pg-tile>i{box-shadow:inset 0 4px 6px rgba(255,255,255,.9),inset 0 -7px 0 rgba(0,0,0,.32),
+  inset 4px 0 8px rgba(255,255,255,.38),inset -5px 0 9px rgba(0,0,0,.28),
+  inset 0 0 0 2px rgba(255,215,122,.55),0 3px 0 rgba(0,0,0,.40),0 6px 10px rgba(0,0,0,.45)}
+.pg-face{width:100%;height:100%;margin:0;display:block}
+.pg-tile.is-sel>i{transform:translateY(-2px) scale(1.05)}
+.pg-tile.is-hint>i{transform:translateY(-2px) scale(1.05)}
+
+
+/* ===== 0.32.5 피버 화면 흔들림 아예 제거 =====
+   판 흔들림 애니메이션을 CSS에서도 완전히 끔(pang.js shake()도 no-op).
+   피버 태그 자리는 항상 고정 높이로 예약해 태그가 나타나고 사라질 때
+   판이 위아래로 밀리는 레이아웃 흔들림도 제거. 글로우 연출은 유지. */
+.pg-board,.pg-board.pg-shake,.pg-board.pg-shake-lg,
+.pg-board.is-fever,.pg-board.is-goldfever{
+  animation:none!important;transition:none!important;transform:none!important}
+.pg-fxtags{height:20px;line-height:20px;min-height:20px;overflow:hidden;white-space:nowrap}
+.pg-gauge-track>i{transition:transform .2s linear}
+.pg-hud .sc.is-hot{animation:none!important;transform:none!important}
+.pg-itembar{min-height:36px}
+
+/* 0.32.5 피버 효과만 화려하게 — 정적 황금 글로우 강화, 움직임/틀어짐 없음 */
+.pg-board.is-goldfever{box-shadow:0 0 0 4px #FFD700,0 0 0 7px rgba(255,180,0,.55),0 0 64px 16px rgba(255,170,0,.9),inset 0 0 72px rgba(255,150,0,.5),0 24px 50px rgba(20,10,60,.5)}
+.pg-board.is-fever{box-shadow:0 0 0 3px #F2A33A,0 0 44px 10px rgba(242,120,40,.75),inset 0 0 52px rgba(242,163,58,.42),0 20px 44px rgba(20,10,60,.45)}
+.pg-gauge.is-max .pg-gauge-track{box-shadow:inset 0 2px 4px rgba(0,0,0,.25),0 0 0 2px #FFD700,0 0 20px 4px rgba(255,180,0,.95)}
+
+/* 0.32.5 안에 캐릭터 럭셔리 — 정적 질감만 강화(겹침·상시 움직임 없음) */
+.pg-face{filter:drop-shadow(0 3px 2px rgba(0,0,0,.45)) saturate(1.28) contrast(1.08) brightness(1.06)}
+.pg-tile>i{box-shadow:inset 0 4px 6px rgba(255,255,255,.95),inset 0 -7px 0 rgba(0,0,0,.32),inset 4px 0 8px rgba(255,255,255,.42),inset -5px 0 9px rgba(0,0,0,.28),inset 0 0 0 2px rgba(255,215,122,.75),0 3px 0 rgba(0,0,0,.40),0 6px 10px rgba(0,0,0,.45)}
+.pg-gloss{background:linear-gradient(150deg,rgba(255,255,255,.88) 0%,rgba(255,246,200,.34) 30%,transparent 54%,rgba(0,0,0,.20) 100%)}
+.pg-rim{box-shadow:inset 0 0 0 2px rgba(255,232,160,.95),inset 0 2px 3px rgba(255,255,255,.95),inset 0 -4px 7px rgba(0,0,0,.42)}
+
+
+/* ===== 0.32.6 노란 테두리 삭제 · 캐릭터 주변 3D 럭셔리 · 매치 단계 연출 =====
+   판 둘레 노란 프레임(피버/럭셔리/아이템 플래시)을 없애고 프리즘(보라·핑크·시안)
+   글로우로 교체. 캐릭터 타일은 종류별 색 글로우+입체 엣지+광택+반짝이로 3D 보강.
+   상시 움직임 없음(떨림 방지), 판 흔들림 없음 유지. */
+.pg-board.is-goldfever{box-shadow:0 24px 52px rgba(91,63,224,.55),0 0 54px 10px rgba(238,90,123,.55),0 0 92px 22px rgba(142,107,255,.42),inset 0 0 72px rgba(238,90,123,.34),inset 0 0 0 2px rgba(255,255,255,.20)}
+.pg-board.is-fever{box-shadow:0 22px 48px rgba(224,72,60,.45),0 0 46px 8px rgba(238,90,123,.48),0 0 78px 18px rgba(242,126,61,.34),inset 0 0 56px rgba(242,126,61,.34),inset 0 0 0 2px rgba(255,255,255,.16)}
+.pg-board.is-lux4{box-shadow:0 20px 46px rgba(142,107,255,.5),0 0 44px 8px rgba(238,90,123,.45),inset 0 0 56px rgba(142,107,255,.38);animation:pgLuxBoard .85s cubic-bezier(.2,1.4,.4,1)}
+.pg-board.is-lux5{box-shadow:0 22px 54px rgba(238,90,123,.55),0 0 62px 12px rgba(238,90,123,.55),0 0 96px 22px rgba(142,107,255,.42),inset 0 0 72px rgba(238,90,123,.42);animation:pgLuxBoard5 1.1s cubic-bezier(.2,1.4,.4,1)}
+.pg-board.is-lux6{box-shadow:0 24px 60px rgba(61,169,242,.55),0 0 76px 16px rgba(61,169,242,.55),0 0 118px 30px rgba(142,107,255,.5),inset 0 0 88px rgba(61,169,242,.45);animation:pgLuxBoard5 1.3s cubic-bezier(.2,1.4,.4,1)}
+.pg-board.is-lux7{box-shadow:0 26px 68px rgba(238,90,123,.6),0 0 92px 20px rgba(255,157,226,.62),0 0 140px 38px rgba(142,107,255,.55),inset 0 0 104px rgba(255,157,226,.48);animation:pgLuxBoard5 1.55s cubic-bezier(.2,1.4,.4,1)}
+.pg-board.is-itemflash{box-shadow:0 0 48px 12px rgba(142,107,255,.6),0 24px 50px rgba(20,10,60,.45),inset 0 0 60px rgba(238,90,123,.35)}
+.pg-gauge.is-max .pg-gauge-track{box-shadow:inset 0 2px 4px rgba(0,0,0,.25),0 0 20px 4px rgba(238,90,123,.85)}
+
+/* 캐릭터 주변 3D 럭셔리 — 종류별 색 글로우·깊은 입체 엣지·프리즘 림 */
+.pg-tile>i{border-radius:27%;
+  box-shadow:inset 0 5px 7px rgba(255,255,255,.95),inset 0 -9px 0 rgba(0,0,0,.36),
+  inset 5px 0 9px rgba(255,255,255,.45),inset -6px 0 10px rgba(0,0,0,.30),
+  inset 0 0 0 2px rgba(255,255,255,.42),inset 0 0 18px rgba(255,255,255,.22),
+  0 4px 0 rgba(0,0,0,.42),0 8px 14px rgba(0,0,0,.48)}
+.pg-k0>i{background:radial-gradient(90% 70% at 32% 18%,#FFC4A3,#FF8A5C 38%,#F0522E 68%,#A81C0E);box-shadow:inset 0 5px 7px rgba(255,255,255,.95),inset 0 -9px 0 rgba(90,10,0,.42),inset 5px 0 9px rgba(255,255,255,.45),inset -6px 0 10px rgba(0,0,0,.3),inset 0 0 0 2px rgba(255,214,196,.65),0 4px 0 rgba(90,10,0,.5),0 8px 16px rgba(240,82,46,.5)}
+.pg-k1>i{background:radial-gradient(90% 70% at 32% 18%,#CFF6FF,#7FE7FF 38%,#2FB9E6 68%,#0E6391);box-shadow:inset 0 5px 7px rgba(255,255,255,.95),inset 0 -9px 0 rgba(0,50,80,.42),inset 5px 0 9px rgba(255,255,255,.45),inset -6px 0 10px rgba(0,0,0,.3),inset 0 0 0 2px rgba(207,246,255,.7),0 4px 0 rgba(0,50,80,.5),0 8px 16px rgba(47,185,230,.5)}
+.pg-k2>i{background:radial-gradient(90% 70% at 32% 18%,#EFDBFF,#D9A7FF 38%,#9B5DE5 68%,#4C1D95);box-shadow:inset 0 5px 7px rgba(255,255,255,.95),inset 0 -9px 0 rgba(40,0,90,.45),inset 5px 0 9px rgba(255,255,255,.45),inset -6px 0 10px rgba(0,0,0,.3),inset 0 0 0 2px rgba(239,219,255,.7),0 4px 0 rgba(40,0,90,.52),0 8px 16px rgba(155,93,229,.55)}
+.pg-k3>i{background:radial-gradient(90% 70% at 32% 18%,#C9DEFF,#5E7FE8 38%,#2B5FE3 68%,#122A6E);box-shadow:inset 0 5px 7px rgba(255,255,255,.95),inset 0 -9px 0 rgba(0,20,80,.48),inset 5px 0 9px rgba(255,255,255,.45),inset -6px 0 10px rgba(0,0,0,.3),inset 0 0 0 2px rgba(201,222,255,.7),0 4px 0 rgba(0,20,80,.55),0 8px 16px rgba(43,95,227,.55)}
+.pg-k4>i{background:radial-gradient(90% 70% at 32% 18%,#E2FFC9,#B6F09A 38%,#4CC94F 68%,#166B2C);box-shadow:inset 0 5px 7px rgba(255,255,255,.95),inset 0 -9px 0 rgba(0,60,20,.42),inset 5px 0 9px rgba(255,255,255,.45),inset -6px 0 10px rgba(0,0,0,.3),inset 0 0 0 2px rgba(226,255,201,.7),0 4px 0 rgba(0,60,20,.5),0 8px 16px rgba(76,201,79,.5)}
+.pg-k5>i{background:radial-gradient(90% 70% at 32% 18%,#FFFBD1,#FFF3A3 38%,#FFD93D 68%,#D98A06);box-shadow:inset 0 5px 7px rgba(255,255,255,.98),inset 0 -9px 0 rgba(110,60,0,.4),inset 5px 0 9px rgba(255,255,255,.5),inset -6px 0 10px rgba(0,0,0,.28),inset 0 0 0 2px rgba(255,251,209,.8),0 4px 0 rgba(110,60,0,.48),0 8px 16px rgba(255,201,61,.55)}
+.pg-face{filter:drop-shadow(0 4px 3px rgba(0,0,0,.5)) drop-shadow(0 0 7px rgba(255,255,255,.35)) saturate(1.32) contrast(1.1) brightness(1.07)}
+.pg-gloss{background:linear-gradient(150deg,rgba(255,255,255,.92) 0%,rgba(255,255,255,.34) 28%,transparent 52%,rgba(255,157,226,.16) 78%,rgba(0,0,0,.22) 100%)}
+.pg-gloss::before{content:"";position:absolute;inset:0;border-radius:27%;pointer-events:none;
+  background:radial-gradient(circle at 82% 16%,rgba(255,255,255,.95) 0 2.5px,transparent 5px),
+  radial-gradient(circle at 68% 30%,rgba(255,255,255,.8) 0 1.8px,transparent 4px),
+  radial-gradient(circle at 18% 78%,rgba(255,255,255,.55) 0 1.6px,transparent 3.5px)}
+.pg-rim{box-shadow:inset 0 0 0 2px rgba(255,255,255,.78),inset 0 3px 4px rgba(255,255,255,.95),inset 0 -5px 8px rgba(0,0,0,.45),inset 3px 0 6px rgba(255,157,226,.35),inset -3px 0 6px rgba(61,169,242,.35)}
+.pg-shadow{left:8%;right:8%;bottom:1.5%;height:15%;background:radial-gradient(closest-side,rgba(0,0,0,.68),transparent)}
+
+/* 선택·힌트·아이템·특수타일 링도 노란 테두리 없이 프리즘으로 */
+.pg-tile.is-sel>i{box-shadow:0 0 0 3px #fff,0 0 28px 8px rgba(238,90,123,.9),0 0 48px 14px rgba(142,107,255,.55),inset 0 4px 6px rgba(255,255,255,.9),0 5px 0 rgba(0,0,0,.4)}
+.pg-tile.is-hint>i{box-shadow:0 0 0 3px #fff,0 0 26px 8px rgba(61,169,242,.95),0 0 46px 14px rgba(142,107,255,.55),inset 0 0 0 2px #fff}
+.pg-tile.has-item>i{box-shadow:0 0 0 3px #fff,0 0 26px 8px rgba(238,90,123,.9),0 0 48px 14px rgba(142,107,255,.5),inset 0 4px 6px rgba(255,255,255,.9),inset 0 -8px 0 rgba(0,0,0,.32),0 5px 0 rgba(0,0,0,.4)}
+.pg-tile.sp-row>i,.pg-tile.sp-col>i{box-shadow:0 0 0 3px #fff,0 0 26px 8px rgba(255,157,226,.95),0 0 48px 14px rgba(142,107,255,.55),inset 0 4px 6px rgba(255,255,255,.9),0 5px 0 rgba(0,0,0,.4)}
+.pg-tile.sp-bomb>i{box-shadow:0 0 0 3px #fff,0 0 30px 9px rgba(238,90,123,.95),0 0 54px 16px rgba(142,107,255,.6),inset 0 4px 6px rgba(255,255,255,.9),0 5px 0 rgba(0,0,0,.4)}
+.pg-tile.is-queued>i{box-shadow:0 0 0 4px #fff,0 0 36px 12px rgba(238,90,123,1),0 0 62px 20px rgba(142,107,255,.65),inset 0 4px 6px rgba(255,255,255,.9),0 5px 0 rgba(0,0,0,.4)}
+.pg-tile.is-lux-pop>i{box-shadow:0 0 0 3px #fff,0 0 28px 9px rgba(238,90,123,.95),inset 0 0 0 2px #fff}
+.pg-tile.is-lux-pop5>i{box-shadow:0 0 0 4px #fff,0 0 40px 14px rgba(238,90,123,1),0 0 62px 20px rgba(142,107,255,.7),inset 0 0 0 2px #fff}
+.pg-tile.is-lux-pop6,.pg-tile.is-lux-pop7{z-index:5}
+.pg-tile.is-lux-pop6>i{box-shadow:0 0 0 4px #fff,0 0 48px 17px rgba(61,169,242,1),0 0 76px 26px rgba(142,107,255,.8),inset 0 0 0 2px #fff;filter:brightness(2.1) saturate(1.85);transform:scale(1.52) rotate(20deg);transition:transform .34s cubic-bezier(.2,1.7,.4,1),filter .22s ease}
+.pg-tile.is-lux-pop7>i{box-shadow:0 0 0 5px #fff,0 0 58px 21px rgba(255,157,226,1),0 0 92px 32px rgba(142,107,255,.9),inset 0 0 0 2px #fff;filter:brightness(2.4) saturate(2);transform:scale(1.66) rotate(-24deg);transition:transform .4s cubic-bezier(.2,1.7,.4,1),filter .24s ease}
+
+/* 6·7개 매치 배지 단계 강화 */
+.pg-lux.is-six{background:radial-gradient(98% 80% at 50% 42%,rgba(61,169,242,.5),rgba(142,107,255,.28) 52%,transparent 78%);animation-duration:1.5s}
+.pg-lux.is-seven{background:radial-gradient(100% 84% at 50% 42%,rgba(255,157,226,.58),rgba(238,90,123,.34) 48%,rgba(142,107,255,.26) 68%,transparent 82%);animation-duration:1.8s}
+.pg-lux.is-six .pg-lux-badge{padding:18px 38px 20px;border-color:#fff;box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 70px 18px rgba(61,169,242,.9),inset 0 2px 0 #fff;animation-duration:1.45s}
+.pg-lux.is-six .pg-lux-badge b{font-size:42px}.pg-lux.is-six .pg-lux-badge strong{font-size:36px}
+.pg-lux.is-seven .pg-lux-badge{padding:21px 44px 23px;border-color:#fff;box-shadow:0 28px 70px rgba(0,0,0,.6),0 0 88px 24px rgba(255,157,226,.95),0 0 130px 40px rgba(142,107,255,.6),inset 0 2px 0 #fff;animation-duration:1.75s}
+.pg-lux.is-seven .pg-lux-badge b{font-size:48px}.pg-lux.is-seven .pg-lux-badge strong{font-size:42px}
+.pg-lux.is-six .pg-lux-rays{animation-duration:2.8s}
+.pg-lux.is-seven .pg-lux-rays{animation-duration:2.1s}
+@media (prefers-reduced-motion:reduce){.pg-board.is-lux6,.pg-board.is-lux7,.pg-lux.is-six,.pg-lux.is-seven{animation-duration:.01s!important}}
+
+/* 0.32.6 버튼 정리 — 섞기·힌트 삭제, 일시정지·소리 끄기만 예쁘게 정렬 */
+.pg-tools{display:flex;justify-content:center;align-items:stretch;gap:12px;width:100%;max-width:420px;margin:2px auto 0}
+.pg-tools .btn{flex:1 1 0;min-width:0;min-height:52px;padding:12px 10px;border-radius:16px;font-size:16px;font-weight:900;letter-spacing:-.01em;text-align:center;white-space:nowrap}
+
+/* ===== 0.32.7 테두리 자체 삭제 · 배수 최대 확장 연출 · 캐릭터 럭셔리 =====
+   노란 테두리뿐 아니라 판 프레임/링/배지 테두리 자체를 만들지 않는다.
+   border와 0 0 0 Npx 링 그림자를 전부 없애고, 번지는 프리즘 글로우(빛)만 남긴다.
+   판 흔들림 없음·상시 움직임 없음·타일 안 100% 겹침 없음 유지. */
+.pg-board,.pg-board.is-fever,.pg-board.is-goldfever,.pg-board.is-itemflash,
+.pg-board.is-lux4,.pg-board.is-lux5,.pg-board.is-lux6,.pg-board.is-lux7,
+.pg-board.is-lux8,.pg-board.is-lux9,.pg-board.is-lux10{border:none!important;outline:none!important}
+.pg-board.is-lux4{box-shadow:0 20px 46px rgba(142,107,255,.5),0 0 44px 8px rgba(238,90,123,.45),inset 0 0 56px rgba(142,107,255,.38);animation:pgLuxBoard .85s cubic-bezier(.2,1.4,.4,1)}
+.pg-board.is-lux5{box-shadow:0 22px 54px rgba(238,90,123,.55),0 0 62px 12px rgba(238,90,123,.55),0 0 96px 22px rgba(142,107,255,.42),inset 0 0 72px rgba(238,90,123,.42);animation:pgLuxBoard5 1.1s cubic-bezier(.2,1.4,.4,1)}
+.pg-board.is-lux6{box-shadow:0 24px 60px rgba(61,169,242,.55),0 0 76px 16px rgba(61,169,242,.55),0 0 118px 30px rgba(142,107,255,.5),inset 0 0 88px rgba(61,169,242,.45);animation:pgLuxBoard5 1.3s cubic-bezier(.2,1.4,.4,1)}
+.pg-board.is-lux7{box-shadow:0 26px 68px rgba(238,90,123,.6),0 0 92px 20px rgba(255,157,226,.62),0 0 140px 38px rgba(142,107,255,.55),inset 0 0 104px rgba(255,157,226,.48);animation:pgLuxBoard5 1.55s cubic-bezier(.2,1.4,.4,1)}
+.pg-board.is-lux8{box-shadow:0 28px 76px rgba(142,107,255,.65),0 0 110px 26px rgba(255,157,226,.7),0 0 165px 48px rgba(61,169,242,.55),inset 0 0 120px rgba(255,157,226,.52);animation:pgLuxBoard5 1.8s cubic-bezier(.2,1.4,.4,1)}
+.pg-board.is-lux9{box-shadow:0 30px 84px rgba(238,90,123,.7),0 0 130px 32px rgba(255,157,226,.78),0 0 195px 60px rgba(142,107,255,.62),inset 0 0 140px rgba(238,90,123,.55);animation:pgLuxBoard5 2.05s cubic-bezier(.2,1.4,.4,1)}
+.pg-board.is-lux10{box-shadow:0 34px 96px rgba(91,63,224,.75),0 0 155px 40px rgba(255,157,226,.88),0 0 235px 76px rgba(61,169,242,.68),inset 0 0 165px rgba(255,157,226,.62);animation:pgLuxBoard5 2.4s cubic-bezier(.2,1.4,.4,1)}
+.pg-board.is-goldfever{box-shadow:0 24px 52px rgba(91,63,224,.55),0 0 54px 10px rgba(238,90,123,.55),0 0 92px 22px rgba(142,107,255,.42),inset 0 0 72px rgba(238,90,123,.34)}
+.pg-board.is-fever{box-shadow:0 22px 48px rgba(224,72,60,.45),0 0 46px 8px rgba(238,90,123,.48),0 0 78px 18px rgba(242,126,61,.34),inset 0 0 56px rgba(242,126,61,.34)}
+.pg-board.is-itemflash{box-shadow:0 0 48px 12px rgba(142,107,255,.6),0 24px 50px rgba(20,10,60,.45),inset 0 0 60px rgba(238,90,123,.35)}
+/* 타일 링(선택·힌트·아이템·특수·대기·럭셔리 팝) 테두리 삭제 — 글로우만 */
+.pg-tile.is-sel>i,.pg-tile.is-hint>i,.pg-tile.has-item>i,.pg-tile.sp-row>i,.pg-tile.sp-col>i,
+.pg-tile.sp-bomb>i,.pg-tile.is-queued>i,.pg-tile.is-lux-pop>i,.pg-tile.is-lux-pop5>i,
+.pg-tile.is-lux-pop6>i,.pg-tile.is-lux-pop7>i,.pg-tile.is-lux-pop8>i,.pg-tile.is-lux-pop9>i,.pg-tile.is-lux-pop10>i{border:none!important;outline:none!important}
+.pg-tile.is-sel>i{box-shadow:0 0 28px 8px rgba(238,90,123,.95),0 0 52px 16px rgba(142,107,255,.6),inset 0 4px 6px rgba(255,255,255,.9),0 5px 0 rgba(0,0,0,.4)}
+.pg-tile.is-hint>i{box-shadow:0 0 26px 8px rgba(61,169,242,.95),0 0 50px 16px rgba(142,107,255,.6)}
+.pg-tile.has-item>i{box-shadow:0 0 26px 8px rgba(238,90,123,.9),0 0 52px 16px rgba(142,107,255,.55),inset 0 4px 6px rgba(255,255,255,.9),inset 0 -8px 0 rgba(0,0,0,.32),0 5px 0 rgba(0,0,0,.4)}
+.pg-tile.sp-row>i,.pg-tile.sp-col>i{box-shadow:0 0 26px 8px rgba(255,157,226,.95),0 0 52px 16px rgba(142,107,255,.6),inset 0 4px 6px rgba(255,255,255,.9),0 5px 0 rgba(0,0,0,.4)}
+.pg-tile.sp-bomb>i{box-shadow:0 0 30px 9px rgba(238,90,123,.95),0 0 58px 18px rgba(142,107,255,.65),inset 0 4px 6px rgba(255,255,255,.9),0 5px 0 rgba(0,0,0,.4)}
+.pg-tile.is-queued>i{box-shadow:0 0 38px 13px rgba(238,90,123,1),0 0 68px 22px rgba(142,107,255,.7),inset 0 4px 6px rgba(255,255,255,.9),0 5px 0 rgba(0,0,0,.4)}
+.pg-tile.is-lux-pop>i{box-shadow:0 0 30px 10px rgba(238,90,123,.95)}
+.pg-tile.is-lux-pop5>i{box-shadow:0 0 44px 16px rgba(238,90,123,1),0 0 68px 22px rgba(142,107,255,.75)}
+.pg-tile.is-lux-pop6>i{box-shadow:0 0 52px 19px rgba(61,169,242,1),0 0 84px 28px rgba(142,107,255,.85)}
+.pg-tile.is-lux-pop7>i{box-shadow:0 0 62px 23px rgba(255,157,226,1),0 0 100px 34px rgba(142,107,255,.9)}
+.pg-tile.is-lux-pop8,.pg-tile.is-lux-pop9,.pg-tile.is-lux-pop10{z-index:6}
+.pg-tile.is-lux-pop8>i{box-shadow:0 0 74px 28px rgba(255,157,226,1),0 0 120px 42px rgba(61,169,242,.95);filter:brightness(2.7) saturate(2.15);transform:scale(1.78) rotate(26deg);transition:transform .44s cubic-bezier(.2,1.7,.4,1),filter .26s ease}
+.pg-tile.is-lux-pop9>i{box-shadow:0 0 88px 34px rgba(238,90,123,1),0 0 145px 52px rgba(142,107,255,.95);filter:brightness(3) saturate(2.3);transform:scale(1.92) rotate(-30deg);transition:transform .5s cubic-bezier(.2,1.7,.4,1),filter .28s ease}
+.pg-tile.is-lux-pop10>i{box-shadow:0 0 105px 42px rgba(255,157,226,1),0 0 175px 64px rgba(61,169,242,1);filter:brightness(3.4) saturate(2.5);transform:scale(2.08) rotate(34deg);transition:transform .56s cubic-bezier(.2,1.7,.4,1),filter .3s ease}
+/* 배지·배너·아이템 코어 테두리 삭제 */
+.pg-lux-badge,.pg-lux.is-five .pg-lux-badge,.pg-lux.is-six .pg-lux-badge,.pg-lux.is-seven .pg-lux-badge,
+.pg-item-banner,.pg-luxitem-core,.pg-sp-name,.pg-itembar-chip,.pg-hint-label,.pg-ach{border:none!important;outline:none!important}
+.pg-lux-badge{box-shadow:0 18px 44px rgba(0,0,0,.45),0 0 48px 12px rgba(255,157,226,.8),inset 0 2px 0 #fff}
+.pg-lux.is-five .pg-lux-badge{box-shadow:0 22px 54px rgba(0,0,0,.5),0 0 68px 18px rgba(238,90,123,.9),inset 0 2px 0 #fff}
+.pg-lux.is-six .pg-lux-badge{box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 76px 20px rgba(61,169,242,.92),inset 0 2px 0 #fff}
+.pg-lux.is-seven .pg-lux-badge{box-shadow:0 28px 70px rgba(0,0,0,.6),0 0 94px 26px rgba(255,157,226,.95),0 0 138px 44px rgba(142,107,255,.62),inset 0 2px 0 #fff}
+.pg-lux.is-eight{background:radial-gradient(100% 86% at 50% 42%,rgba(255,157,226,.62),rgba(142,107,255,.4) 52%,rgba(61,169,242,.3) 70%,transparent 84%);animation-duration:2.05s}
+.pg-lux.is-nine{background:radial-gradient(102% 88% at 50% 42%,rgba(238,90,123,.66),rgba(255,157,226,.44) 50%,rgba(142,107,255,.34) 70%,transparent 86%);animation-duration:2.3s}
+.pg-lux.is-ten{background:radial-gradient(104% 90% at 50% 42%,rgba(255,157,226,.72),rgba(61,169,242,.5) 48%,rgba(142,107,255,.42) 68%,transparent 88%);animation-duration:2.6s}
+.pg-lux.is-eight .pg-lux-badge{padding:23px 48px 25px;box-shadow:0 30px 78px rgba(0,0,0,.62),0 0 110px 32px rgba(255,157,226,.98),0 0 165px 54px rgba(61,169,242,.66),inset 0 2px 0 #fff;animation-duration:1.95s}
+.pg-lux.is-eight .pg-lux-badge b{font-size:53px}.pg-lux.is-eight .pg-lux-badge strong{font-size:46px}
+.pg-lux.is-nine .pg-lux-badge{padding:25px 52px 27px;box-shadow:0 34px 88px rgba(0,0,0,.66),0 0 130px 40px rgba(238,90,123,.98),0 0 195px 66px rgba(142,107,255,.7),inset 0 2px 0 #fff;animation-duration:2.2s}
+.pg-lux.is-nine .pg-lux-badge b{font-size:58px}.pg-lux.is-nine .pg-lux-badge strong{font-size:50px}
+.pg-lux.is-ten .pg-lux-badge{padding:27px 56px 29px;box-shadow:0 38px 100px rgba(0,0,0,.7),0 0 155px 50px rgba(255,157,226,1),0 0 230px 82px rgba(61,169,242,.75),inset 0 2px 0 #fff;animation-duration:2.5s}
+.pg-lux.is-ten .pg-lux-badge b{font-size:63px}.pg-lux.is-ten .pg-lux-badge strong{font-size:54px}
+.pg-lux.is-eight .pg-lux-rays{animation-duration:1.8s}
+.pg-lux.is-nine .pg-lux-rays{animation-duration:1.55s}
+.pg-lux.is-ten .pg-lux-rays{animation-duration:1.3s}
+.pg-item-banner{box-shadow:0 18px 42px rgba(0,0,0,.55),0 0 38px 10px rgba(238,90,123,.7),inset 0 2px 0 rgba(255,255,255,.35)}
+.pg-luxitem-core{box-shadow:0 0 46px 16px rgba(255,157,226,.92),0 18px 34px rgba(0,0,0,.5)}
+.pg-sp-name{background:linear-gradient(90deg,#EE5A7B,#8E6BFF,#3DA9F2);color:#fff;box-shadow:0 4px 10px rgba(0,0,0,.5),0 0 16px rgba(142,107,255,.9)}
+.pg-itembar-chip{box-shadow:0 3px 10px rgba(0,0,0,.3),0 0 14px rgba(238,90,123,.65)}
+.pg-hint-label{background:linear-gradient(90deg,#3DA9F2,#8E6BFF);color:#fff;box-shadow:0 4px 14px rgba(61,169,242,.6)}
+.pg-gauge.is-max .pg-gauge-track{box-shadow:inset 0 2px 4px rgba(0,0,0,.25),0 0 22px 6px rgba(238,90,123,.9)}
+/* 캐릭터 주변 럭셔리 화려 보강 — 테두리 없이 빛·질감으로만 (겹침·상시 움직임 없음) */
+.pg-face{filter:drop-shadow(0 4px 3px rgba(0,0,0,.5)) drop-shadow(0 0 9px rgba(255,255,255,.45)) saturate(1.38) contrast(1.12) brightness(1.09)}
+.pg-gloss{background:linear-gradient(150deg,rgba(255,255,255,.95) 0%,rgba(255,255,255,.36) 28%,transparent 52%,rgba(255,157,226,.22) 78%,rgba(0,0,0,.22) 100%)}
+.pg-rim{box-shadow:inset 0 3px 4px rgba(255,255,255,.95),inset 0 -5px 8px rgba(0,0,0,.45),inset 3px 0 7px rgba(255,157,226,.42),inset -3px 0 7px rgba(61,169,242,.42)}
+@media (prefers-reduced-motion:reduce){.pg-board.is-lux8,.pg-board.is-lux9,.pg-board.is-lux10,.pg-lux.is-eight,.pg-lux.is-nine,.pg-lux.is-ten{animation-duration:.01s!important}}
+
+/* ===== 0.32.8 캐릭터 3D·효과 극대화 · 하얀색 그라데이션 삭제 ===== */
+/* 하얀 광택 그라데이션 완전 제거: gloss 오버레이 끔, 타일 배경은 선명한 단색+색상 음영만 */
+.pg-gloss,.pg-gloss::before,.pg-gloss::after{display:none!important;background:none!important}
+.pg-tile>i{background-image:linear-gradient(160deg,rgba(255,157,226,.28) 0%,transparent 38%,rgba(61,169,242,.18) 72%,rgba(0,0,0,.34) 100%)!important;
+  box-shadow:inset 0 -9px 0 rgba(0,0,0,.38),inset 0 -14px 18px rgba(0,0,0,.30),inset 4px 0 10px rgba(255,157,226,.30),inset -4px 0 10px rgba(61,169,242,.30),0 7px 10px rgba(0,0,0,.55),0 14px 22px rgba(0,0,0,.35)!important}
+.pg-rim{box-shadow:inset 0 -7px 12px rgba(0,0,0,.5),inset 5px 0 12px rgba(255,90,180,.38),inset -5px 0 12px rgba(61,169,242,.38),inset 0 6px 10px rgba(255,180,60,.28)!important}
+/* 캐릭터 3D 극대화: 깊은 바닥 그림자+종류별 색 글로우, 하얀 글로우 없음, 상시 움직임 없음 */
+.pg-face{filter:drop-shadow(0 6px 4px rgba(0,0,0,.65)) drop-shadow(0 0 10px rgba(255,90,180,.45)) saturate(1.55) contrast(1.18) brightness(1.05)!important}
+.pg-k0 .pg-face{filter:drop-shadow(0 6px 4px rgba(0,0,0,.65)) drop-shadow(0 0 12px rgba(255,120,40,.75)) saturate(1.55) contrast(1.18)}
+.pg-k1 .pg-face{filter:drop-shadow(0 6px 4px rgba(0,0,0,.65)) drop-shadow(0 0 12px rgba(61,169,242,.8)) saturate(1.55) contrast(1.18)}
+.pg-k2 .pg-face{filter:drop-shadow(0 6px 4px rgba(0,0,0,.65)) drop-shadow(0 0 12px rgba(180,90,255,.8)) saturate(1.55) contrast(1.18)}
+.pg-k3 .pg-face{filter:drop-shadow(0 6px 4px rgba(0,0,0,.65)) drop-shadow(0 0 12px rgba(255,60,90,.8)) saturate(1.55) contrast(1.18)}
+.pg-k4 .pg-face{filter:drop-shadow(0 6px 4px rgba(0,0,0,.65)) drop-shadow(0 0 12px rgba(40,220,120,.8)) saturate(1.55) contrast(1.18)}
+.pg-k5 .pg-face{filter:drop-shadow(0 6px 4px rgba(0,0,0,.65)) drop-shadow(0 0 12px rgba(255,190,40,.85)) saturate(1.55) contrast(1.18)}
+/* 효과 극대화 (테두리·흔들림 없이 빛으로만) */
+.pg-board.is-fever{box-shadow:0 22px 48px rgba(224,72,60,.6),0 0 64px 18px rgba(255,120,40,.65),0 0 110px 34px rgba(238,90,123,.45),inset 0 0 64px rgba(255,140,40,.5)!important;animation:none!important;transform:none!important}
+.pg-tile.is-pop>i{filter:brightness(2.8) saturate(2)!important}
+.pg-lux-rays{opacity:1!important;filter:saturate(1.7) brightness(1.25)}
+.pg-lux-badge{box-shadow:0 34px 90px rgba(0,0,0,.7),0 0 120px 42px rgba(255,157,226,.95),0 0 190px 70px rgba(61,169,242,.65)!important}
+.pg-item-banner{box-shadow:0 22px 52px rgba(0,0,0,.6),0 0 64px 18px rgba(238,90,123,.85),0 0 110px 34px rgba(142,107,255,.55)!important}
+.pg-luxitem-core{box-shadow:0 0 72px 26px rgba(255,157,226,1),0 22px 42px rgba(0,0,0,.55)!important}
+.pg-beam{filter:saturate(1.8) brightness(1.3)}
+.pg-float{text-shadow:0 3px 0 rgba(0,0,0,.55),0 0 22px rgba(255,157,226,.95),0 0 42px rgba(61,169,242,.8)!important}
+.pg-rain i{box-shadow:0 3px 8px rgba(0,0,0,.4),0 0 12px rgba(255,157,226,.8)}
+.pg-board,.pg-shake,.pg-shake-lg{animation:none!important;transform:none!important}
+
+/* ===== 0.32.9 아이템 모양 3D 극대화 · 최대한 화려하게 =====
+   보석처럼: 색상 음영 그라데이션(하얀 그라데이션 없음) + 두꺼운 입체 바닥 엣지
+   + 깊은 그림자 + 색 글로우 + 반짝이. 테두리 없음·상시 움직임 없음·흔들림 없음. */
+.pg-item,.pg-sp-name,.pg-itembar-chip,.pg-legend b,.pg-item-banner b,.pg-item-pop,.pg-luxitem-core{
+  background:
+    radial-gradient(90% 70% at 30% 18%,color-mix(in srgb,var(--ic,#F2B33D) 45%,#FFD700) 0%,transparent 55%),
+    radial-gradient(120% 120% at 78% 88%,rgba(0,0,0,.55) 0%,transparent 58%),
+    linear-gradient(155deg,color-mix(in srgb,var(--ic,#F2B33D) 72%,#FF9DE2) 0%,var(--ic,#F2B33D) 42%,color-mix(in srgb,var(--ic,#F2B33D) 62%,#1A0B3D) 100%)!important;
+  border:none!important;outline:none!important;color:#fff!important;
+  text-shadow:0 1px 0 rgba(0,0,0,.55),0 2px 0 rgba(0,0,0,.4),0 3px 5px rgba(0,0,0,.65),0 0 10px rgba(255,215,0,.75)!important;
+  filter:saturate(1.5) contrast(1.12) brightness(1.08);
+}
+.pg-item{min-width:37px;height:37px;line-height:37px;font-size:20px;right:-10px;top:-10px;border-radius:50%;
+  box-shadow:0 5px 0 color-mix(in srgb,var(--ic,#F2B33D) 55%,#000),0 9px 14px rgba(0,0,0,.6),0 0 18px 5px color-mix(in srgb,var(--ic,#F2B33D) 80%,transparent),0 0 34px 10px rgba(255,157,226,.55),inset 0 -6px 9px rgba(0,0,0,.5),inset 4px 0 8px rgba(255,157,226,.45),inset -4px 0 8px rgba(61,169,242,.45),inset 0 5px 7px rgba(255,215,0,.55)!important;animation:none!important}
+.pg-item::before,.pg-itembar-chip::before,.pg-item-banner b::before,.pg-item-pop::before,.pg-luxitem-core::before{
+  content:"✦";position:absolute;left:12%;top:2%;font-size:.52em;line-height:1;color:#FFE45C;
+  text-shadow:0 0 6px #FFD700,0 0 12px rgba(255,157,226,.95);pointer-events:none}
+.pg-sp-name{--ic:#8E6BFF;font-size:20px;padding:5px 15px;bottom:-10px;min-width:50px;border-radius:999px;
+  box-shadow:0 5px 0 rgba(26,11,61,.85),0 9px 15px rgba(0,0,0,.6),0 0 20px 6px rgba(142,107,255,.85),0 0 38px 12px rgba(255,157,226,.55),inset 0 -6px 9px rgba(0,0,0,.5),inset 0 5px 7px rgba(255,215,0,.55)!important}
+.pg-tile.sp-row .pg-sp-name{--ic:#E0483C}.pg-tile.sp-col .pg-sp-name{--ic:#5B3FE0}.pg-tile.sp-bomb .pg-sp-name{--ic:#F27E3D}
+.pg-itembar-chip{position:relative;font-size:16px;padding:8px 16px;min-height:42px;border-radius:999px;
+  box-shadow:0 5px 0 color-mix(in srgb,var(--ic,#F2B33D) 55%,#000),0 9px 16px rgba(0,0,0,.45),0 0 18px 5px color-mix(in srgb,var(--ic,#F2B33D) 75%,transparent),0 0 34px 10px rgba(255,157,226,.5),inset 0 -6px 9px rgba(0,0,0,.5),inset 0 5px 7px rgba(255,215,0,.55)!important}
+.pg-itembar-chip:active{transform:translateY(4px) scale(.96);box-shadow:0 1px 0 color-mix(in srgb,var(--ic,#F2B33D) 55%,#000),0 4px 10px rgba(0,0,0,.5),0 0 30px 10px rgba(255,157,226,.95),inset 0 -4px 7px rgba(0,0,0,.5)!important}
+.pg-legend b{position:relative;width:25px;height:25px;border-radius:50%;font-size:14px;
+  box-shadow:0 3px 0 color-mix(in srgb,var(--ic,#F2B33D) 55%,#000),0 6px 10px rgba(0,0,0,.45),0 0 12px 3px color-mix(in srgb,var(--ic,#F2B33D) 75%,transparent),inset 0 -4px 6px rgba(0,0,0,.5),inset 0 4px 5px rgba(255,215,0,.55)!important}
+.pg-item-banner b{position:relative;width:60px;height:60px;border-radius:50%;font-size:33px;
+  box-shadow:0 7px 0 color-mix(in srgb,var(--ic,#F2B33D) 55%,#000),0 13px 22px rgba(0,0,0,.6),0 0 34px 10px color-mix(in srgb,var(--ic,#F2B33D) 85%,transparent),0 0 64px 20px rgba(255,157,226,.7),inset 0 -8px 12px rgba(0,0,0,.55),inset 5px 0 10px rgba(255,157,226,.5),inset -5px 0 10px rgba(61,169,242,.5),inset 0 7px 9px rgba(255,215,0,.6)!important}
+.pg-item-pop{width:78px;height:78px;margin:-39px;font-size:40px;border-radius:50%;
+  box-shadow:0 9px 0 color-mix(in srgb,var(--ic,#F2B33D) 55%,#000),0 16px 28px rgba(0,0,0,.65),0 0 46px 16px color-mix(in srgb,var(--ic,#F2B33D) 90%,transparent),0 0 88px 30px rgba(255,157,226,.75),inset 0 -10px 14px rgba(0,0,0,.55),inset 0 8px 10px rgba(255,215,0,.6)!important}
+.pg-luxitem-core{width:88px;height:88px;font-size:48px;border-radius:50%;
+  box-shadow:0 10px 0 color-mix(in srgb,var(--ic,#F2B33D) 55%,#000),0 20px 36px rgba(0,0,0,.65),0 0 62px 22px color-mix(in srgb,var(--ic,#F2B33D) 92%,transparent),0 0 120px 44px rgba(255,157,226,.85),inset 0 -11px 16px rgba(0,0,0,.55),inset 6px 0 12px rgba(255,157,226,.55),inset -6px 0 12px rgba(61,169,242,.55),inset 0 9px 12px rgba(255,215,0,.65)!important}
+.pg-tile.is-queued .pg-item,.pg-tile.is-queued .pg-sp-name{filter:saturate(1.9) contrast(1.2) brightness(1.3)}
+
+/* ===== 0.32.9 캐릭터 화려·럭셔리·3D 극대화 (흰색 빼고) =====
+   타일 배경의 연한/하얀 색을 선명한 보석 색으로 교체, 캐릭터는 종류별
+   색 글로우 2겹+깊은 그림자. 하얀 광택·하얀 글로우·테두리·상시 움직임 없음. */
+.pg-gloss{display:none!important;background:none!important}
+.pg-k0>i{background:radial-gradient(95% 75% at 30% 16%,#FF9A3D,#F0522E 45%,#C21807 75%,#6E0D02)!important}
+.pg-k1>i{background:radial-gradient(95% 75% at 30% 16%,#22D3EE,#2FB9E6 45%,#0369A1 75%,#082F49)!important}
+.pg-k2>i{background:radial-gradient(95% 75% at 30% 16%,#E879F9,#9B5DE5 45%,#6D28D9 75%,#2E1065)!important}
+.pg-k3>i{background:radial-gradient(95% 75% at 30% 16%,#60A5FA,#2B5FE3 45%,#1E3A8A 75%,#0A1638)!important}
+.pg-k4>i{background:radial-gradient(95% 75% at 30% 16%,#A3E635,#4CC94F 45%,#15803D 75%,#052E16)!important}
+.pg-k5>i{background:radial-gradient(95% 75% at 30% 16%,#FDE047,#FFD93D 45%,#F59E0B 75%,#7A3208)!important}
+.pg-tile>i{box-shadow:inset 0 -11px 0 rgba(0,0,0,.45),inset 0 -18px 22px rgba(0,0,0,.38),inset 6px 0 13px rgba(255,90,180,.4),inset -6px 0 13px rgba(61,169,242,.4),inset 0 8px 12px rgba(255,180,60,.35),0 8px 12px rgba(0,0,0,.6),0 16px 26px rgba(0,0,0,.4)!important;border:none!important}
+.pg-rim{box-shadow:inset 0 -9px 14px rgba(0,0,0,.55),inset 6px 0 14px rgba(255,90,180,.5),inset -6px 0 14px rgba(61,169,242,.5),inset 0 8px 12px rgba(255,180,60,.4)!important}
+.pg-shadow{background:radial-gradient(closest-side,rgba(0,0,0,.8),transparent)!important}
+.pg-face{filter:drop-shadow(0 7px 4px rgba(0,0,0,.75)) drop-shadow(0 0 13px rgba(255,90,180,.65)) drop-shadow(0 0 26px rgba(142,107,255,.5)) saturate(1.75) contrast(1.24) brightness(1.04)!important}
+.pg-k0 .pg-face{filter:drop-shadow(0 7px 4px rgba(0,0,0,.75)) drop-shadow(0 0 15px rgba(255,120,40,.95)) drop-shadow(0 0 30px rgba(240,82,46,.65)) saturate(1.75) contrast(1.24)!important}
+.pg-k1 .pg-face{filter:drop-shadow(0 7px 4px rgba(0,0,0,.75)) drop-shadow(0 0 15px rgba(34,211,238,.95)) drop-shadow(0 0 30px rgba(61,169,242,.65)) saturate(1.75) contrast(1.24)!important}
+.pg-k2 .pg-face{filter:drop-shadow(0 7px 4px rgba(0,0,0,.75)) drop-shadow(0 0 15px rgba(232,121,249,.95)) drop-shadow(0 0 30px rgba(155,93,229,.7)) saturate(1.75) contrast(1.24)!important}
+.pg-k3 .pg-face{filter:drop-shadow(0 7px 4px rgba(0,0,0,.75)) drop-shadow(0 0 15px rgba(96,165,250,.95)) drop-shadow(0 0 30px rgba(43,95,227,.7)) saturate(1.75) contrast(1.24)!important}
+.pg-k4 .pg-face{filter:drop-shadow(0 7px 4px rgba(0,0,0,.75)) drop-shadow(0 0 15px rgba(163,230,53,.95)) drop-shadow(0 0 30px rgba(40,220,120,.65)) saturate(1.75) contrast(1.24)!important}
+.pg-k5 .pg-face{filter:drop-shadow(0 7px 4px rgba(0,0,0,.75)) drop-shadow(0 0 15px rgba(253,224,71,.95)) drop-shadow(0 0 30px rgba(255,190,40,.7)) saturate(1.75) contrast(1.24)!important}
+
+/* ===== 0.33.0 HUD 사라짐/화면 밀림 버그 수정 · 아이템 칸은 아이템만 · 캐릭터 럭셔리 · 최적화 =====
+   원인 추정: ① 화면 입장 애니메이션(mp-stagger/atRise, fill both)이 HUD를 opacity 0에
+   붙잡을 수 있음 ② 판/아이템의 거대한 글로우(box-shadow spread 120px+)가 판 밖으로
+   번져 HUD 글자를 씻어냄 ③ 콘텐츠 높이가 화면을 넘으면 스크롤로 HUD가 밀려남.
+   → 입장 애니메이션 제외 + 판 paint containment로 글로우를 판 안에 가두고
+     HUD 영역 높이 고정 + 판 크기를 화면 높이에 맞춰 스크롤 밀림 방지. */
+.pg-content>*{animation:none!important;opacity:1!important}
+.pg-content{overscroll-behavior:contain;scrollbar-width:none}
+.pg-content::-webkit-scrollbar{display:none}
+.pg-hud,.pg-sub,.pg-fxtags,.pg-time,.pg-gauge{position:relative;z-index:3;flex:none;visibility:visible!important}
+.pg-hud{min-height:46px}.pg-sub{min-height:20px}.pg-gauge{min-height:18px}
+.pg-wrap{width:min(372px,100%,max(252px,calc(100dvh - 398px)));margin:0 auto}
+.pg-board{contain:layout paint;isolation:isolate;overflow:hidden}
+/* 과도한 글로우 축소 — HUD를 씻지 않고 GPU 페인트 비용도 줄임 (화려함은 유지) */
+.pg-lux-badge{box-shadow:0 24px 54px rgba(0,0,0,.6),0 0 54px 16px rgba(255,157,226,.9),0 0 90px 30px rgba(61,169,242,.55)!important}
+.pg-item-banner{box-shadow:0 18px 42px rgba(0,0,0,.6),0 0 40px 10px rgba(238,90,123,.8),0 0 70px 20px rgba(142,107,255,.45)!important}
+.pg-luxitem-core{box-shadow:0 10px 0 color-mix(in srgb,var(--ic,#F2B33D) 55%,#000),0 18px 30px rgba(0,0,0,.6),0 0 40px 12px color-mix(in srgb,var(--ic,#F2B33D) 90%,transparent),0 0 72px 24px rgba(255,157,226,.7),inset 0 -11px 16px rgba(0,0,0,.55),inset 0 9px 12px rgba(255,215,0,.6)!important}
+/* 아이템 칸: 캐릭터 없음 — 칸 전체가 아이템 보석으로만 표시 */
+.pg-tile.has-item>i.pg-itemcell{display:flex;align-items:center;justify-content:center;border:none!important;
+  background:radial-gradient(95% 80% at 30% 14%,color-mix(in srgb,var(--ic,#F2B33D) 55%,#FFD700),var(--ic,#F2B33D) 48%,color-mix(in srgb,var(--ic,#F2B33D) 55%,#12062E) 100%)!important;
+  box-shadow:inset 0 -10px 0 rgba(0,0,0,.42),inset 0 -16px 20px rgba(0,0,0,.36),inset 5px 0 12px rgba(255,90,180,.4),inset -5px 0 12px rgba(61,169,242,.4),0 7px 12px rgba(0,0,0,.55)!important}
+.pg-item--only{position:relative!important;right:auto!important;top:auto!important;width:86%;height:86%;min-width:0!important;
+  display:flex;align-items:center;justify-content:center;border-radius:50%;font-size:30px;line-height:1;padding:0;
+  box-shadow:0 6px 0 color-mix(in srgb,var(--ic,#F2B33D) 55%,#000),0 12px 20px rgba(0,0,0,.6),0 0 26px 7px color-mix(in srgb,var(--ic,#F2B33D) 85%,transparent),inset 0 -8px 12px rgba(0,0,0,.55),inset 0 7px 10px rgba(255,215,0,.65)!important;animation:none!important}
+.pg-tile.has-item .pg-face,.pg-tile.has-item .pg-shadow,.pg-tile.has-item .pg-rim{display:none!important}
+/* 캐릭터 럭셔리: 보석 타일 + 종류별 색 글로우 + 깊은 입체 (흰 그라데이션·테두리·상시 움직임 없음) */
+.pg-tile:not(.has-item)>i{border:none!important;
+  box-shadow:inset 0 -11px 0 rgba(0,0,0,.48),inset 0 -18px 22px rgba(0,0,0,.4),inset 6px 0 14px rgba(255,90,180,.45),inset -6px 0 14px rgba(61,169,242,.45),inset 0 9px 13px rgba(255,180,60,.4),0 8px 13px rgba(0,0,0,.62),0 16px 26px rgba(0,0,0,.42)!important}
+.pg-face{width:100%;height:100%;filter:drop-shadow(0 7px 4px rgba(0,0,0,.78)) drop-shadow(0 0 14px rgba(255,90,180,.7)) saturate(1.85) contrast(1.28) brightness(1.05)!important}
+.pg-k0 .pg-face{filter:drop-shadow(0 7px 4px rgba(0,0,0,.78)) drop-shadow(0 0 16px rgba(255,120,40,1)) saturate(1.85) contrast(1.28)!important}
+.pg-k1 .pg-face{filter:drop-shadow(0 7px 4px rgba(0,0,0,.78)) drop-shadow(0 0 16px rgba(34,211,238,1)) saturate(1.85) contrast(1.28)!important}
+.pg-k2 .pg-face{filter:drop-shadow(0 7px 4px rgba(0,0,0,.78)) drop-shadow(0 0 16px rgba(232,121,249,1)) saturate(1.85) contrast(1.28)!important}
+.pg-k3 .pg-face{filter:drop-shadow(0 7px 4px rgba(0,0,0,.78)) drop-shadow(0 0 16px rgba(96,165,250,1)) saturate(1.85) contrast(1.28)!important}
+.pg-k4 .pg-face{filter:drop-shadow(0 7px 4px rgba(0,0,0,.78)) drop-shadow(0 0 16px rgba(163,230,53,1)) saturate(1.85) contrast(1.28)!important}
+.pg-k5 .pg-face{filter:drop-shadow(0 7px 4px rgba(0,0,0,.78)) drop-shadow(0 0 16px rgba(253,224,71,1)) saturate(1.85) contrast(1.28)!important}
+.pg-rim{box-shadow:inset 0 -9px 14px rgba(0,0,0,.55),inset 6px 0 14px rgba(255,90,180,.55),inset -6px 0 14px rgba(61,169,242,.55),inset 0 8px 12px rgba(255,180,60,.45)!important}
+.pg-gloss{display:none!important;background:none!important}
+
+/* ===== 0.33.1 캐릭터만 첨부 느낌 럭셔리·화려 (다른 부분 건드리지 않음) =====
+   첨부처럼 밝은 광택 하이라이트 + 선명한 색 + 두꺼운 입체 바닥 엣지.
+   아이템·특수타일 칸은 캐릭터 없이 아이템 보석만 (pg-itemcell 재사용). */
+.pg-tile[class*="sp-"]>i.pg-itemcell{display:flex;align-items:center;justify-content:center;border:none!important;
+  background:radial-gradient(95% 80% at 30% 14%,color-mix(in srgb,var(--ic,#F2B33D) 55%,#FFD700),var(--ic,#F2B33D) 48%,color-mix(in srgb,var(--ic,#F2B33D) 55%,#12062E) 100%)!important;
+  box-shadow:inset 0 -10px 0 rgba(0,0,0,.42),inset 0 -16px 20px rgba(0,0,0,.36),inset 5px 0 12px rgba(255,90,180,.4),inset -5px 0 12px rgba(61,169,242,.4),0 7px 12px rgba(0,0,0,.55)!important}
+.pg-tile[class*="sp-"] .pg-face,.pg-tile[class*="sp-"] .pg-shadow,.pg-tile[class*="sp-"] .pg-rim{display:none!important}
+.pg-k0:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#FFB08A 0%,#FF6B4A 38%,#E83A1E 68%,#A31607 100%)!important}
+.pg-k1:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#A5F3FC 0%,#38C8E8 38%,#0891C7 68%,#075985 100%)!important}
+.pg-k2:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#E9C6FF 0%,#B678F2 38%,#8B3FE0 68%,#4C1D95 100%)!important}
+.pg-k3:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#93C5FD 0%,#3B82F6 38%,#142F7E 68%,#172554 100%)!important}
+.pg-k4:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#BEF264 0%,#65D84F 38%,#22A83A 68%,#14532D 100%)!important}
+.pg-k5:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#FEF08A 0%,#FDE047 38%,#F5B81D 68%,#B45309 100%)!important}
+.pg-tile:not(.has-item):not([class*="sp-"])>i{border:none!important;border-radius:27%;
+  box-shadow:inset 0 3px 4px rgba(255,255,255,.85),inset 3px 0 6px rgba(255,255,255,.35),inset -4px 0 8px rgba(0,0,0,.28),inset 0 -7px 0 rgba(0,0,0,.34),inset 0 -13px 16px rgba(0,0,0,.30),0 4px 6px rgba(0,0,0,.45),0 9px 16px rgba(0,0,0,.32)!important}
+.pg-tile:not(.has-item):not([class*="sp-"]) .pg-rim{position:absolute;inset:0;border-radius:27%;pointer-events:none;
+  background:radial-gradient(72% 46% at 30% 10%,rgba(255,255,255,.75) 0%,rgba(255,255,255,.22) 42%,transparent 68%),linear-gradient(180deg,transparent 62%,rgba(0,0,0,.20) 100%)!important;
+  box-shadow:inset 0 2px 3px rgba(255,255,255,.8),inset 0 -6px 10px rgba(0,0,0,.32)!important}
+.pg-tile:not(.has-item):not([class*="sp-"]) .pg-face{width:96%;height:96%;margin:0;display:block;
+  filter:drop-shadow(0 4px 3px rgba(0,0,0,.45)) saturate(1.35) contrast(1.10) brightness(1.06)!important}
+.pg-tile:not(.has-item):not([class*="sp-"]) .pg-shadow{position:absolute;left:16%;right:16%;bottom:7%;height:14%;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(0,0,0,.55),transparent)!important;pointer-events:none}
+
+/* ===== 0.33.2 캐릭터 겹침 없이 최대한 확대 · 눈 편한 색감 · 도형 입체감 =====
+   타일 여백 3px→2px, 얼굴 96%→타일 안 100%로 최대한 키우되 타일 밖으로
+   나가지 않아 이웃과 겹치지 않음. 선택/힌트 확대도 1.05→1.03으로 줄여 겹침 방지.
+   색감은 채도·글로우를 낮춰 눈이 아프지 않게, 입체감은 베벨 음영으로 표현. */
+.pg-tile{padding:2px}
+.pg-k0:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#F2A488 0%,#E97A5B 40%,#D94F35 70%,#9C2B1B 100%)!important}
+.pg-k1:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#9ADCEB 0%,#5FB8D4 40%,#2E8FB8 70%,#1D5F7E 100%)!important}
+.pg-k2:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#D9BEEF 0%,#B18AD9 40%,#8A5BC0 70%,#55307E 100%)!important}
+.pg-k3:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#A8C6F0 0%,#6B97DE 40%,#3D66B8 70%,#263E70 100%)!important}
+.pg-k4:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#B5DF9E 0%,#7CC96B 40%,#43A34E 70%,#256B35 100%)!important}
+.pg-k5:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#F7E49A 0%,#F2D06B 40%,#E3A93C 70%,#A96E1D 100%)!important}
+.pg-tile:not(.has-item):not([class*="sp-"])>i{border:none!important;border-radius:26%;overflow:hidden;
+  box-shadow:inset 0 2px 3px rgba(255,255,255,.55),inset 3px 0 5px rgba(255,255,255,.20),
+  inset -4px 0 7px rgba(0,0,0,.22),inset 0 -6px 0 rgba(0,0,0,.26),
+  inset 0 -13px 15px rgba(0,0,0,.24),0 3px 5px rgba(0,0,0,.36),0 7px 12px rgba(0,0,0,.26)!important}
+.pg-tile:not(.has-item):not([class*="sp-"]) .pg-face{width:100%;height:100%;margin:0;display:block;
+  filter:drop-shadow(0 3px 2px rgba(0,0,0,.38)) saturate(1.08) contrast(1.03) brightness(1.01)!important}
+.pg-tile:not(.has-item):not([class*="sp-"]) .pg-rim{position:absolute;inset:0;border-radius:26%;pointer-events:none;
+  background:radial-gradient(70% 44% at 30% 10%,rgba(255,255,255,.48) 0%,rgba(255,255,255,.14) 44%,transparent 68%),
+  linear-gradient(180deg,transparent 64%,rgba(0,0,0,.16) 100%)!important;
+  box-shadow:inset 0 2px 3px rgba(255,255,255,.55),inset 2px 0 4px rgba(255,255,255,.18),
+  inset -3px 0 6px rgba(0,0,0,.20),inset 0 -6px 9px rgba(0,0,0,.26)!important}
+.pg-tile:not(.has-item):not([class*="sp-"]) .pg-shadow{position:absolute;left:15%;right:15%;bottom:6%;height:13%;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(0,0,0,.46),transparent)!important;pointer-events:none}
+.pg-tile.is-sel>i,.pg-tile.is-hint>i{transform:translateY(-1px) scale(1.03)}
+/* 아이템 글로우 채도도 함께 낮춰 눈 편하게 (모양·기능은 그대로) */
+.pg-item,.pg-sp-name,.pg-itembar-chip,.pg-legend b,.pg-item-banner b,.pg-item-pop,.pg-luxitem-core{filter:saturate(1.15) contrast(1.05) brightness(1.02)}
+
+/* ===== 0.33.3 아이템 중복 사용 랙 최적화 · 캐릭터 색상 구분 약간 강화 =====
+   화려함(글로우·입자·배너)은 유지하고 레이어/페인트 비용만 절감.
+   색상: 여우 주황빨강 · 코끼리 청록 · 토끼 자홍보라 · 펭귄 로열블루 ·
+   개구리 에메랄드 · 병아리 황금 — 서로 겹치는 색조를 살짝 벌려 구분 쉽게. */
+.pg-tile{will-change:auto}
+.pg-tile.is-pop,.pg-tile.is-sel,.pg-tile.is-hint{will-change:transform,opacity}
+.pg-rain,.pg-lux,.pg-luxitem,.pg-item-banner,.pg-banner,.pg-beam,.pg-lightning{pointer-events:none}
+.pg-k0:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#F5A183 0%,#EE6A42 40%,#D63E20 70%,#8F2410 100%)!important}
+.pg-k1:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#93E2E4 0%,#3FB9C9 40%,#12879E 70%,#0B5568 100%)!important}
+.pg-k2:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#E4B8F2 0%,#BE6FE0 40%,#9338C4 70%,#5B1F80 100%)!important}
+.pg-k3:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#9DB9F2 0%,#4A74DC 40%,#274CB4 70%,#162C6E 100%)!important}
+.pg-k4:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#A8E29B 0%,#5CC463 40%,#2E9E4F 70%,#1B6334 100%)!important}
+.pg-k5:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#F9E79B 0%,#F5C94C 40%,#E39A1F 70%,#9C6210 100%)!important}
+
+/* 0.33.4 하단 아이템 바 삭제 */
+.pg-itembar{display:none!important}
+
+/* ===== 0.33.5 도형 터질 때 효과 약간 슬로우 =====
+   일반 터짐 0.20s→0.30s, 럭셔리 터짐도 단계별로 약 30% 길게.
+   모양·글로우·규칙은 그대로, 움직임 시간만 늦춤 (상시 움직임·판 흔들림 없음). */
+.pg-tile.is-pop>i{transition:transform .30s ease-in,filter .30s ease}
+.pg-tile.is-lux-pop>i{transition:transform .32s cubic-bezier(.2,1.7,.4,1),filter .27s ease}
+.pg-tile.is-lux-pop5>i{transition:transform .40s cubic-bezier(.2,1.7,.4,1),filter .27s ease}
+.pg-tile.is-lux-pop6>i{transition:transform .45s cubic-bezier(.2,1.7,.4,1),filter .29s ease}
+.pg-tile.is-lux-pop7>i{transition:transform .52s cubic-bezier(.2,1.7,.4,1),filter .31s ease}
+.pg-tile.is-lux-pop8>i{transition:transform .57s cubic-bezier(.2,1.7,.4,1),filter .34s ease}
+.pg-tile.is-lux-pop9>i{transition:transform .65s cubic-bezier(.2,1.7,.4,1),filter .36s ease}
+.pg-tile.is-lux-pop10>i{transition:transform .72s cubic-bezier(.2,1.7,.4,1),filter .39s ease}
+
+/* 0.33.6 일시정지·소리끄기 버튼과 게임 판 사이 간격 약간 띄움 + 랙 최적화 */
+.pg-tools{margin-top:16px}
+.pg-wrap{width:min(372px,100%,max(252px,calc(100dvh - 412px)))}
+.pg-rain,.pg-lux,.pg-luxitem,.pg-clear{contain:layout paint}
+.pg-rain i,.pg-lux-spark i,.pg-luxitem-spark i,.pg-clear-confetti i{will-change:transform,opacity}
+.pg-fx{transform:translateZ(0)}
+
+/* ===== 0.33.7 캐릭터 차는 속도 최대한 빠르게 · 피버 화려하게(흔들림 없이) · 간격 더 띄움 · 색상 구분 쉽게 =====
+   낙하/채움 전환 .24s→.10s (터짐 슬로우는 유지), 피버는 빛만 강화하고
+   animation/transform은 none — 화면이 흔들리거나 틀어지지 않음. */
+.pg-tile{transition:transform .10s cubic-bezier(.2,.9,.25,1),opacity .10s ease}
+.pg-tools{margin-top:24px}
+.pg-wrap{width:min(372px,100%,max(252px,calc(100dvh - 420px)))}
+.pg-board.is-fever{animation:none!important;transform:none!important;border:none!important;
+  box-shadow:0 24px 56px rgba(224,72,60,.55),0 0 64px 14px rgba(238,90,123,.62),0 0 110px 28px rgba(242,126,61,.48),inset 0 0 84px rgba(242,126,61,.46),inset 0 0 34px rgba(255,215,0,.34)}
+.pg-board.is-goldfever{animation:none!important;transform:none!important;border:none!important;
+  box-shadow:0 26px 62px rgba(91,63,224,.62),0 0 78px 18px rgba(238,90,123,.70),0 0 132px 36px rgba(142,107,255,.58),0 0 180px 54px rgba(255,157,226,.36),inset 0 0 104px rgba(238,90,123,.46),inset 0 0 44px rgba(255,215,0,.36)}
+.pg-board.is-goldfever .pg-tile .pg-face,.pg-board.is-fever .pg-tile .pg-face{filter:drop-shadow(0 3px 2px rgba(0,0,0,.40)) drop-shadow(0 0 10px rgba(255,215,0,.85)) saturate(1.28) contrast(1.08) brightness(1.10)!important}
+/* 캐릭터 색상 구분 좀더 쉽게 — 색조 간격 확대: 여우 빨강주황·코끼리 청록·토끼 자홍·펭귄 진파랑·개구리 초록·병아리 노랑 */
+.pg-k0:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#FFB59A 0%,#FF5A2E 40%,#E02E12 70%,#7E1506 100%)!important}
+.pg-k1:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#8FF0E8 0%,#18C2C8 40%,#07879B 70%,#044E5E 100%)!important}
+.pg-k2:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#F5B8F5 0%,#D94FD8 40%,#A51FB5 70%,#5E0F6E 100%)!important}
+.pg-k3:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#8FB4FF 0%,#2E5FE8 40%,#173AAD 70%,#0A1E5E 100%)!important}
+.pg-k4:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#B9F29B 0%,#4ED84E 40%,#15993B 70%,#075C24 100%)!important}
+.pg-k5:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#FFF3A0 0%,#FFD92E 40%,#F0A500 70%,#96600A 100%)!important}
+
+/* 0.33.7 힌트 구분 쉽게 — 힌트 2칸만 밝게, 나머지는 어둡게 (테두리·흔들림 없음) */
+.pg-board.has-hint .pg-tile:not(.is-hint){opacity:.48;filter:saturate(.55) brightness(.72)}
+.pg-board.has-hint .pg-tile.is-hint{z-index:5}
+.pg-board.has-hint .pg-tile.is-hint>i{transform:translateY(-2px) scale(1.06);border:none!important;
+  box-shadow:0 0 34px 12px rgba(255,215,0,.95),0 0 64px 22px rgba(238,90,123,.75),0 10px 18px rgba(0,0,0,.5)!important}
+.pg-board.has-hint .pg-tile.is-hint .pg-face{filter:drop-shadow(0 3px 2px rgba(0,0,0,.4)) drop-shadow(0 0 12px rgba(255,215,0,.95)) saturate(1.4) contrast(1.1) brightness(1.14)!important}
+.pg-hint-label{font-size:15px;font-weight:900;padding:6px 14px;z-index:6;
+  background:linear-gradient(90deg,#F59E0B,#EE5A7B,#8E6BFF)!important;color:#fff!important;
+  box-shadow:0 8px 22px rgba(238,90,123,.65),0 0 28px 8px rgba(255,215,0,.65)!important}
+
+/* ===== 0.33.8 캐릭터 비슷한 색상 안 나오게 · 럭셔리 =====
+   6종 색조를 색상환에 고르게 벌림(최소 간격 약 41°):
+   여우 크림슨345° · 병아리 골드46° · 개구리 에메랄드152° ·
+   코끼리 시안193° · 펭귄 인디고245° · 토끼 마젠타293°.
+   보석 질감: 깊은 음영 + 황금 림 글로우(테두리·흔들림·상시 움직임 없음). */
+.pg-k0:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#FF8FA3 0%,#F43F5E 38%,#BE123C 70%,#5F0A1E 100%)!important}
+.pg-k1:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#7DEFFC 0%,#06B6D4 38%,#0E7490 70%,#083344 100%)!important}
+.pg-k2:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#F0ABFC 0%,#D946EF 38%,#A21CAF 70%,#4A044E 100%)!important}
+.pg-k3:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#A5B4FC 0%,#6366F1 38%,#3730A3 70%,#1E1B4B 100%)!important}
+.pg-k4:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#6EE7B7 0%,#10B981 38%,#047857 70%,#022C22 100%)!important}
+.pg-k5:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#FDE68A 0%,#F59E0B 38%,#B45309 70%,#451A03 100%)!important}
+.pg-tile:not(.has-item):not([class*="sp-"])>i{border:none!important;
+  box-shadow:inset 0 -9px 14px rgba(0,0,0,.52),inset 0 7px 12px rgba(255,215,0,.30),inset 6px 0 14px rgba(255,215,0,.14),inset -6px 0 14px rgba(0,0,0,.28),0 8px 16px rgba(0,0,0,.42),0 0 18px rgba(255,215,0,.20)!important}
+.pg-tile:not(.has-item):not([class*="sp-"]) .pg-rim{box-shadow:inset 0 -9px 14px rgba(0,0,0,.55),inset 0 8px 12px rgba(255,215,0,.42),inset 6px 0 14px rgba(255,215,0,.20),inset -6px 0 14px rgba(0,0,0,.34)!important}
+.pg-k0 .pg-face{filter:drop-shadow(0 3px 2px rgba(0,0,0,.42)) drop-shadow(0 0 10px rgba(244,63,94,.85)) saturate(1.30) contrast(1.08)!important}
+.pg-k1 .pg-face{filter:drop-shadow(0 3px 2px rgba(0,0,0,.42)) drop-shadow(0 0 10px rgba(6,182,212,.85)) saturate(1.30) contrast(1.08)!important}
+.pg-k2 .pg-face{filter:drop-shadow(0 3px 2px rgba(0,0,0,.42)) drop-shadow(0 0 10px rgba(217,70,239,.85)) saturate(1.30) contrast(1.08)!important}
+.pg-k3 .pg-face{filter:drop-shadow(0 3px 2px rgba(0,0,0,.42)) drop-shadow(0 0 10px rgba(99,102,241,.90)) saturate(1.30) contrast(1.08)!important}
+.pg-k4 .pg-face{filter:drop-shadow(0 3px 2px rgba(0,0,0,.42)) drop-shadow(0 0 10px rgba(16,185,129,.85)) saturate(1.30) contrast(1.08)!important}
+.pg-k5 .pg-face{filter:drop-shadow(0 3px 2px rgba(0,0,0,.42)) drop-shadow(0 0 10px rgba(245,158,11,.90)) saturate(1.30) contrast(1.08)!important}
+
+/* ===== 0.34.0 캐릭터만 비슷한 색상 없음 =====
+   색조 60° 간격: 여우 빨강0° · 병아리 노랑60° · 개구리 초록120° ·
+   코끼리 시안180° · 펭귄 파랑240° · 토끼 마젠타300°. 전 쌍 최소 60° 차이.
+   채도 낮춰 눈 안 피곤하게 + 명도 차이(병아리 밝음→개구리 어두움)로 구별. 캐릭터 타일 배경·글로우만 교체 — 규칙·효과·아이템 그대로. */
+.pg-k0:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#D39292 0%,#B42D2D 38%,#7E2020 70%,#491212 100%)!important}
+.pg-k1:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#7DBFBF 0%,#2C8C8C 38%,#1C5959 70%,#164646 100%)!important}
+.pg-k2:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#D4AFD4 0%,#BA45BA 38%,#8A338A 70%,#431943 100%)!important}
+.pg-k3:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#8B8BC6 0%,#31319B 38%,#212169 70%,#161646 100%)!important}
+.pg-k4:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#77B677 0%,#2F792F 38%,#1D491D 70%,#1A421A 100%)!important}
+.pg-k5:not(.has-item):not([class*="sp-"])>i{background:radial-gradient(105% 88% at 28% 12%,#E0E0A3 0%,#BCBC2D 38%,#8F8F22 70%,#4D4D0F 100%)!important}
+.pg-k0 .pg-face{filter:drop-shadow(0 3px 2px rgba(0,0,0,.42)) drop-shadow(0 0 10px rgba(180,45,45,.45)) saturate(1.0) contrast(1.08)!important}
+.pg-k1 .pg-face{filter:drop-shadow(0 3px 2px rgba(0,0,0,.42)) drop-shadow(0 0 10px rgba(44,140,140,.45)) saturate(1.0) contrast(1.08)!important}
+.pg-k2 .pg-face{filter:drop-shadow(0 3px 2px rgba(0,0,0,.42)) drop-shadow(0 0 10px rgba(186,69,186,.45)) saturate(1.0) contrast(1.08)!important}
+.pg-k3 .pg-face{filter:drop-shadow(0 3px 2px rgba(0,0,0,.42)) drop-shadow(0 0 10px rgba(49,49,155,.50)) saturate(1.0) contrast(1.08)!important}
+.pg-k4 .pg-face{filter:drop-shadow(0 3px 2px rgba(0,0,0,.42)) drop-shadow(0 0 10px rgba(47,121,47,.45)) saturate(1.0) contrast(1.08)!important}
+.pg-k5 .pg-face{filter:drop-shadow(0 3px 2px rgba(0,0,0,.42)) drop-shadow(0 0 10px rgba(188,188,45,.50)) saturate(1.0) contrast(1.08)!important}
+
+/* ===== 0.34.1 캐릭터 배경색=캐릭터 색상 · 뒷배경 입체감 =====
+   타일 뒷배경의 주 색을 캐릭터 본색(COLOR/얼굴 그라데이션 중심색)과 똑같이 맞추고,
+   같은 색 계열의 밝은색(위 빛)·어두운색(아래 음영)만으로 돔·베벨·두꺼운 바닥 엣지를
+   만들어 뒷배경이 볼록하게 솟은 3D로 보이게 함. 캐릭터는 깊은 그림자+같은 색 글로우로
+   배경 위에 떠 보이게 분리. 테두리 없음·상시 움직임 없음·판 흔들림 없음·겹침 없음 유지. */
+.pg-k0{--c1:#D39292;--c2:#B42D2D;--c3:#7E2020;--c4:#491212}
+.pg-k1{--c1:#7DBFBF;--c2:#2C8C8C;--c3:#1C5959;--c4:#164646}
+.pg-k2{--c1:#D4AFD4;--c2:#BA45BA;--c3:#8A338A;--c4:#431943}
+.pg-k3{--c1:#8B8BC6;--c2:#31319B;--c3:#212169;--c4:#161646}
+.pg-k4{--c1:#77B677;--c2:#2F792F;--c3:#1D491D;--c4:#1A421A}
+.pg-k5{--c1:#E0E0A3;--c2:#BCBC2D;--c3:#8F8F22;--c4:#4D4D0F}
+.pg-tile:not(.has-item):not([class*="sp-"])>i{border:none!important;border-radius:26%;overflow:hidden;
+  background:
+    radial-gradient(88% 52% at 30% 6%,color-mix(in srgb,var(--c1) 88%,transparent) 0%,transparent 56%),
+    radial-gradient(125% 100% at 50% 40%,var(--c2) 0%,var(--c2) 52%,var(--c3) 80%,var(--c4) 100%),
+    linear-gradient(160deg,var(--c1) 0%,var(--c2) 46%,var(--c4) 100%)!important;
+  box-shadow:
+    inset 0 3px 4px color-mix(in srgb,var(--c1) 80%,transparent),
+    inset 4px 0 7px color-mix(in srgb,var(--c1) 42%,transparent),
+    inset -5px 0 9px rgba(0,0,0,.36),
+    inset 0 -8px 0 var(--c4),
+    inset 0 -17px 18px rgba(0,0,0,.46),
+    inset 0 11px 15px color-mix(in srgb,var(--c1) 38%,transparent),
+    0 5px 0 var(--c4),
+    0 11px 17px rgba(0,0,0,.46),
+    0 0 15px color-mix(in srgb,var(--c2) 58%,transparent)!important}
+/* 뒷배경 안쪽 오목한 판 + 아래쪽 반사광으로 깊이감 */
+.pg-tile:not(.has-item):not([class*="sp-"]) .pg-rim{position:absolute;inset:0;border-radius:26%;pointer-events:none;
+  background:
+    radial-gradient(80% 60% at 50% 42%,transparent 56%,rgba(0,0,0,.30) 100%),
+    radial-gradient(70% 34% at 50% 104%,color-mix(in srgb,var(--c1) 55%,transparent) 0%,transparent 70%),
+    linear-gradient(180deg,transparent 60%,rgba(0,0,0,.24) 100%)!important;
+  box-shadow:
+    inset 0 7px 11px rgba(0,0,0,.38),
+    inset 0 -7px 11px color-mix(in srgb,var(--c1) 48%,transparent),
+    inset 7px 0 11px rgba(0,0,0,.24),
+    inset -7px 0 11px rgba(0,0,0,.30)!important}
+/* 캐릭터는 배경 위에 떠 보이게 — 깊은 바닥 그림자 + 본색 글로우 */
+.pg-tile:not(.has-item):not([class*="sp-"]) .pg-face{width:100%;height:100%;margin:0;display:block;
+  filter:drop-shadow(0 5px 3px rgba(0,0,0,.55)) drop-shadow(0 0 9px color-mix(in srgb,var(--c2) 72%,transparent)) saturate(1.04) contrast(1.09) brightness(1.03)!important}
+.pg-tile:not(.has-item):not([class*="sp-"]) .pg-shadow{position:absolute;left:14%;right:14%;bottom:5%;height:14%;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(0,0,0,.62),transparent)!important;pointer-events:none}
+
+/* ===== 0.34.2 첨부파일처럼 캐릭터 + 배경색 같이 =====
+   첨부 스크린샷 스타일: 밝은 젤리 타일(같은 색 배경), 캐릭터 얼굴은 타일 가운데
+   약 78% 크기로 작게, 위쪽 흰 광택, 둥근 모서리, 얇은 밝은 림.
+   배경 주 색 = 캐릭터 본색. 테두리·흔들림·상시 움직임 없음 유지. */
+.pg-k0{--c1:#FF9A6B;--c2:#F04B2A;--c3:#C22E12;--c4:#7E1B08}
+.pg-k1{--c1:#C9F6FF;--c2:#4FD8F2;--c3:#17A8CF;--c4:#0E7FA8}
+.pg-k2{--c1:#C4A6FA;--c2:#8A4FE8;--c3:#6D28D9;--c4:#4C1D95}
+.pg-k3{--c1:#5E7FE8;--c2:#1B3FA8;--c3:#142F7E;--c4:#0D2160}
+.pg-k4{--c1:#6FD463;--c2:#3FC44F;--c3:#22A03C;--c4:#14702A}
+.pg-k5{--c1:#FFE27A;--c2:#FFC21C;--c3:#F59E0B;--c4:#B45309}
+.pg-tile:not(.has-item):not([class*="sp-"])>i{border:none!important;border-radius:24%;overflow:hidden;
+  background:
+    radial-gradient(75% 42% at 50% 0%,rgba(255,255,255,.75) 0%,rgba(255,255,255,.18) 55%,transparent 78%),
+    radial-gradient(120% 105% at 50% 38%,var(--c1) 0%,var(--c2) 52%,var(--c3) 82%,var(--c4) 100%)!important;
+  box-shadow:
+    inset 0 2px 3px rgba(255,255,255,.85),
+    inset 0 -5px 0 rgba(0,0,0,.22),
+    inset 0 -12px 14px rgba(0,0,0,.28),
+    inset 4px 0 8px rgba(255,255,255,.28),
+    inset -4px 0 8px rgba(0,0,0,.18),
+    0 3px 0 var(--c4),
+    0 7px 12px rgba(0,0,0,.40)!important}
+.pg-tile:not(.has-item):not([class*="sp-"]) .pg-rim{position:absolute;inset:0;border-radius:24%;pointer-events:none;
+  background:radial-gradient(70% 34% at 50% -6%,rgba(255,255,255,.55) 0%,transparent 72%)!important;
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.45),inset 0 -6px 10px rgba(0,0,0,.25)!important}
+.pg-tile:not(.has-item):not([class*="sp-"]) .pg-face{width:80%;height:80%;margin:0;display:block;
+  filter:drop-shadow(0 3px 2px rgba(0,0,0,.35)) saturate(1.06) contrast(1.04) brightness(1.02)!important}
+.pg-tile:not(.has-item):not([class*="sp-"]) .pg-shadow{left:24%;right:24%;bottom:8%;height:10%;
+  background:radial-gradient(closest-side,rgba(0,0,0,.42),transparent)!important}
+
+/* ===== 0.34.4 캐릭터 빨·노·초·파·남·보 색상 보정 =====
+   여우 빨강 · 병아리 노랑 · 개구리 초록 · 코끼리 연한 파랑 · 펭귄 남색 · 토끼 보라.
+   파랑(코끼리, 밝음)과 남색(펭귄, 어두움)은 명도 차이로 확실히 구분.
+   배경 주 색 = 캐릭터 본색 유지, 다른 규칙·효과는 그대로. */
+.pg-k0{--c1:#F26A58;--c2:#C40E05;--c3:#8F0903;--c4:#540602}
+.pg-k1{--c1:#B9E2FF;--c2:#5FB8F5;--c3:#2E8FE0;--c4:#1463A8}
+.pg-k2{--c1:#B47CEF;--c2:#6D12C4;--c3:#4B0C8F;--c4:#2E0657}
+.pg-k3{--c1:#3D4CC4;--c2:#101B5E;--c3:#0A1145;--c4:#050A2E}
+.pg-k4{--c1:#6FD463;--c2:#0E942E;--c3:#0A6E22;--c4:#064A18}
+.pg-k5{--c1:#FFD94D;--c2:#F2A900;--c3:#C97F00;--c4:#6B4300}
+
+/* ===== 0.34.5 캐릭터 겹치지 않는 선에서 최대한 크게 =====
+   얼굴 80%→타일 안 100%로 확대. 타일 여백 2px 유지해 이웃 칸과 겹치지 않음. */
+.pg-tile:not(.has-item):not([class*="sp-"]) .pg-face{width:100%;height:100%}
+.pg-tile:not(.has-item):not([class*="sp-"]) .pg-shadow{left:14%;right:14%;bottom:5%;height:13%}
+
+/* ===== 0.34.6 파란색을 연한 파란색으로 =====
+   코끼리 파랑 #1E7FE8 → 연한 파랑 #5FB8F5 (배경 --c2 = 캐릭터 본색, 그라데이션·세부 색 같은 계열).
+   펭귄 남색 #1E2A8A는 그대로라 명도 차이로 확실히 구분. 다른 캐릭터·규칙·효과는 그대로. */
+.pg-k1{--c1:#B9E2FF;--c2:#5FB8F5;--c3:#2E8FE0;--c4:#1463A8}
+
+/* ===== 0.34.8 캐릭터 0.34.6으로 복귀 + 펭귄 더 진한 남색·얼굴만 =====
+   0.34.7 입체감/테두리 블록을 제거해 캐릭터 타일을 0.34.6 상태로 되돌림.
+   펭귄 남색 #1E2A8A → 더 진한 남색 #101B5E (배경 --c2 = 캐릭터 본색).
+   펭귄은 지느러미·발·배를 빼고 얼굴만 표시. 얼굴 100%·타일 여백 2px 유지해 겹침 없음. */
+.pg-k3{--c1:#3D4CC4;--c2:#101B5E;--c3:#0A1145;--c4:#050A2E}
