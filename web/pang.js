@@ -9,7 +9,7 @@
    · 아이템(전부 게임 안에서 무료로 획득 — 타일 위에 배지로 표시되고, 그 타일이 터지면 발동):
      목숨(♥ 시간 끝나도 20초 부활) · 시간(◷ +8초) · 별(★ 12초 점수 ×2) · 자석(◎ 가장 많은 그림 전부 수집)
      실드(⛨ 6초 시간 정지) · 폭탄(✸ 3×3 폭발) · 십자(✚ 가로·세로줄 제거) · 섞기(⇄ 판 새로 섞기 + 힌트)
-   · 기본 하트 3개(20분에 1개 회복), 아이템으로 먹는 하트는 무제한 누적. 스테이지 999까지, 999 클리어 시 무한 스테이지로 자동 진입(옆 버튼으로 즉시 진입·999 재도전 선택 가능). 무한모드는 선택 난이도의 스테이지 999와 시간·그림 수·아이템 확률·목숨·피버 충전 등 모든 설정이 같고 목표 없이 점수만 무제한 상승한다. 시간이 끝나면(목숨·라스트팡 포함) 랭킹 등록, 랭킹은 무한모드에서만 난이도별(쉬움·보통·어려움)로 따로 등록되고 각 난이도 안에서는 오로지 점수로만 순위.
+   · 기본 하트 3개(20분에 1개 회복), 아이템으로 먹는 하트는 무제한 누적. 스테이지 999까지, 999 클리어 시 무한 스테이지로 자동 진입(옆 버튼으로 즉시 진입·999 재도전 선택 가능). 무한모드는 선택 난이도의 스테이지 999와 시간·그림 수·아이템 확률·목숨·피버 충전 등 설정이 같고(단, 시간 늘리는 ◷ 아이템만 무한 스테이지에서 나오지 않음) 목표 없이 점수만 무제한 상승한다. 시간이 끝나면(목숨·라스트팡 포함) 랭킹 등록, 랭킹은 무한모드에서만 난이도별(쉬움·보통·어려움)로 따로 등록되고 각 난이도 안에서는 오로지 점수로만 순위.
 
    상태  st.pang = { best, plays, h, hAt, diff, stageBest, items, last:{score,combo,stage,at}, q:[서버로 올릴 점수] }
    판은 이 파일 안(G)에만 있다 — 게임 중에는 화면을 다시 그리지 않게 ATX.hold 로 막는다. */
@@ -108,7 +108,7 @@
      자동으로 줄여(백로그 가속) 전부 빠르게 발동한다. 효과·점수는 하나도 줄지 않고
      화면 연출 시간만 짧아진다 — 연달아 눌러도 몇 초씩 밀리지 않는다. */
   const backlog = game => (game.itemQ ? game.itemQ.length : 0) + (game.spQ ? game.spQ.length : 0) + (game.pendingTaps ? game.pendingTaps.length : 0);
-  const paceSleep = (game, n) => { const b = backlog(game); return sleep(b >= 4 ? Math.max(45, n * 0.3) : b >= 2 ? Math.max(60, n * 0.5) : b >= 1 ? n * 0.72 : n); };
+  const paceSleep = (game, n) => { const b = backlog(game); return sleep(b >= 4 ? Math.max(35, n * 0.18) : b >= 2 ? Math.max(45, n * 0.3) : b >= 1 ? Math.max(55, n * 0.45) : n); }; /* 0.41.0 중복 발동 백로그 가속 강화 — 겹쳐 터져도 바로 이어서 발동, 랙 최소화 */
   const rnd = n => Math.floor(Math.random() * n);
   const stageTarget = (diff, stage) => { const st = Math.max(1, Math.min(STAGE_MAX, stage | 0 || 1));
     /* 0.36.0 스테이지 999까지 확장 + 전 스테이지 난이도 좀더 쉽게:
@@ -830,7 +830,10 @@
       if (t.sp === 'row') for (let i = 0; i < SIZE; i++) area.push([c[0], i]);
       else if (t.sp === 'col') for (let i = 0; i < SIZE; i++) area.push([i, c[1]]);
       else for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const r = c[0] + dr, cc = c[1] + dc; if (r >= 0 && r < SIZE && cc >= 0 && cc < SIZE) area.push([r, cc]); }
-      area.forEach(a => { if (!g[a[0]][a[1]] || clear.has(key(a)) || make.some(m => m.at[0] === a[0] && m.at[1] === a[1])) return; clear.set(key(a), a); queue.push(a); });
+      /* 0.41.0 줄삭제 중복 겹침 버그 수정: 이미 지워질 칸에 있던 특수타일(↔↕💥)도
+         연쇄 발동해야 한다. 예전에는 clear에 이미 있으면 queue에 넣지 않아, 겹쳐 터진
+         두 번째 줄삭제가 통째로 사라졌다. fired(id)로 중복만 막고 전부 발동시킨다. */
+      area.forEach(a => { const at2 = g[a[0]][a[1]]; if (!at2 || make.some(m => m.at[0] === a[0] && m.at[1] === a[1])) return; if (!clear.has(key(a))) clear.set(key(a), a); if (at2.sp && !fired.has(at2.id)) queue.push(a); });
     }
     return { clear: Array.from(clear.values()), make: make, fired: fired.size, groups: groups, bestCount: Math.max.apply(null, groups.map(gr => gr.count).concat([0])), bestMult: Math.max.apply(null, groups.map(gr => gr.mult).concat([1])) };
   }
@@ -1260,16 +1263,17 @@
       game.sinceItem++;
       if (Math.random() < rate || game.sinceItem >= pity) {
         game.sinceItem = 0;
-        /* 목숨 16% · 시간 24% · 나머지는 고르게 */
+        /* 목숨 16% · 시간 24% · 나머지는 고르게. 0.40.2 무한 스테이지에서만 시간(◷ +8초) 아이템은 나오지 않고 그 확률은 나머지 아이템으로 넘어간다(일반 스테이지 1~999는 그대로) */
         const roll = Math.random();
-        n.t.item = roll < 0.16 ? 'life' : roll < 0.40 ? 'clock' : ITEM_KEYS[2 + rnd(ITEM_KEYS.length - 2)];
+        n.t.item = roll < 0.16 ? 'life' : (game.mode !== 'inf' && roll < 0.40) ? 'clock' : ITEM_KEYS[2 + rnd(ITEM_KEYS.length - 2)];
       }
     });
   }
   function collectItems(game, cells) {
     cells.forEach(c => {
       const t = game.g[c[0]][c[1]];
-      if (t && t.item) { game.itemQ.push({ item: t.item, r: c[0], c: c[1], id: t.id }); t.item = ''; } /* 0.38.0 타일 id로 현재 위치 추적 */
+      /* 0.41.0 같은 타일이 겹친 줄삭제에 두 번 수집돼 중복 발동/누락되지 않게 id로 한 번만 */
+      if (t && t.item && !(game.itemQ || []).some(q => q.id === t.id)) { game.itemQ.push({ item: t.item, r: c[0], c: c[1], id: t.id }); t.item = ''; } /* 0.38.0 타일 id로 현재 위치 추적 */
     });
   }
 
@@ -1346,9 +1350,12 @@
     while (queue.length) {
       const c = queue.pop();
       if (!c || c[0] < 0 || c[0] >= SIZE || c[1] < 0 || c[1] >= SIZE) continue;
-      const k = c[0] * SIZE + c[1]; if (seen.has(k)) continue;
+      const k = c[0] * SIZE + c[1];
       const t = game.g[c[0]][c[1]]; if (!t) continue;
-      seen.add(k); uniq.push(c);
+      /* 0.41.0 좌표가 이미 지워질 목록에 있어도 그 칸 특수타일(줄삭제)은 반드시 연쇄 발동.
+         예전에는 seen 좌표에서 continue해 겹쳐 터진 두 번째 줄삭제가 작동하지 않았다. */
+      if (!seen.has(k)) { seen.add(k); uniq.push(c); }
+      else if (!t.sp || spSeen.has(t.id)) continue;
       if (t.sp && !spSeen.has(t.id)) {
         spSeen.add(t.id); const sp = t.sp; t.sp = '';
         if (G === game) beam(c[0], c[1], sp === 'bomb' ? 'bomb' : sp);
@@ -1398,7 +1405,9 @@
     setTimeout(() => b.classList.remove('is-itemflash'), 700);
     fxRing(got.r, got.c, '#FFD700'); fxLater(() => fxRing(got.r, got.c, it.color), 120); fxLater(() => fxRing(got.r, got.c, '#fff'), 240);
     fxBurst(got.r, got.c, it.color, 30, 2); fxBurst(got.r, got.c, '#FFD700', 20, 1.7); fxBurst(got.r, got.c, '#fff', 10, 1.3); /* 0.33.3 입자 절감 */
-    if (got.item === 'gold' || got.item === 'rainbow' || got.item === 'fever') { confettiRain(90); goldShower(); }
+    /* 0.41.0 중복 발동 중에는 무거운 DOM 연출을 줄여 랙 최소화(빛·입자는 유지) */
+    if (backlog(game) >= 2) { /* 캔버스 빛만 */ }
+    else if (got.item === 'gold' || got.item === 'rainbow' || got.item === 'fever') { confettiRain(90); goldShower(); }
     else if (got.item === 'bomb' || got.item === 'cross') { lightning(); confettiRain(60); }
     else confettiRain(36);
     try { if (navigator.vibrate) navigator.vibrate([25, 30, 45]); } catch (e) { /* 진동 없음 */ }
@@ -1439,25 +1448,25 @@ game.freezeUntil = Math.min(Date.now() + 12000, Math.max(game.freezeUntil, Date.
       const cells = [];
       game.g.forEach((row, r) => row.forEach((t, c) => { if (t && !isItemTile(t) && t.k === bestK) cells.push([r, c]); }));
       await clearCells(game, cells, '◎ 자석', COLOR[bestK]);
-      await resolve(game, null);
+      if (!backlog(game)) await resolve(game, null); /* 0.41.0 대기 아이템(특히 겹친 줄삭제)이 있으면 매치 정리보다 먼저 바로 이어서 발동 — drain이 마지막에 매치까지 정리 */
     } else if (got.item === 'bomb') {
       const cells = [];
       for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) { const r = got.r + dr, c = got.c + dc; if (r >= 0 && r < SIZE && c >= 0 && c < SIZE && !(Math.abs(dr) === 2 && Math.abs(dc) === 2)) cells.push([r, c]); }
       beam(got.r, got.c, 'bomb'); shake(true);
       await clearCells(game, cells, '✸ 대폭탄', '#F27E3D');
-      await resolve(game, null);
+      if (!backlog(game)) await resolve(game, null); /* 0.41.0 대기 아이템(특히 겹친 줄삭제)이 있으면 매치 정리보다 먼저 바로 이어서 발동 — drain이 마지막에 매치까지 정리 */
     } else if (got.item === 'rowline' || got.item === 'colline') {
       const cells = [];
       for (let i = 0; i < SIZE; i++) cells.push(got.item === 'rowline' ? [got.r, i] : [i, got.c]);
       beam(got.r, got.c, got.item === 'rowline' ? 'row' : 'col');
       await clearCells(game, cells, got.item === 'rowline' ? '↔ 가로줄 삭제' : '↕ 세로줄 삭제', ITEMS[got.item].color);
-      await resolve(game, null);
+      if (!backlog(game)) await resolve(game, null); /* 0.41.0 대기 아이템(특히 겹친 줄삭제)이 있으면 매치 정리보다 먼저 바로 이어서 발동 — drain이 마지막에 매치까지 정리 */
     } else if (got.item === 'rainbow') {
       const k = rnd(DIFFS[game.diff].kinds), cells = [];
       game.g.forEach((row, r) => row.forEach((t, c) => { if (t && !isItemTile(t) && t.k === k) cells.push([r, c]); }));
       if (G === game) { lightning(); banner('🌈 무지개!', EMOJI[k] + ' ' + NAME[k] + ' 전부 수집', 'is-stage'); confettiRain(80); }
       await clearCells(game, cells, '🌈 ' + NAME[k], COLOR[k]);
-      await resolve(game, null);
+      if (!backlog(game)) await resolve(game, null); /* 0.41.0 대기 아이템(특히 겹친 줄삭제)이 있으면 매치 정리보다 먼저 바로 이어서 발동 — drain이 마지막에 매치까지 정리 */
     } else if (got.item === 'gold') {
       game.score += 5000;
       if (G === game) { banner('👑 황금왕관 +5,000점!', '황금 샤워가 쏟아져요', 'is-stage'); goldShower(); /* 0.36.5 동전 샤워음은 sndItem(gold)에 포함 */ }
@@ -1469,7 +1478,7 @@ game.freezeUntil = Math.min(Date.now() + 12000, Math.max(game.freezeUntil, Date.
       const cells = [];
       for (let i = 0; i < SIZE; i++) { cells.push([got.r, i]); cells.push([i, got.c]); }
       await clearCells(game, cells, '✚ 십자', '#E0483C');
-      await resolve(game, null);
+      if (!backlog(game)) await resolve(game, null); /* 0.41.0 대기 아이템(특히 겹친 줄삭제)이 있으면 매치 정리보다 먼저 바로 이어서 발동 — drain이 마지막에 매치까지 정리 */
     }
     if (G === game) hud();
   }
@@ -1510,7 +1519,7 @@ game.freezeUntil = Math.min(Date.now() + 12000, Math.max(game.freezeUntil, Date.
     if (!t.sp) return;
     if (G === game) { banner(t.sp === 'bomb' ? '💥 대폭발!' : t.sp === 'row' ? '↔ 가로줄 삭제!' : '↕ 세로줄 삭제!', '특수타일 발동', 'is-stage'); shake(true); sndSpecial(t.sp) /* 0.36.5 특수타일 전용음 */; }
     await clearCells(game, [[r, c]], t.sp === 'bomb' ? '💥' : t.sp === 'row' ? '↔' : '↕', '#FFD700');
-    await resolve(game, null);
+    if (!backlog(game)) await resolve(game, null); /* 0.41.0 겹친 줄삭제/아이템 먼저 바로 이어서 발동 */
   }
   async function drainItemsAndMatches(game) {
     game.itemQ = game.itemQ || []; game.spQ = game.spQ || [];
@@ -1519,8 +1528,11 @@ game.freezeUntil = Math.min(Date.now() + 12000, Math.max(game.freezeUntil, Date.
       let did = false;
       while (game.itemQ.length && G === game) {
         did = true;
+        /* 0.41.0 겹쳐 터진 줄삭제·십자·폭탄을 큐 맨 앞으로 — 다른 아이템 뒤로 밀리지 않고 바로 이어서 발동 */
+        const _li = game.itemQ.findIndex(q => q.item === 'rowline' || q.item === 'colline' || q.item === 'cross' || q.item === 'bomb');
+        const _next = _li > 0 ? game.itemQ.splice(_li, 1)[0] : game.itemQ.shift();
         /* 아이템 하나가 오류나도 나머지는 전부 발동 — 중복 사용 보장 */
-        try { await applyItem(game, game.itemQ.shift()); } catch (err) { /* 다음 아이템 계속 */ }
+        try { await applyItem(game, _next); } catch (err) { /* 다음 아이템 계속 */ }
         harvestPending(game);
       }
       while (game.spQ.length && G === game) {
