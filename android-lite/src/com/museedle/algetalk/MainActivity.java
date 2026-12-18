@@ -59,6 +59,7 @@ public class MainActivity extends Activity {
     private Object focusRequest;                 // AudioFocusRequest (API 26+) — 이전 버전은 null
     private TextToSpeech tts;                    // 발음 듣기 — WebView에는 speechSynthesis가 없어 네이티브 TTS로 읽는다
     private boolean ttsReady = false;
+    private boolean mixWithOthers = false;   // 0.36.7 알지팡: 유튜브 등 다른 앱과 함께 듣기(포커스 미요청)
     private String pendingTtsText = null, pendingTtsLang = null;
 
     /* 오디오 포커스 — 유튜브·음악 앱이 소리를 내기 시작하면 우리 앱은 포커스를 잃고
@@ -112,6 +113,36 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() {
                 @Override public void run() { dropFocus(); }
             });
+        }
+
+        /* 0.36.7 다른 앱(유튜브 등)과 함께 듣기 — 켜면 오디오 포커스를 요청하지 않고
+           이미 잡은 포커스도 놓아, 다른 앱 소리가 중단·덕킹되지 않고 함께 들린다.
+           기기 볼륨은 건드리지 않는다(앱 내부 배경음/효과음 게인으로만 조절).
+           끄면 다음 재생부터 다시 포커스를 요청해 게임 소리가 우선한다. */
+        @JavascriptInterface
+        public void setMixWithOthers(final boolean mix) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    mixWithOthers = mix;
+                    if (mix) dropFocus();
+                }
+            });
+        }
+
+        /* 0.36.7 다른 앱이 소리를 내고 있는지 — 활성 재생 구성이 우리 것(ownPlaying이면 1개)
+           보다 많으면 다른 앱 재생 중으로 본다. 웹은 이때 게임 배경음만 자동으로 낮춰
+           유튜브 소리와 겹쳐 시끄럽지 않게 한다. */
+        @JavascriptInterface
+        public boolean isOtherAudioActive(boolean ownPlaying) {
+            if (audioManager == null) audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (audioManager == null) return false;
+            try {
+                if (Build.VERSION.SDK_INT >= 26) {
+                    int n = audioManager.getActivePlaybackConfigurations().size();
+                    return n > (ownPlaying ? 1 : 0);
+                }
+            } catch (Exception ignored) { }
+            return !ownPlaying && audioManager.isMusicActive();
         }
 
         /* 발음 듣기: 웹이 speak(텍스트, "ko-KR"|"en-US")로 부르면 기기 TTS 엔진이 읽는다.
@@ -176,6 +207,7 @@ public class MainActivity extends Activity {
     }
 
     private void grabFocus() {
+        if (mixWithOthers) return;   // 0.36.7 함께 듣기 중에는 포커스를 뺏지 않는다
         if (audioManager == null) audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         if (audioManager == null) return;
         if (Build.VERSION.SDK_INT >= 26) {
