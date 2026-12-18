@@ -25,13 +25,16 @@
     function size(){ W=cv.width=innerWidth; H=cv.height=innerHeight; }
     size(); addEventListener("resize",size);
     for(var i=0;i<42;i++) ps.push({x:Math.random(),y:Math.random(),r:.8+Math.random()*2.2,s:.12+Math.random()*.35,o:.25+Math.random()*.6,p:Math.random()*6.28});
-    var t=0;
-    (function loop(){ t+=.016; ctx.clearRect(0,0,W,H);
+    var t=0,last=0;
+    (function loop(ts){ requestAnimationFrame(loop);
+      /* 0.39.0 배경 파티클 최적화: 숨김·알지팡 게임 중에는 그리지 않고, 평소에도 30fps로 제한해 게임 랙 방지 */
+      if(document.hidden || document.querySelector(".pg-board")) return;
+      if(ts && ts-last<33) return; last=ts||0; t+=.032; ctx.clearRect(0,0,W,H);
       ps.forEach(function(p){ p.y-=p.s/H*2; if(p.y<-.02){p.y=1.02;p.x=Math.random();}
         var x=p.x*W+Math.sin(t+p.p)*14, y=p.y*H, a=p.o*(.6+.4*Math.sin(t*2+p.p));
         ctx.beginPath(); ctx.arc(x,y,p.r,0,6.29);
         ctx.fillStyle="rgba(255,214,120,"+a.toFixed(3)+")"; ctx.fill(); });
-      requestAnimationFrame(loop); })();
+    })();
   }
   function boot(){ enhance(document); particles();
     /* 0.33.0 최적화: HUD 숫자·타일 등 잦은 DOM 변경마다 전체를 훑지 않음.

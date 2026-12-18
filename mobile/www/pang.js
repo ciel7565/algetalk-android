@@ -164,20 +164,20 @@
         master = AC.createGain(); master.gain.value = volGain(sndSet.sfxVol, 0.95);
         bgmMaster = AC.createGain(); bgmMaster.gain.value = volGain(sndSet.bgmVol, 0.55) * bgmDuck * bgmFeverGain;
         try { const comp = AC.createDynamicsCompressor();
-          comp.threshold.value = -18; comp.ratio.value = 8; comp.attack.value = 0.003; comp.release.value = 0.18;
+          comp.threshold.value = -13; comp.knee.value = 26; comp.ratio.value = 3.5; comp.attack.value = 0.007; comp.release.value = 0.26; /* 0.39.0 뭉개짐 방지 — 약한 압축+넓은 니, 피크만 다듬음 */
           master.connect(comp); bgmMaster.connect(comp); comp.connect(AC.destination);
           /* 0.36.6 럭셔리 홀 리버브 + 스테레오 에코 — 모든 효과음에 공간감·잔향을 입힌다(파일 없음) */
           const verb = AC.createConvolver(), vlen = Math.floor(AC.sampleRate * 1.9), imp = AC.createBuffer(2, vlen, AC.sampleRate);
           for (let ch = 0; ch < 2; ch++) { const d = imp.getChannelData(ch);
             for (let i = 0; i < vlen; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / vlen, 2.4); }
           verb.buffer = imp;
-          verbSend = AC.createGain(); verbSend.gain.value = 0.34;
+          verbSend = AC.createGain(); verbSend.gain.value = 0.2; /* 0.39.0 잔향 축소 — 중복 발동 시 소리가 묻히지 않게 */
           const vGain = AC.createGain(); vGain.gain.value = 0.55;
           verbSend.connect(verb); verb.connect(vGain); vGain.connect(comp);
           const echo = AC.createDelay(1); echo.delayTime.value = 0.16;
           const fb = AC.createGain(); fb.gain.value = 0.32;
           const eFilt = AC.createBiquadFilter(); eFilt.type = 'lowpass'; eFilt.frequency.value = 4200;
-          echoSend = AC.createGain(); echoSend.gain.value = 0.16;
+          echoSend = AC.createGain(); echoSend.gain.value = 0.09;
           const eGain = AC.createGain(); eGain.gain.value = 0.5;
           echoSend.connect(echo); echo.connect(eFilt); eFilt.connect(fb); fb.connect(echo);
           echo.connect(eGain); eGain.connect(comp);
@@ -192,6 +192,40 @@
   }
   let toneLive = 0, sfxBoost = 1; /* 0.37.3 아이템 효과음 기본 볼륨 강화용 배율(배경음에는 적용 안 함) */
   const withSfxBoost = (boost, fn) => { const prev = sfxBoost; sfxBoost = prev * boost; try { return fn(); } finally { sfxBoost = prev; } };
+  /* 0.39.0 아이템 중복 효과음 묻힘/뭉개짐 수정 —
+     원인: 중복 발동음이 같은 순간·같은 패닝·같은 음높이로 겹쳐 서로 가리고(마스킹),
+     합쳐진 음압을 강한 컴프레서가 눌러 뭉갰다. 해결: 발동마다 55ms씩 시간 분리 +
+     좌우 패닝 회전 + 음높이 미세 분리 + 합산 게인 정규화(1/√n)로 각 아이템음이
+     따로 들리게 하고, 보이스 우선순위(핵심음 예약)로 장식음이 핵심음을 밀어내지 못하게 한다. */
+  let sfxDelay = 0, sfxPan = 0, sfxPitch = 1, sfxPrio = 1, sfxSlot = 0; /* prio 0=장식 1=일반 2=핵심(아이템·폭탄·피버·클리어) */
+  const withSfxCtx = (ctx, fn) => { const pd = sfxDelay, pp = sfxPan, pt = sfxPitch, pr = sfxPrio, pb = sfxBoost, ps = sfxSlot; if (ctx.slot != null) sfxSlot = ctx.slot;
+    sfxDelay = pd + (ctx.delay || 0); sfxPan = Math.max(-0.9, Math.min(0.9, pp + (ctx.pan || 0)));
+    sfxPitch = pt * (ctx.pitch || 1); if (ctx.prio != null) sfxPrio = ctx.prio; if (ctx.boost) sfxBoost = pb * ctx.boost;
+    try { return fn(); } finally { sfxDelay = pd; sfxPan = pp; sfxPitch = pt; sfxPrio = pr; sfxBoost = pb; sfxSlot = ps; } };
+  const voiceRoom = () => sfxPrio >= 2 ? toneLive <= 460 : sfxPrio === 1 ? toneLive <= 320 : toneLive <= 170;
+  let itemSndSeq = 0, itemSndLastAt = -9999;
+  const itemSndCtx = boost => { const now = performance.now();
+    if (now - itemSndLastAt > 420) itemSndSeq = 0; /* 간격이 벌어지면 첫 소리로 리셋 */
+    itemSndLastAt = now; const slot = itemSndSeq++;
+    adaptFxSends(); duckBgmBrief(slot);
+    return { slot: slot, boost: boost / Math.sqrt(1 + Math.min(slot, 6) * 0.55), prio: 2,
+      delay: Math.min(slot, 6) * 0.055,
+      pan: [0, -0.55, 0.55, -0.32, 0.32, -0.75, 0.75][slot % 7],
+      pitch: [1, 1.059, 0.944, 1.122, 0.891, 1.189, 0.841][slot % 7] }; };
+  let fxSendT = 0;
+  function adaptFxSends() { /* 동시 발음이 많을수록 잔향·에코를 줄여 핵심음이 묻히지 않게, 잠시 뒤 복원 */
+    if (!AC || !verbSend) return;
+    const k = 1 / (1 + toneLive / 150), t = AC.currentTime;
+    try { verbSend.gain.setTargetAtTime(0.2 * k, t, 0.05); if (echoSend) echoSend.gain.setTargetAtTime(0.09 * k, t, 0.05); } catch (e) {}
+    clearTimeout(fxSendT); fxSendT = setTimeout(() => { if (!AC || !verbSend) return;
+      try { verbSend.gain.setTargetAtTime(0.2, AC.currentTime, 0.25); if (echoSend) echoSend.gain.setTargetAtTime(0.09, AC.currentTime, 0.25); } catch (e) {} }, 1400);
+  }
+  let bgmDuckT = 0;
+  function duckBgmBrief(slot) { /* 아이템이 겹칠 때만 배경음을 잠깐 낮춰 효과음이 앞으로 나오게 */
+    if (!AC || !bgmMaster || slot < 1) return;
+    try { bgmMaster.gain.setTargetAtTime((sndSet.mute ? 0 : volGain(sndSet.bgmVol, 0.55) * bgmDuck * bgmFeverGain) * 0.45, AC.currentTime, 0.04); } catch (e) {}
+    clearTimeout(bgmDuckT); bgmDuckT = setTimeout(() => applyAudioSettings(), 520);
+  }
   const TONE_MAX = 460; /* 0.36.7 피버(169음)+배경음+폭탄 동시 발동까지 수용 */ /* 0.36.6 화려한 레이어(종·브라스·합창·불꽃)용 상한 — 컴프레서+리버브로 클리핑 방지, 짧은 음 위주라 랙 없음 */
   function out(ac, pan) {
     const bus = (pan && ac.createStereoPanner) ? ac.createStereoPanner() : ac.createGain();
@@ -201,43 +235,43 @@
   }
   /* tone(주파수, 길이, 파형, 볼륨, 지연, 끝주파수(슬라이드), 패닝) */
   function tone(freq, dur, type, vol, when, slideTo, pan) {
-    if (toneLive > TONE_MAX) return;
+    if (!routeBgm && !voiceRoom()) return; if (toneLive > TONE_MAX && sfxPrio < 3) return; /* 0.39.0 클리어·피버 최우선 예약 */
     if (window.__pgMute || (routeBgm ? sndSet.bgmVol <= 0 : sndSet.sfxVol <= 0)) return;
     const ac = audio(); if (!ac) return;
     try {
-      const t = ac.currentTime + (when || 0), o = ac.createOscillator(), g = ac.createGain(); toneLive++; o.onended = () => { toneLive = Math.max(0, toneLive - 1); };
-      o.type = type || 'sine'; o.frequency.setValueAtTime(Math.max(20, freq), t);
-      if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + dur);
+      const t = ac.currentTime + (when || 0) + (routeBgm ? 0 : sfxDelay), o = ac.createOscillator(), g = ac.createGain(); toneLive++; o.onended = () => { toneLive = Math.max(0, toneLive - 1); };
+      o.type = type || 'sine'; o.frequency.setValueAtTime(Math.max(20, freq * (routeBgm ? 1 : sfxPitch)), t);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo * (routeBgm ? 1 : sfxPitch)), t + dur);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime((vol || 0.08) * (routeBgm ? 1 : sfxBoost), t + Math.min(0.012, dur / 3));
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(g); g.connect(out(ac, pan)); o.start(t); o.stop(t + dur + 0.02);
+      o.connect(g); g.connect(out(ac, routeBgm ? pan : Math.max(-1, Math.min(1, (pan || 0) * 0.7 + sfxPan)))); o.start(t); o.stop(t + dur + 0.02);
     } catch (e) { /* 소리 없이 진행 */ }
   }
   let noiseBuf = null;
   /* noise(길이, 볼륨, 지연, 필터 시작Hz, 필터 끝Hz, 패닝) — 후쉬·폭발·불꽃·카드 소리 */
   function noise(dur, vol, when, f0, f1, pan) {
-    if (toneLive > TONE_MAX) return;
+    if (!routeBgm && !voiceRoom()) return; if (toneLive > TONE_MAX && sfxPrio < 3) return; /* 0.39.0 클리어·피버 최우선 예약 */
     if (window.__pgMute || (routeBgm ? sndSet.bgmVol <= 0 : sndSet.sfxVol <= 0)) return;
     const ac = audio(); if (!ac) return;
     try {
       if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
         const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-      const t = ac.currentTime + (when || 0), src = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+      const t = ac.currentTime + (when || 0) + (routeBgm ? 0 : sfxDelay), src = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
       toneLive++; src.onended = () => { toneLive = Math.max(0, toneLive - 1); };
       src.buffer = noiseBuf; src.loop = true;
       fl.type = (f0 || 800) >= 2500 ? 'highpass' : 'lowpass';
-      fl.frequency.setValueAtTime(f0 || 800, t);
-      if (f1) fl.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur);
+      fl.frequency.setValueAtTime((f0 || 800) * (routeBgm ? 1 : sfxPitch), t);
+      if (f1) fl.frequency.exponentialRampToValueAtTime(Math.max(40, f1 * (routeBgm ? 1 : sfxPitch)), t + dur);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime((vol || 0.06) * (routeBgm ? 1 : sfxBoost), t + Math.min(0.02, dur / 4));
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      src.connect(fl); fl.connect(g); g.connect(out(ac, pan)); src.start(t); src.stop(t + dur + 0.02);
+      src.connect(fl); fl.connect(g); g.connect(out(ac, routeBgm ? pan : Math.max(-1, Math.min(1, (pan || 0) * 0.7 + sfxPan)))); src.start(t); src.stop(t + dur + 0.02);
     } catch (e) { /* 소리 없이 진행 */ }
   }
   const PENTA = [1046, 1175, 1318, 1568, 1760, 2093, 2349, 2637, 3136, 3520, 4186];
   const arp = (seq, step, dur, type, vol, at) => seq.forEach((f, i) => { tone(f, dur, type || 'triangle', vol || 0.07, (at || 0) + i * step); tone(f * 2, dur * 0.6, 'sine', (vol || 0.07) * 0.35, (at || 0) + i * step + 0.015); });
   const chord = (seq, dur, vol, at) => seq.forEach(f => { tone(f, dur, 'triangle', vol || 0.05, at || 0); tone(f * 2, dur * 0.7, 'sine', (vol || 0.05) * 0.3, (at || 0) + 0.02); });
-  const sparkle = (n, at, vol) => { if (toneLive > 300) n = Math.min(n, 3); /* 0.38.0 동시 발동 시 장식음만 줄여 랙 방지(핵심음 유지) */ for (let i = 0; i < n; i++) tone(PENTA[Math.floor(Math.random() * PENTA.length)], 0.16, 'sine', vol || 0.035, (at || 0) + i * 0.045 + Math.random() * 0.03, 0, Math.random() * 1.6 - 0.8); };
-  const coin = (at, pan) => { if (toneLive > 340) return; /* 0.38.0 과부하 시 동전 장식음 생략 */ const b = 1400 + Math.random() * 700; tone(b, 0.07, 'square', 0.028, at, 0, pan); tone(b * 1.5, 0.22, 'square', 0.026, at + 0.06, 0, pan); tone(b * 2, 0.18, 'sine', 0.03, at + 0.06, 0, pan); };
+  const sparkle = (n, at, vol) => withSfxCtx({ prio: 0 }, () => { if (toneLive > 300) n = Math.min(n, 3); /* 0.38.0 동시 발동 시 장식음만 줄여 랙 방지(핵심음 유지) */ for (let i = 0; i < n; i++) tone(PENTA[Math.floor(Math.random() * PENTA.length)], 0.16, 'sine', vol || 0.035, (at || 0) + i * 0.045 + Math.random() * 0.03, 0, Math.random() * 1.6 - 0.8); });
+  const coin = (at, pan) => withSfxCtx({ prio: 0 }, () => { if (toneLive > 200) return; /* 0.38.0 과부하 시 동전 장식음 생략 */ const b = 1400 + Math.random() * 700; tone(b, 0.07, 'square', 0.028, at, 0, pan); tone(b * 1.5, 0.22, 'square', 0.026, at + 0.06, 0, pan); tone(b * 2, 0.18, 'sine', 0.03, at + 0.06, 0, pan); });
   const thump = (at, vol) => { tone(96, 0.28, 'sine', vol || 0.16, at, 42); noise(0.18, 0.05, at, 300, 90); };
   /* 0.36.6 화려한 악기 레이어 — 크리스털 종·브라스·합창·드럼·라이저·후쉬·불꽃 */
   const bell = (f, at, vol, pan) => { tone(f, 0.85, 'sine', vol || 0.05, at, 0, pan); tone(f * 2.76, 0.42, 'sine', (vol || 0.05) * 0.42, at, 0, pan); tone(f * 5.4, 0.2, 'sine', (vol || 0.05) * 0.18, at, 0, pan); };
@@ -269,7 +303,7 @@
   const sndBomb = big => {
     const k = big ? 1.55 : 1.22; /* 0.37.3 폭탄 아이템/특수타일 기본 음압 강화 */
     /* 도화선: 점점 빨라지는 치익 크래클 + 불꽃 히스 */
-    for (let i = 0; i < 22; i++) noise(0.03, 0.055 * k, i * i * 0.00072, 5600 + i * 180, 8200, (i % 2 ? 0.55 : -0.55) * (1 - i / 26));
+    for (let i = 0; i < 22; i += (sfxSlot >= 2 ? 3 : 1)) noise(0.03, 0.055 * k, i * i * 0.00072, /* 0.39.0 중복 시 장식 크래클만 솎음 */ 5600 + i * 180, 8200, (i % 2 ? 0.55 : -0.55) * (1 - i / 26));
     noise(0.36, 0.05 * k, 0, 6800, 9000, -0.35); noise(0.36, 0.045 * k, 0.04, 6200, 8600, 0.35);
     tone(2600, 0.34, 'sine', 0.04 * k, 0.02, 380); /* 떨어지는 휘슬 */
     tone(3900, 0.3, 'triangle', 0.018 * k, 0.06, 570);
@@ -294,10 +328,10 @@
     noise(1.9, 0.09 * k, at + 0.2, 380, 45);
     [0.34, 0.52, 0.74, 1.02].forEach((d, i) => { thump(at + d, (0.13 - i * 0.022) * k); noise(0.42, 0.07 * k, at + d, 520, 55, i % 2 ? 0.5 : -0.5); });
     /* 잔해·파편 낙하 + 금속 샤프넬 핑 */
-    for (let i = 0; i < 24; i++) { const d = at + 0.24 + i * 0.055 + Math.random() * 0.06;
+    for (let i = 0; i < 24; i += (sfxSlot >= 2 ? 2 : 1)) { const d = at + 0.24 + i * 0.055 + Math.random() * 0.06;
       noise(0.05, 0.055 * k, d, 800 + Math.random() * 3800, 200, Math.random() * 1.9 - 0.95);
       tone(240 + Math.random() * 1100, 0.1, 'triangle', 0.045 * k, d, 90, Math.random() * 1.8 - 0.9); }
-    for (let i = 0; i < 12; i++) { const d = at + 0.3 + i * 0.09 + Math.random() * 0.05, f = 1800 + Math.random() * 3200;
+    for (let i = 0; i < 12; i += (sfxSlot >= 2 ? 2 : 1)) { const d = at + 0.3 + i * 0.09 + Math.random() * 0.05, f = 1800 + Math.random() * 3200;
       tone(f, 0.16, 'sine', 0.03 * k, d, f * 0.62, Math.random() * 1.9 - 0.95);
       tone(f * 2.76, 0.08, 'sine', 0.014 * k, d, f * 1.7, Math.random() * 1.9 - 0.95); }
     /* 2·3차 폭발 + 먼 메아리 */
@@ -326,7 +360,7 @@
      게이지 MAX 진입 전용 사운드. 점화 후쉬 → 사이렌 라이즈 → 심장박동 드럼
      롤 → Dmaj7 브라스 스탭(피버 음악과 같은 조) → 합창·크리스털 종·하프
      글리산도 → 동전 샤워·불꽃·대형 피날레로 '피버 타임 시작'을 알린다. */
-  const sndFeverTime = () => {
+  const sndFeverTime = () => withSfxCtx({ prio: 3 }, () => { /* 0.39.0 최우선 예약 */
     noise(0.55, 0.11, 0, 380, 7600, -0.7); noise(0.5, 0.1, 0.07, 7600, 700, 0.7); /* 점화 후쉬 좌우 */
     noise(0.7, 0.05, 0.05, 5200, 9000, 0); /* 불꽃 치익 */
     tone(440, 0.62, 'sawtooth', 0.045, 0, 1760, -0.4); tone(660, 0.62, 'square', 0.028, 0.04, 2640, 0.4); /* 사이렌 라이즈 */
@@ -341,7 +375,7 @@
     firework(1.42, -0.65); firework(1.78, 0.65);
     sparkle(10, 0.95, 0.035); sparkle(6, 1.8, 0.032);
     try { if (navigator.vibrate) navigator.vibrate([55, 40, 55, 40, 160]); } catch (e) { /* 진동 없음 */ }
-  };
+  });
   const sndFeverEnd = () => { [2093, 1568, 1318, 1046].forEach((f, i) => bell(f, i * 0.11, 0.04, 0.6 - i * 0.4));
     choir([784, 1046, 1318], 0.8, 0.35, 0.035); sparkle(8, 0.3, 0.028); };
   const sndTick = last => { bell(last ? 2093 : 1568, 0, last ? 0.055 : 0.04, 0); tone(last ? 1046 : 880, 0.09, 'square', 0.035, 0.02); };
@@ -350,7 +384,7 @@
     if (kind === 'bomb') { sndBomb(false); return; } /* 0.36.7 폭탄은 폭탄음만 */
     if (kind === 'fever') { sndFever(); return; }    /* 0.36.7 피버는 전용 화려 팡파레 */
     tone(880, 0.1, 'triangle', 0.07, 0, 1568); noise(0.22, 0.035, 0, 900, 4200); /* 공통: 팝+후쉬 */
-    whoosh(0, 0.045); bell(1568, 0.02, 0.04, -0.5); bell(2093, 0.09, 0.038, 0.5); riser(0.32, 0, 0.022); /* 0.36.6 공통 화려 레이어 */
+    whoosh(0, 0.045); bell(1568, 0.02, 0.04, -0.5); if (sfxSlot < 2) { bell(2093, 0.09, 0.038, 0.5); riser(0.32, 0, 0.022); } /* 0.39.0 중복 시 공통 장식만 솎아 고유음이 또렷하게 */
     if (kind === 'life') { /* ♥ 심장박동 + 따뜻한 치유 화음 */
       thump(0.02, 0.15); thump(0.24, 0.12); thump(0.52, 0.1);
       arp([523, 659, 784, 1046, 1318], 0.09, 0.4, 'sine', 0.065, 0.05);
@@ -413,13 +447,13 @@
   };
   /* 0.37.3 기본 아이템 효과음 볼륨 상향 — 일반 아이템 ×1.3, 폭탄 ×1.42, 피버 ×1.22.
      효과음 슬라이더/기기 볼륨과는 별개로 아이템 사용음 자체의 기본 음압만 키운다. */
-  const sndItem = kind => withSfxBoost(kind === 'bomb' ? 1.42 : kind === 'fever' ? 1.22 : 1.3, () => sndItemBase(kind));
+  const sndItem = kind => withSfxCtx(itemSndCtx(kind === 'bomb' ? 1.42 : kind === 'fever' ? 1.22 : 1.3), () => sndItemBase(kind)); /* 0.39.0 중복 분리 */
   /* 아이템 등장 알림음 — 작게 반짝 (사용음과 구분) */
   const sndItemSpawn = kind => { const base = { life: 880, clock: 1046, star: 1318, magnet: 740, shield: 659, bomb: 392, rowline: 784, colline: 698, cross: 587, shuffle: 988, rainbow: 1175, gold: 1568, fever: 523 }[kind] || 880;
     bell(base, 0, 0.05, -0.45); bell(base * 1.5, 0.08, 0.045, 0.45); bell(base * 2, 0.16, 0.04, 0);
     whoosh(0, 0.028); sparkle(7, 0.04, 0.03); };
   /* 특수타일(↔↕💥) 발동음 */
-  const sndSpecial = sp => withSfxBoost(sp === 'bomb' ? 1.42 : 1.3, () => {
+  const sndSpecial = sp => withSfxCtx(itemSndCtx(sp === 'bomb' ? 1.42 : 1.3), () => { /* 0.39.0 중복 분리 */
     if (sp === 'bomb') { sndBomb(true); return; } /* 0.36.7 💥 특수타일 더 큰 폭탄음 */
     sndItemBase(sp === 'row' ? 'rowline' : 'colline');
   });
@@ -438,10 +472,13 @@
      동전 샤워·불꽃·대형 피날레 순서로 축하한다. 보스 클리어는 더 크게,
      999 최종 클리어는 2차 팡파레+불꽃까지 가장 크게. 효과음 슬라이더/
      전체 소리 끄기/기기 볼륨 분리는 기존 규칙 그대로 따른다. */
-  const sndStageClear = (boss, final999) => withSfxBoost(final999 ? 1.35 : boss ? 1.28 : 1.2, () => {
-    const big = !!(boss || final999);
+  let lastClearSndAt = -9999;
+  const sndStageClear = (boss, final999) => withSfxCtx({ boost: final999 ? 1.35 : boss ? 1.28 : 1.2, prio: 3 }, () => {
+    adaptFxSends(); duckBgmBrief(1);
+    const _now = performance.now(), compact = !final999 && _now - lastClearSndAt < 2600; lastClearSndAt = _now; /* 0.39.0 연속 클리어: 앞 축하음이 아직 울리면 축소판으로 겹침·랙 방지 */
+    const big = !!(boss || final999) && !compact;
     /* 박수 물결 — 짧은 클랩 노이즈를 좌우로 흩뿌려 관중 박수처럼 */
-    for (let i = 0; i < (big ? 34 : 24); i++) {
+    for (let i = 0; i < (compact ? 10 : big ? 34 : 24); i++) {
       const at = Math.random() * 1.5 + (i % 3) * 0.12;
       noise(0.045, 0.05 + Math.random() * 0.035, at, 1400 + Math.random() * 1600, 700, Math.random() * 1.9 - 0.95);
     }
@@ -457,10 +494,10 @@
     choir([523, 659, 784, 1046], 1.1, 0.94, 0.045);
     choir([659, 784, 1046, 1318, 1568], 1.4, 1.9, 0.048);
     gliss([1046, 1318, 1568, 2093, 2637, 3136], 1.55, 0.045);
-    for (let i = 0; i < (big ? 13 : 9); i++) coin(1.0 + i * 0.08 + Math.random() * 0.05, Math.random() * 1.9 - 0.95);
-    finale(2.15, false); /* 동시 발음 상한·클리어 랙 방지 — 피날레는 중간 크기, 보스는 불꽃 추가 */
-    firework(2.55, -0.6); if (big) firework(2.85, 0.6);
-    sparkle(big ? 14 : 9, 1.1, 0.034); sparkle(7, 2.3, 0.032);
+    for (let i = 0; i < (compact ? 4 : big ? 13 : 9); i++) coin(1.0 + i * 0.08 + Math.random() * 0.05, Math.random() * 1.9 - 0.95);
+    if (!compact) finale(2.15, false); /* 동시 발음 상한·클리어 랙 방지 — 피날레는 중간 크기, 보스는 불꽃 추가 */
+    if (!compact) firework(2.55, -0.6); if (big) firework(2.85, 0.6);
+    sparkle(compact ? 5 : big ? 14 : 9, 1.1, 0.034); if (!compact) sparkle(7, 2.3, 0.032);
     if (final999) { /* 999 최종 클리어 — 2차 팡파레로 무한 해금까지 축하(동시 발음 상한 회피 위해 지연 재생) */
       setTimeout(() => { if (document.querySelector && !document.querySelector('.pg-clear')) return;
         [1046, 1318, 1568, 2093].forEach((f, i) => { brass(f, 0.55, i * 0.14, 0.052); bell(f * 2, 0.02 + i * 0.14, 0.048, -0.7 + i * 0.45); });
@@ -471,11 +508,11 @@
     }
     try { if (navigator.vibrate) navigator.vibrate(final999 ? [70, 45, 70, 45, 70, 45, 220] : big ? [65, 40, 65, 40, 180] : [55, 40, 55, 40, 140]); } catch (e) { /* 진동 없어도 진행 */ }
   });
-  const sndBoom = () => { thump(0, 0.2); thump(0.14, 0.13); noise(0.7, 0.13, 0, 1500, 60); noise(0.5, 0.08, 0.05, 4200, 500, -0.6); noise(0.5, 0.08, 0.09, 4200, 500, 0.6);
+  const sndBoom = () => withSfxCtx(itemSndCtx(1.15), () => { thump(0, 0.2); thump(0.14, 0.13); noise(0.7, 0.13, 0, 1500, 60); noise(0.5, 0.08, 0.05, 4200, 500, -0.6); noise(0.5, 0.08, 0.09, 4200, 500, 0.6);
     tone(150, 0.6, 'sawtooth', 0.08, 0, 36); tone(75, 0.7, 'sine', 0.14, 0, 32);
     for (let i = 0; i < 11; i++) { noise(0.05, 0.04, 0.2 + i * 0.055, 900 + Math.random() * 2400, 280, Math.random() * 1.9 - 0.95);
       tone(350 + Math.random() * 900, 0.09, 'triangle', 0.035, 0.2 + i * 0.055, 140, Math.random() * 1.8 - 0.9); }
-    bell(2093, 0.42, 0.035, -0.5); bell(2637, 0.52, 0.032, 0.5); sparkle(7, 0.45, 0.028); };
+    bell(2093, 0.42, 0.035, -0.5); bell(2637, 0.52, 0.032, 0.5); sparkle(7, 0.45, 0.028); });
   const sndLux = mult => { const seq = mult >= 64 ? [659, 784, 988, 1175, 1568, 1976, 2349, 3136, 3951, 4699] : mult >= 16 ? [784, 988, 1175, 1568, 1976, 2349, 3136, 3951] : mult >= 4 ? [784, 988, 1175, 1568, 1976, 2349, 3136] : [659, 880, 1175, 1568, 2093];
     riser(0.42, 0, 0.032); whoosh(0.02, 0.05);
     seq.forEach((f, i) => { brass(f, 0.36, i * 0.065, 0.04); bell(f * 2, i * 0.065 + 0.02, 0.042, -0.8 + i * (1.6 / Math.max(1, seq.length - 1))); });
@@ -944,7 +981,7 @@
   const frozen = () => !!G && Date.now() < G.freezeUntil;
   let _hud = null;
   function hud() {
-    const ph = A().phone; if (!G) return;
+    const ph = A().phone; if (!G) return; const _now = Date.now(); /* 0.39.0 HUD 내 시각 1회만 조회 */
     if (!_hud || !_hud.sc || !_hud.sc.isConnected) { /* 0.33.3 HUD 요소 캐시 — 100ms마다 querySelector 제거 */
       _hud = { sc: ph.querySelector('#pgScore'), tb: ph.querySelector('#pgBar'), tt: ph.querySelector('#pgTime'),
         stEl: ph.querySelector('#pgStage'), tg: ph.querySelector('#pgTarget'), lv: ph.querySelector('#pgLives'), fx: ph.querySelector('#pgFx'),
@@ -953,19 +990,19 @@
     const sc = _hud.sc, tb = _hud.tb, tt = _hud.tt, stEl = _hud.stEl, tg = _hud.tg, lv = _hud.lv, fx = _hud.fx;
     G.dispScore = G.dispScore == null ? G.score : G.dispScore + Math.max(1, Math.ceil((G.score - G.dispScore) / 6));
     if (G.dispScore > G.score) G.dispScore = G.score;
-    if (sc) { const t = fmt(G.dispScore); if (sc.textContent !== t) sc.textContent = t; const hot = Date.now() < (G.feverUntil || 0); if (_hud.v.hot !== hot) { _hud.v.hot = hot; sc.classList.toggle('is-hot', hot); } }
+    if (sc) { const t = fmt(G.dispScore); if (sc.textContent !== t) sc.textContent = t; const hot = _now < (G.feverUntil || 0); if (_hud.v.hot !== hot) { _hud.v.hot = hot; sc.classList.toggle('is-hot', hot); } }
     const gg = _hud.gg;
     if (gg) { const gx = 'scaleX(' + ((G.gauge || 0) / 100).toFixed(3) + ')'; if (_hud.v.gx !== gx) { _hud.v.gx = gx; gg.style.transform = gx; } const gm = (G.gauge || 0) >= 80; if (_hud.v.gm !== gm) { _hud.v.gm = gm; gg.parentNode.classList.toggle('is-max', gm); } }
     const gp = _hud.gp; if (gp) { const t = Math.round(G.gauge || 0) + '%'; if (gp.textContent !== t) gp.textContent = t; }
     /* 0.33.4 하단 '눌러서 바로 발동' 아이템 바 삭제 — 아이템은 판에서 직접 눌러 발동 */
-    const bd = boardEl(), gf = Date.now() < (G.feverUntil || 0) && playing(); if (bd && _hud.v.gf !== gf) { _hud.v.gf = gf; bd.classList.toggle('is-goldfever', gf); }
+    const bd = boardEl(), gf = _now < (G.feverUntil || 0) && playing(); if (bd && _hud.v.gf !== gf) { _hud.v.gf = gf; bd.classList.toggle('is-goldfever', gf); }
     const left = Math.max(0, G.left);
     const shown = G.dispLeft != null && G.dispLeft < left ? Math.max(0, G.dispLeft) : left;
     if (tb) { const tx = 'scaleX(' + Math.min(1, shown / G.timeCap).toFixed(4) + ')'; if (_hud.v.tx !== tx) { _hud.v.tx = tx; tb.style.transform = tx; } const tl = left <= FEVER && !frozen(); if (_hud.v.tl !== tl) { _hud.v.tl = tl; tb.parentNode.classList.toggle('is-low', tl); } }
-    if (tt) { const t = frozen() ? '시간 정지 ' + Math.ceil((G.freezeUntil - Date.now()) / 1000) + '초'
+    if (tt) { const t = frozen() ? '시간 정지 ' + Math.ceil((G.freezeUntil - _now) / 1000) + '초'
       : left <= FEVER && left > 0 ? '피버 ×2 · ' + Math.ceil(shown / 1000) + '초' : Math.ceil(shown / 1000) + '초';
       if (tt.textContent !== t) tt.textContent = t; }
-    const b = boardEl(), fv = left <= FEVER && left > 0 && playing(); if (b && _hud.v.fv !== fv) { _hud.v.fv = fv; b.classList.toggle('is-fever', fv); }
+    const b = bd, fv = left <= FEVER && left > 0 && playing(); if (b && _hud.v.fv !== fv) { _hud.v.fv = fv; b.classList.toggle('is-fever', fv); }
     if (stEl) { const t = G.mode === 'inf' ? '♾️ 무한 스테이지' : (G.stage % 5 === 0 ? '보스 스테이지 ' : '스테이지 ') + G.stage; if (stEl.textContent !== t) stEl.textContent = t; }
     if (tg) { const _tgd = G.mode === 'inf' ? 'none' : ''; if (tg.style.display !== _tgd) tg.style.display = _tgd;
       const _tk = G.diff + ':' + G.stage; if (_hud.v.tk !== _tk) { _hud.v.tk = _tk; _hud.v.need = stageTarget(G.diff, G.stage); } const need = _hud.v.need, got = G.mode === 'inf' ? Math.max(0, G.score - G.stageStart) : Math.min(need, G.score - G.stageStart); /* 0.36.3 무한모드 목표·999 표시 삭제, 현재 점수만 표시 */
@@ -979,8 +1016,8 @@
     if (lv) { const t = G.admin ? lifeLabel(G) : G.lives > 0 ? '♥×' + G.lives : '<span class="off">♥×0</span>'; if (lv.innerHTML !== t) lv.innerHTML = t; } /* 0.33.3 변경 시에만 */
     if (fx) {
       const tags = [];
-      if (starOn()) tags.push('★ 점수 ×2 ' + Math.ceil((G.starUntil - Date.now()) / 1000) + '초');
-      if (Date.now() < (G.feverUntil || 0)) tags.push('🔥 피버 ×3 ' + Math.ceil((G.feverUntil - Date.now()) / 1000) + '초');
+      if (starOn()) tags.push('★ 점수 ×2 ' + Math.ceil((G.starUntil - _now) / 1000) + '초');
+      if (_now < (G.feverUntil || 0)) tags.push('🔥 피버 ×3 ' + Math.ceil((G.feverUntil - _now) / 1000) + '초');
       if (G.paused) tags.push('⏸ 일시정지');
       if (frozen()) tags.push('⛨ 시간 정지');
       const ft = tags.join(' · ') || '\u00a0'; if (fx.textContent !== ft) fx.textContent = ft;
@@ -1029,7 +1066,7 @@
      상한을 넘으면 DOM 대신 캔버스 입자/링으로 대체해 빛은 그대로 보인다. */
   const fxDomCount = (b, sel) => b ? b.querySelectorAll(sel).length : 99;
   function lightning() {
-    const b = boardEl(); if (!b || (G && G.clearWait) || window.AT_FAST_PANG || fxDomCount(b, '.pg-lightning') >= 10) return;
+    const b = boardEl(); if (!b || (G && G.clearWait) || window.AT_FAST_PANG || fxDomGate() || fxDomCount(b, '.pg-lightning') >= 10) return;
     for (let i = 0; i < 5; i++) {
       const el = document.createElement('div'); el.className = 'pg-lightning';
       el.style.left = (8 + Math.random() * 84) + '%';
@@ -1046,8 +1083,13 @@
     el.innerHTML = '<b>' + EMOJI[k] + ' ' + NAME[k] + '</b><span>' + (count >= 5 ? '👑 럭셔리 매치! ' : count >= 4 ? '✨ 그레이트! ' : '') + PHRASE[k] + (chain >= 2 ? ' ' + chain + '연쇄!' : '') + '</span>';
     b.appendChild(el); setTimeout(() => el.remove(), 1450);
   }
+  let fxDomBurstAt = 0, fxDomBurstN = 0;
+  const fxDomGate = () => { const now = performance.now(); /* 0.39.0 350ms 안에 DOM 연출이 몰리면 캔버스로 대체해 랙 방지 */
+    if (now - fxDomBurstAt > 350) { fxDomBurstAt = now; fxDomBurstN = 0; }
+    return ++fxDomBurstN > 3; };
   function confettiRain(n) {
     const b = boardEl(); if (!b || (G && G.clearWait) || window.AT_FAST_PANG) return; /* 0.37.0 클리어 화면 위 장식 연출 금지 */
+    if (fxDomGate()) { fxBurst(rnd(SIZE), 3, '#FFD700', 18, 1.7); return; }
     if (fxDomCount(b, '.pg-rain:not(.pg-rain--gold)') >= 2) { fxBurst(rnd(SIZE), 3, '#FFD700', 22, 1.8); return; }
     const el = document.createElement('div'); el.className = 'pg-rain';
     let h = '';
@@ -1056,6 +1098,7 @@
   }
   function goldShower() {
     const b = boardEl(); if (!b || (G && G.clearWait) || window.AT_FAST_PANG) return;
+    if (fxDomGate()) { fxBurst(3, 3, '#FFD700', 22, 1.9); fxRing(3, 3, '#FFD700'); return; }
     if (fxDomCount(b, '.pg-rain--gold') >= 2) { fxBurst(3, 3, '#FFD700', 30, 2); fxRing(3, 3, '#FFD700'); return; }
     const el = document.createElement('div'); el.className = 'pg-rain pg-rain--gold';
     let h = '';
@@ -1526,10 +1569,11 @@ game.freezeUntil = Math.max(game.freezeUntil, Date.now()) + 6000;   /* 무한모
     const el = document.createElement('div');
     el.className = 'pg-clear' + (pend.boss ? ' is-boss' : '');
     let confetti = '', stars = '';
-    for (let i = 0; i < 40; i++) confetti /* 0.37.0 DOM 축소, 화려함 유지 */ /* 0.35.2 */ += /* 0.33.6 */ '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;background:' + COLOR[rnd(6)] + ';animation-delay:' + (Math.random() * 1.6).toFixed(2) + 's;animation-duration:' + (1.8 + Math.random() * 1.8).toFixed(2) + 's;transform:rotate(' + rnd(360) + 'deg)"></i>';
-    for (let i = 0; i < 18; i++) stars /* 0.35.2 */ += /* 0.33.6 */ '<s style="left:' + (Math.random() * 100).toFixed(1) + '%;top:' + (Math.random() * 100).toFixed(1) + '%;animation-delay:' + (Math.random() * 1.4).toFixed(2) + 's">✦</s>';
+    const _light = performance.now() - (showClear._lastAt || 0) < 2600; showClear._lastAt = performance.now(); /* 0.39.0 연속 클리어 경량화 */
+    for (let i = 0; i < (_light ? 16 : 30); i++) confetti /* 0.37.0 DOM 축소, 화려함 유지 */ /* 0.35.2 */ += /* 0.33.6 */ '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;background:' + COLOR[rnd(6)] + ';animation-delay:' + (Math.random() * 1.6).toFixed(2) + 's;animation-duration:' + (1.8 + Math.random() * 1.8).toFixed(2) + 's;transform:rotate(' + rnd(360) + 'deg)"></i>';
+    for (let i = 0; i < (_light ? 8 : 14); i++) stars /* 0.35.2 */ += /* 0.33.6 */ '<s style="left:' + (Math.random() * 100).toFixed(1) + '%;top:' + (Math.random() * 100).toFixed(1) + '%;animation-delay:' + (Math.random() * 1.4).toFixed(2) + 's">✦</s>';
     let coins = ''; /* 0.35.2 황금 동전 샤워 */
-    for (let i = 0; i < 14; i++) coins += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;animation-delay:' + (Math.random() * 2).toFixed(2) + 's;animation-duration:' + (2 + Math.random() * 1.8).toFixed(2) + 's">' + (i % 4 === 0 ? '👑' : i % 4 === 1 ? '💎' : '🪙') + '</i>';
+    for (let i = 0; i < (_light ? 6 : 11); i++) coins += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;animation-delay:' + (Math.random() * 2).toFixed(2) + 's;animation-duration:' + (2 + Math.random() * 1.8).toFixed(2) + 's">' + (i % 4 === 0 ? '👑' : i % 4 === 1 ? '💎' : '🪙') + '</i>';
     el.innerHTML = '<div class="pg-clear-rays"></div><div class="pg-clear-stars">' + stars + '</div><div class="pg-clear-confetti">' + confetti + '</div><div class="pg-clear-coins">' + coins + '</div>' +
       '<div class="pg-clear-card"><div class="pg-clear-trophy">🏆</div><div class="pg-clear-gems">💎✨👑✨💎</div>' +
       '<div class="pg-clear-kicker">' + (pend.boss ? '👑 BOSS STAGE CLEAR 👑' : '✨ STAGE CLEAR ✨') + '</div>' +
@@ -1546,12 +1590,12 @@ game.freezeUntil = Math.max(game.freezeUntil, Date.now()) + 6000;   /* 무한모
     b.appendChild(el);
     sndStageClear(pend.boss, pend.cleared >= STAGE_MAX); shake(true); /* 0.37.4 클리어 축하 전용 효과음(시작음과 별도) */
     try { if (navigator.vibrate) navigator.vibrate([60, 40, 60, 40, 140]); } catch (e) { /* 진동 없어도 진행 */ }
-    const boom = () => { if (G !== game || !game.clearWait || document.hidden) return; /* 0.37.0 입자 총량 축소 */
-      for (let i = 0; i < 3; i++) fxBurst(rnd(SIZE), rnd(SIZE), COLOR[rnd(6)], 18, 2);
+    const boom = () => { if (G !== game || !game.clearWait || document.hidden) return; /* 0.39.0 입자·주기 축소 */
+      for (let i = 0; i < 2; i++) fxBurst(rnd(SIZE), rnd(SIZE), COLOR[rnd(6)], 14, 2);
       fxRing(3, 3, '#FFD27A'); };
-    boom(); setTimeout(boom, 450);
+    boom(); if (!_light) setTimeout(boom, 450);
     clearInterval(game.clearFx);
-    game.clearFx = setInterval(boom, 2400);
+    game.clearFx = setInterval(boom, 3200);
     clearTimeout(game.infAutoT);
     if (pend.cleared >= STAGE_MAX) game.infAutoT = setTimeout(() => { if (G === game && game.clearWait && game.pendingClear && game.pendingClear.cleared >= STAGE_MAX) enterInfinite(game); }, ms(5000));   /* 999 클리어 5초 뒤 무한 자동 진입 */
   }
@@ -1599,7 +1643,7 @@ game.freezeUntil = Math.max(game.freezeUntil, Date.now()) + 6000;   /* 무한모
     banner((game.stage % 5 === 0 ? '👑 보스 스테이지 ' : '스테이지 ') + game.stage + ' 시작!',
       '목표 ' + fmt(stageTarget(game.diff, game.stage)) + '점 · 시간 +' + (pend.bonus / 1000) + '초', 'is-stage');
     sndStage();
-    for (let i = 0; i < 7; i++) fxBurst(rnd(SIZE), rnd(SIZE), COLOR[rnd(6)], 22, 1.6);
+    for (let i = 0; i < 5; i++) fxBurst(rnd(SIZE), rnd(SIZE), COLOR[rnd(6)], 15, 1.6); /* 0.39.0 다음 스테이지 입자 축소 — 연속 클리어 랙 방지 */
     addTime(game, pend.bonus, '스테이지 클리어');
     hud(); armHint();
     checkStage(game); if (!game.clearWait) drainPending();   // 초과 점수로 다음 목표까지 채웠으면 다시 클리어 화면에서 클릭 대기
@@ -1800,10 +1844,14 @@ game.freezeUntil = Math.max(game.freezeUntil, Date.now()) + 6000;   /* 무한모
     if (G.dispLeft != null && G.dispLeft < G.left) G.dispLeft = Math.min(G.left, G.dispLeft + dt * (G.dispRate || 20));
     else G.dispLeft = G.left;
     hud();
-    settleRemaining(); /* 0.35.3 남은 3·4개 매치·미발동 아이템 자동 처리 안전망 */
+    /* 0.39.0 안전망 스캔 최적화: 대기열이 있으면 즉시, 없으면 300ms마다만 판 스캔(100ms 틱 할당·스캔 절감) */
+    if ((G.itemQ && G.itemQ.length) || (G.spQ && G.spQ.length) || (G.pendingTaps && G.pendingTaps.length) || now - (G._settleAt || 0) >= 300) { G._settleAt = now; settleRemaining(); }
     if (G.left <= 0 && !G.busy) maybeFinish();
   }
-  function stopGame() { stopBgm(); if (!G) return; clearInterval(G.iv); clearInterval(G.clearFx); clearTimeout(G.hintT); clearTimeout(G.infAutoT); G = null; } /* 0.36.7 배경음도 함께 정지 */
+  function stopGame() { stopBgm(); if (!G) return; clearInterval(G.iv); clearInterval(G.clearFx); clearTimeout(G.hintT); clearTimeout(G.infAutoT);
+    /* 0.39.0 종료 시 입자 RAF·대기열·HUD 캐시까지 정리해 다음 게임 랙/잔류 연출 방지 */
+    if (FX.raf) { cancelAnimationFrame(FX.raf); FX.raf = 0; } FX.parts = []; FX.rings = [];
+    G.itemQ = []; G.spQ = []; G.pendingTaps = []; _hud = null; G = null; } /* 0.36.7 배경음도 함께 정지 */
   function maybeFinish() {
     const game = G; if (!game || game.state !== 'play' || game.clearWait) return;   /* 무한모드도 시간 종료 → 목숨 부활·라스트팡 후 랭킹 등록 */
     if (game.admin || game.lives > 0) {                          // 목숨 부활 (관리자 무제한 · 소비자 기본 3 + 아이템 무제한 누적)
@@ -1881,7 +1929,7 @@ game.freezeUntil = Math.max(game.freezeUntil, Date.now()) + 6000;   /* 무한모
       '<input class="pg-snd-range" id="pgBgmRange" type="range" min="0" max="100" step="1" value="' + p.bgmVol + '" aria-label="배경음 크기">' +
       '<div class="pg-snd-row"><span>✨ 효과음</span><b id="pgSfxVal">' + p.sfxVol + '%</b></div>' +
       '<input class="pg-snd-range" id="pgSfxRange" type="range" min="0" max="100" step="1" value="' + p.sfxVol + '" aria-label="효과음 크기">' +
-      '<label class="pg-snd-toggle"><span><b>📺 유튜브 등 다른 앱과 함께 듣기</b><small>켜면 다른 앱 소리를 멈추거나 줄이지 않고 함께 들려요. 다른 앱이 재생 중이면 게임 배경음만 자동으로 작아져 겹치지 않아요. 끄면 게임 소리가 우선해 다른 앱 소리가 작아지거나 멈출 수 있어요.</small></span>' +
+      '<label class="pg-snd-toggle"><span><b>📺 다른 앱과 함께 듣기</b><small>켜면 다른 앱 소리를 멈추거나 줄이지 않고 함께 들려요. 다른 앱이 재생 중이면 게임 배경음만 자동으로 작아져 겹치지 않아요. 끄면 게임 소리가 우선해 다른 앱 소리가 작아지거나 멈출 수 있어요.</small></span>' +
       '<input type="checkbox" id="pgMixOther"' + (p.mixOther ? ' checked' : '') + ' aria-label="다른 앱과 함께 듣기"></label>' +
       '<label class="pg-snd-toggle"><span><b>🔇 전체 소리 끄기</b><small>배경음과 효과음을 모두 꺼요.</small></span>' +
       '<input type="checkbox" id="pgMuteAll"' + (p.mute ? ' checked' : '') + ' aria-label="전체 소리 끄기"></label>' +
@@ -2089,6 +2137,6 @@ game.freezeUntil = Math.max(game.freezeUntil, Date.now()) + 6000;   /* 무한모
   window.ATPang = {
     state: P, queue: st => P(st).q.slice(), ack: (st, ref) => { const p = P(st); p.q = p.q.filter(x => x.ref !== ref); },
     infQueue: st => P(st).infQ.slice(), flushInfHold: flushInfHold, memberRegistered: memberRegistered, ackInf: (st, ref) => { const p = P(st); p.infQ = p.infQ.filter(x => x.ref !== ref); }, applySharedRank: applySharedRank,
-    _: { runs: runs, plan: plan, settle: settle, findMove: findMove, newBoard: newBoard, shuffle: shuffle, mk: mk, game: () => G, swap: (a, b) => trySwap(a, b), mount: mount, finish: finish, stageTarget: stageTarget, feverRate: feverRate, DIFFS: DIFFS, ITEMS: ITEMS, SIZE: SIZE, drain: drainItemsAndMatches, clearCells: clearCells, harvestPending: harvestPending, queueTap: queueTap, drainPending: drainPending, resolve: resolve, activateItem: activateItem, settleRemaining: settleRemaining, start: start, startInf: () => start('inf'), enterInfinite: enterInfinite, sndBomb: sndBomb, sndStageClear: sndStageClear, sndStage: sndStage, sndFever: sndFever, sndFeverTime: sndFeverTime, sndItem: sndItem, startBgm: startBgm, stopBgm: stopBgm, applyAudioSettings: applyAudioSettings, openSoundSettings: openSoundSettings, bgmMode: () => bgmMode, bgmFeverGain: () => bgmFeverGain, bgmFeverOn: bgmFeverOn, sndSet: () => Object.assign({}, sndSet), pruneFxForClear: pruneFxForClear, backlog: backlog, applyItem: applyItem, fxEpoch: () => fxEpoch, fxLater: fxLater, maybeFinish: maybeFinish, registerInfScore: registerInfScore, flushInfHold: flushInfHold, memberRegistered: memberRegistered, infUnlocked: infUnlocked, STAGE_MAX: STAGE_MAX, finish: finish }
+    _: { runs: runs, plan: plan, settle: settle, findMove: findMove, newBoard: newBoard, shuffle: shuffle, mk: mk, game: () => G, swap: (a, b) => trySwap(a, b), mount: mount, finish: finish, stageTarget: stageTarget, feverRate: feverRate, DIFFS: DIFFS, ITEMS: ITEMS, SIZE: SIZE, drain: drainItemsAndMatches, clearCells: clearCells, harvestPending: harvestPending, queueTap: queueTap, drainPending: drainPending, resolve: resolve, activateItem: activateItem, settleRemaining: settleRemaining, start: start, startInf: () => start('inf'), enterInfinite: enterInfinite, sndBomb: sndBomb, sndStageClear: sndStageClear, sndStage: sndStage, sndFever: sndFever, sndFeverTime: sndFeverTime, sndItem: sndItem, sndSpecial: sndSpecial, toneLive: () => toneLive, itemSndSeq: () => itemSndSeq, startBgm: startBgm, stopBgm: stopBgm, applyAudioSettings: applyAudioSettings, openSoundSettings: openSoundSettings, bgmMode: () => bgmMode, bgmFeverGain: () => bgmFeverGain, bgmFeverOn: bgmFeverOn, sndSet: () => Object.assign({}, sndSet), pruneFxForClear: pruneFxForClear, backlog: backlog, applyItem: applyItem, fxEpoch: () => fxEpoch, fxLater: fxLater, maybeFinish: maybeFinish, registerInfScore: registerInfScore, flushInfHold: flushInfHold, memberRegistered: memberRegistered, infUnlocked: infUnlocked, STAGE_MAX: STAGE_MAX, finish: finish }
   };
 })();
