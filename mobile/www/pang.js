@@ -9,7 +9,7 @@
    · 아이템(전부 게임 안에서 무료로 획득 — 타일 위에 배지로 표시되고, 그 타일이 터지면 발동):
      목숨(♥ 시간 끝나도 20초 부활) · 시간(◷ +8초) · 별(★ 12초 점수 ×2) · 자석(◎ 가장 많은 그림 전부 수집)
      실드(⛨ 6초 시간 정지) · 폭탄(✸ 3×3 폭발) · 십자(✚ 가로·세로줄 제거) · 섞기(⇄ 판 새로 섞기 + 힌트)
-   · 기본 하트 3개(20분에 1개 회복), 아이템으로 먹는 하트는 무제한 누적. 스테이지 999까지, 999 클리어 시 무한 스테이지로 자동 진입(옆 버튼으로 즉시 진입·999 재도전 선택 가능). 무한모드는 선택 난이도의 스테이지 999와 시간·그림 수·아이템 확률·목숨·피버 충전 등 설정이 같고(단, 시간 늘리는 ◷ 아이템만 무한 스테이지에서 나오지 않음) 목표 없이 점수만 무제한 상승한다. 시간이 끝나면(목숨·라스트팡 포함) 랭킹 등록, 랭킹은 무한모드에서만 난이도별(쉬움·보통·어려움)로 따로 등록되고 각 난이도 안에서는 오로지 점수로만 순위.
+   · 기본 하트 3개(20분에 1개 회복), 아이템으로 먹는 하트는 무제한 누적. 스테이지 999까지, 999 클리어 시 무한 스테이지로 자동 진입(옆 버튼으로 즉시 진입·999 재도전 선택 가능). 무한모드는 선택 난이도의 스테이지 999와 시간·그림 수·아이템 확률·목숨·피버 충전 등 설정이 같고(단, 무한 스테이지에서는 시간 늘어나는 요소를 최소화한다 — ◷ 시간 아이템 미등장, 콤보 시간 보너스 없음, 실드 시간정지 2초(중첩 없음), 목숨 부활 10초, 시간 촉박 시 아이템 등장 부스트 없음, 목숨 아이템 확률 축소) 목표 없이 점수만 무제한 상승한다. 시간이 끝나면(목숨·라스트팡 포함) 랭킹 등록, 랭킹은 무한모드에서만 난이도별(쉬움·보통·어려움)로 따로 등록되고 각 난이도 안에서는 오로지 점수로만 순위.
 
    상태  st.pang = { best, plays, h, hAt, diff, stageBest, items, last:{score,combo,stage,at}, q:[서버로 올릴 점수] }
    판은 이 파일 안(G)에만 있다 — 게임 중에는 화면을 다시 그리지 않게 ATX.hold 로 막는다. */
@@ -1061,7 +1061,7 @@
     const old = b.querySelector('.pg-combo'); if (old) old.remove();
     if (n < 2) return;
     const el = document.createElement('div'); el.className = 'pg-combo' + (n >= 4 ? ' is-big' : '');
-    el.textContent = n + '연쇄! 점수 ×' + Math.pow(2, n - 1) + (n >= 3 ? ' · 시간 +' + (n - 1) + '초' : '') + (n >= 5 ? ' 대박!' : ''); b.appendChild(el); setTimeout(() => el.remove(), 1150);
+    el.textContent = n + '연쇄! 점수 ×' + Math.pow(2, n - 1) + ((G && G.mode !== 'inf' && n >= 3) ? ' · 시간 +' + (n - 1) + '초' : '') + (n >= 5 ? ' 대박!' : ''); b.appendChild(el); setTimeout(() => el.remove(), 1150);
   }
   const ACH = [
     ['first4', '✨ 첫 그레이트 매치!', g => g.bestCountSeen >= 4],
@@ -1175,7 +1175,7 @@
   /* 시간 보너스: 즉시 가산 + 타이머 바 반짝임 + 숫자 카운트업 + "+N초" 표시 */
   const TIME_MAX = 120000; /* 0.40.1 타이머 감소 버그 수정: 보너스 무제한 누적으로 6186초까지 쌓여 안 줄어드는 것처럼 보이던 문제 — 남은 시간 상한 120초 */
   function addTime(game, msAdd, label) {
-    if (msAdd <= 0) return;
+    if (msAdd <= 0 || game.mode === 'inf') return; /* 0.41.1 무한모드: 어떤 경로로도 시간 가산 없음(콤보·시간아이템·클리어 보너스 전부 차단) */
     const before = Math.max(0, Math.min(TIME_MAX, game.left));
     game.left = Math.min(TIME_MAX, before + msAdd); game.timeCap = Math.max(DIFFS[game.diff].time, game.left);
     msAdd = game.left - before;
@@ -1257,15 +1257,16 @@
   /* 새로 떨어지는 타일에 아이템을 심는다 (확률 + 오래 안 나오면 보장) */
   function seedItems(game, born) {
     /* 시간이 촉박할수록 아이템이 더 자주 나와 오래 플레이할 수 있게 */
-    const rate = DIFFS[game.diff].itemRate * (game.left < 25000 ? 1.9 : game.left < 40000 ? 1.35 : 1);
-    const pity = game.left < 25000 ? 26 : 38;
+    const inf = game.mode === 'inf'; /* 0.41.1 무한모드 시간 증가 최소화: 시간 촉박 부스트 없음 */
+    const rate = DIFFS[game.diff].itemRate * (inf ? 1 : game.left < 25000 ? 1.9 : game.left < 40000 ? 1.35 : 1);
+    const pity = (!inf && game.left < 25000) ? 26 : 38;
     born.forEach(n => {
       game.sinceItem++;
       if (Math.random() < rate || game.sinceItem >= pity) {
         game.sinceItem = 0;
         /* 목숨 16% · 시간 24% · 나머지는 고르게. 0.40.2 무한 스테이지에서만 시간(◷ +8초) 아이템은 나오지 않고 그 확률은 나머지 아이템으로 넘어간다(일반 스테이지 1~999는 그대로) */
         const roll = Math.random();
-        n.t.item = roll < 0.16 ? 'life' : (game.mode !== 'inf' && roll < 0.40) ? 'clock' : ITEM_KEYS[2 + rnd(ITEM_KEYS.length - 2)];
+        n.t.item = roll < (inf ? 0.06 : 0.16) ? 'life' : (!inf && roll < 0.40) ? 'clock' : ITEM_KEYS[2 + rnd(ITEM_KEYS.length - 2)]; /* 0.41.1 무한: 목숨 확률 16%→6%, 시간 아이템 없음 */
       }
     });
   }
@@ -1295,7 +1296,7 @@
       const extra = pl.clear.filter(c => !matched.has(c[0] * SIZE + c[1])).length;   // 폭탄으로 함께 터진 칸
       const blockBase = pl.groups.reduce((sum, gr) => sum + gr.count * 10 * gr.mult, 0);   // 4·5개 ×2 · 6개 ×4 · 7개 ×8 · 8개 ×16 … 개수마다 곱절 (49개 ×2^45)
       const gain = Math.round((blockBase + extra * 10 + pl.make.length * 30 + pl.fired * 20) * comboMult * mult);
-      if (chain >= 3) addTime(game, (chain - 1) * 1000, chain + '연쇄 콤보');   // 3연쇄부터 시간 추가 (3연쇄 +2초, 4연쇄 +3초…)
+      if (game.mode !== 'inf' && chain >= 3) addTime(game, (chain - 1) * 1000, chain + '연쇄 콤보');   // 일반 스테이지만 3연쇄부터 시간 추가, 무한모드는 콤보 시간 보너스 없음(점수 곱절만)
       game.score += gain; game.cleared += pl.clear.length;
       game.collect = game.collect || [0,0,0,0,0,0];
       game.gauge = Math.min(100, (game.gauge || 0) + (pl.clear.length * 1.5 + chain * 3 + (pl.bestCount >= 4 ? Math.min(52, 9 + (pl.bestCount - 4) * 5) : 0)) * feverRate(game.stage) /* 무한모드 stage=999라 피버 충전도 999와 동일 */); /* 0.35.6 스테이지 오를수록 피버 충전 감소(유지 12초 동일) */
@@ -1311,7 +1312,7 @@
         float(mid[0], mid[1], '+' + fmt(gain) + (pl.bestCount >= 4 ? ' ×' + fmt(pl.bestMult) : ''), pl.bestCount >= 4 ? 'is-lux' : chain >= 3 ? 'is-big' : ''); comboBadge(chain); luxMatch(pl); hud();
         sndPop(chain); sndAnimal(pl.groups[0] ? pl.groups[0].k : 0);
         if (chain >= 2 || pl.bestCount >= 4) speech(pl.groups[0] ? pl.groups[0].k : 0, chain, pl.bestCount);
-        if (chain === 3 || chain === 5 || chain === 7) { banner(chain + '연쇄 대박!', '점수 ×' + Math.pow(2, chain - 1) + ' · 시간 보너스', 'is-stage'); sndFanfare(); confettiRain(chain >= 5 ? 90 : 55); }
+        if (chain === 3 || chain === 5 || chain === 7) { banner(chain + '연쇄 대박!', '점수 ×' + Math.pow(2, chain - 1) + (game.mode === 'inf' ? '' : ' · 시간 보너스'), 'is-stage'); sndFanfare(); confettiRain(chain >= 5 ? 90 : 55); }
         const luxCells = new Set(); pl.groups.filter(gr => gr.count >= 4).forEach(gr => gr.cells.forEach(c => luxCells.add(c[0] * SIZE + c[1])));
         pl.clear.forEach(c => {
           const t = game.g[c[0]][c[1]]; if (!t) return; const el = game.els.get(t.id), lux = luxCells.has(c[0] * SIZE + c[1]);
@@ -1431,13 +1432,13 @@
       game.lifeBonus = (game.lifeBonus || 0) + 1;   // 관리자·소비자 모두 아이템 먹을 때마다 목숨 +1, 증가 횟수 무제한
       if (!game.admin) game.lives = game.lives + 1;   // 소비자: 기본 3개에서 한도 없이 누적 / 관리자: 무제한(∞) 표시에 +N 누적
       const st = A().state(), p = P(st); p.h++; if (p.h >= HEART_MAX) p.hAt = 0; A().save();
-      if (G === game) banner('♥ 목숨 +1 (' + lifeLabel(game) + ')', '시간이 끝나도 20초 부활해요 · 아이템 목숨은 한도 없이 쌓여요', 'is-life');
+      if (G === game) banner('♥ 목숨 +1 (' + lifeLabel(game) + ')', (game.mode === 'inf' ? '무한모드에서는 시간이 끝나도 10초만 부활해요' : '시간이 끝나도 20초 부활해요') + ' · 아이템 목숨은 한도 없이 쌓여요', 'is-life');
     } else if (got.item === 'clock') {
       addTime(game, 8000, '시간 아이템');
     } else if (got.item === 'star') {
       game.starUntil = Math.min(Date.now() + 24000, Math.max(game.starUntil, Date.now()) + 12000);
     } else if (got.item === 'shield') {
-game.freezeUntil = Math.min(Date.now() + 12000, Math.max(game.freezeUntil, Date.now()) + 6000); /* 0.40.1 시간정지 중첩 상한 12초 — 무한 정지로 타이머가 안 줄던 문제 방지 */   /* 무한모드도 999와 동일하게 6초 시간 정지 */
+game.freezeUntil = game.mode === 'inf' ? Math.max(game.freezeUntil, Date.now() + 2000) : Math.min(Date.now() + 12000, Math.max(game.freezeUntil, Date.now()) + 6000); /* 0.41.1 무한모드 실드 시간정지 6초→2초·중첩 없음(갱신만), 일반은 6초·중첩 상한 12초 */
     } else if (got.item === 'shuffle') {
       shuffle(game.g, DIFFS[game.diff].kinds);
       if (G === game) { mount(); setTimeout(hint, 350); }
@@ -1896,8 +1897,9 @@ game.freezeUntil = Math.min(Date.now() + 12000, Math.max(game.freezeUntil, Date.
     const game = G; if (!game || game.state !== 'play' || game.clearWait) return;   /* 무한모드도 시간 종료 → 목숨 부활·라스트팡 후 랭킹 등록 */
     if (game.admin || game.lives > 0) {                          // 목숨 부활 (관리자 무제한 · 소비자 기본 3 + 아이템 무제한 누적)
       if (!game.admin) game.lives--;
-      game.left = 20000; game.dispLeft = game.left; game.dispRate = 20; game.timeCap = Math.max(game.timeCap, 20000); game.last = Date.now();
-      banner('♥ 목숨 사용!', '20초 더 플레이해요 · 남은 목숨 ' + (game.admin ? lifeLabel(game) + ' 무제한' : game.lives), 'is-life');
+      const reviveMs = game.mode === 'inf' ? 10000 : 20000; /* 0.41.1 무한모드 부활 시간 20초→10초 */
+      game.left = reviveMs; game.dispLeft = game.left; game.dispRate = 20; game.timeCap = Math.max(game.timeCap, reviveMs); game.last = Date.now();
+      banner('♥ 목숨 사용!', (reviveMs / 1000) + '초 더 플레이해요 · 남은 목숨 ' + (game.admin ? lifeLabel(game) + ' 무제한' : game.lives), 'is-life');
       sndStage(); shake(false); hud();
       return;
     }
