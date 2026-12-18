@@ -9,7 +9,7 @@
    · 아이템(전부 게임 안에서 무료로 획득 — 타일 위에 배지로 표시되고, 그 타일이 터지면 발동):
      목숨(♥ 시간 끝나도 20초 부활) · 시간(◷ +8초) · 별(★ 12초 점수 ×2) · 자석(◎ 가장 많은 그림 전부 수집)
      실드(⛨ 6초 시간 정지) · 폭탄(✸ 3×3 폭발) · 십자(✚ 가로·세로줄 제거) · 섞기(⇄ 판 새로 섞기 + 힌트)
-   · 기본 하트 3개(20분에 1개 회복), 아이템으로 먹는 하트는 무제한 누적. 스테이지 999까지, 999 클리어 시 무한 스테이지로 자동 진입(옆 버튼으로 즉시 진입·999 재도전 선택 가능). 무한모드는 선택 난이도의 스테이지 999와 시간·그림 수·아이템 확률·목숨·피버 충전 등 모든 설정이 같고 목표 없이 점수만 무제한 상승한다. 시간이 끝나면(목숨·라스트팡 포함) 랭킹 등록, 랭킹은 무한모드에서만 오로지 점수로만 순위.
+   · 기본 하트 3개(20분에 1개 회복), 아이템으로 먹는 하트는 무제한 누적. 스테이지 999까지, 999 클리어 시 무한 스테이지로 자동 진입(옆 버튼으로 즉시 진입·999 재도전 선택 가능). 무한모드는 선택 난이도의 스테이지 999와 시간·그림 수·아이템 확률·목숨·피버 충전 등 모든 설정이 같고 목표 없이 점수만 무제한 상승한다. 시간이 끝나면(목숨·라스트팡 포함) 랭킹 등록, 랭킹은 무한모드에서만 난이도별(쉬움·보통·어려움)로 따로 등록되고 각 난이도 안에서는 오로지 점수로만 순위.
 
    상태  st.pang = { best, plays, h, hAt, diff, stageBest, items, last:{score,combo,stage,at}, q:[서버로 올릴 점수] }
    판은 이 파일 안(G)에만 있다 — 게임 중에는 화면을 다시 그리지 않게 ATX.hold 로 막는다. */
@@ -670,13 +670,28 @@
     /* 0.36.1 무한 스테이지 — 999 클리어 시 자동 진입(옆 버튼 즉시 진입 가능).
        선택 난이도의 스테이지 999와 모든 설정이 같고 점수만 무제한. 시간 종료 시 랭킹 등록, 순위는 오로지 점수로만 정한다 */
     p.cleared999 = !!p.cleared999; p.infBest = Number.isFinite(+p.infBest) ? Math.max(0, +p.infBest) : 0; p.infPlays = p.infPlays | 0;
-    if (!p.infShared || typeof p.infShared !== 'object') p.infShared = null;   /* 모든 회원 공유 랭킹 캐시 */
+    /* 0.39.1 난이도별 무한모드 랭킹 — 쉬움·보통·어려움 따로 등록·순위. 옛 통합 기록은 보통으로 옮긴다 */
+    if (!p.infBestBy || typeof p.infBestBy !== 'object') p.infBestBy = {};
+    Object.keys(DIFFS).forEach(k => { p.infBestBy[k] = Number.isFinite(+p.infBestBy[k]) ? Math.max(0, +p.infBestBy[k]) : 0; });
+    if (p.infBest > 0 && !Object.keys(DIFFS).some(k => p.infBestBy[k] > 0)) p.infBestBy.normal = p.infBest;
+    p.infBest = Math.max(p.infBest, p.infBestBy.easy, p.infBestBy.normal, p.infBestBy.hard);
+    if (!DIFFS[p.rankDiff]) p.rankDiff = p.diff;
+    if (!p.infSharedBy || typeof p.infSharedBy !== 'object') p.infSharedBy = {};
+    if (p.infShared && typeof p.infShared === 'object' && !p.infSharedBy.normal) p.infSharedBy.normal = p.infShared;   /* 옛 통합 공유 캐시 → 보통 */
+    p.infShared = p.infSharedBy[p.rankDiff] || null;
     if (!Array.isArray(p.infRank)) p.infRank = [];
+    /* 0.39.4 닉네임 수정 버그 근본 수정: 정규화가 mine 표시를 지워 본인 행이 소비자 행으로
+       취급돼 관리자 본인도 '관리자' 닉네임으로 수정이 막혔다. mine을 보존하고,
+       옛 기록(mine 없음)은 로컬 랭킹이 본인 기록만 쌓이므로 본인으로 복원한다. */
     p.infRank = p.infRank.filter(x => x && typeof x.score === 'number' && x.score > 0)
-      .map(x => ({ nick: String(x.nick || '나').slice(0, 12), score: x.score, at: x.at | 0 }))
-      .sort((a, b) => b.score - a.score || a.at - b.at).slice(0, 50);
+      .map(x => ({ nick: String(x.nick || '나').slice(0, 12), score: x.score, at: x.at | 0, mine: x.mine !== false, diff: DIFFS[x.diff] ? x.diff : 'normal' }))
+      .sort((a, b) => b.score - a.score || a.at - b.at);
+    p.infRank = Object.keys(DIFFS).flatMap(k => p.infRank.filter(x => x.diff === k).slice(0, 50));
     if (!Array.isArray(p.infQ)) p.infQ = [];
-    if (!p.infHold || !(+p.infHold.score > 0)) p.infHold = null;   /* 회원 등록 전 보관 점수 */
+    if (!p.infHolds || typeof p.infHolds !== 'object') p.infHolds = {};
+    if (p.infHold && +p.infHold.score > 0) { const hd = DIFFS[p.infHold.diff] ? p.infHold.diff : 'normal'; if (!p.infHolds[hd] || +p.infHold.score > +p.infHolds[hd].score) p.infHolds[hd] = p.infHold; }
+    Object.keys(DIFFS).forEach(k => { if (!p.infHolds[k] || !(+p.infHolds[k].score > 0)) p.infHolds[k] = null; });
+    p.infHold = p.infHolds[p.rankDiff] || null;   /* 회원 등록 전 난이도별 보관 점수 */
     if (typeof p.h !== 'number') { p.h = HEART_MAX; p.hAt = 0; }
     if (!Array.isArray(p.q)) p.q = [];
     const now = Date.now();
@@ -695,38 +710,44 @@
   /* 0.36.2 랭킹 등록은 회원 등록 시에만 가능 — 회원 등록 = 광장 이름 등록(서버 회원 이름).
      미등록이면 점수를 보관만 하고 랭킹에 올리지 않는다. 등록 후 보관 점수가 자동 등록된다.
      순위는 오로지 점수로만, 모든 회원이 함께 보는 공유 랭킹. 삭제는 관리자만(서버 관리자 콘솔). */
-  const memberRegistered = st => /^[0-9A-Za-z\uAC00-\uD7A3 ]{2,12}$/.test(String((st.sns && st.sns.nick) || '').trim());   /* 0.37.1 회원(닉네임 등록)일 경우에만 랭킹 닉네임 등록 가능 */
+  /* 0.39.3 관리자·운영자 닉네임은 관리자만 가능(소비자 불가), 띄어쓰기·특수문자·욕설·음란단어는 모두 불가 */
+  const memberRegistered = st => { const n = String((st.sns && st.sns.nick) || '').trim(); return !!n && !(window.ATNickCheck && window.ATNickCheck(n, !!(st.admin || (st.sns && st.sns.nickAdmin)))); };   /* 0.37.1 회원(닉네임 등록)일 경우에만 랭킹 닉네임 등록 가능 */
   function registerInfScore(st, score, meta) {
     const p = P(st); if (!(score > 0) || !Number.isFinite(+score)) return 0;
+    meta = meta || {};
+    const diff = DIFFS[meta.diff] ? meta.diff : p.diff;   /* 0.39.1 난이도별 랭킹에 따로 등록 */
     if (!memberRegistered(st)) {
-      if (!p.infHold || +score > +p.infHold.score)
-        p.infHold = { score: scoreText(score), combo: Math.max(0, (meta || {}).combo | 0), moves: Math.max(0, (meta || {}).moves | 0), diff: DIFFS[(meta || {}).diff] ? meta.diff : p.diff, at: Date.now() };
+      if (!p.infHolds[diff] || +score > +p.infHolds[diff].score)
+        p.infHolds[diff] = { score: scoreText(score), combo: Math.max(0, meta.combo | 0), moves: Math.max(0, meta.moves | 0), diff: diff, at: Date.now() };
+      p.infHold = p.infHolds[p.rankDiff] || null;
       return 0;
     }
-    meta = meta || {};
     const nick = (st.sns && st.sns.nick) || '나';
-    const row = { nick: String(nick).slice(0, 12), score: score, at: Date.now(), mine: true };
+    const row = { nick: String(nick).slice(0, 12), score: score, at: Date.now(), mine: true, diff: diff };
     p.infRank.push(row);
     p.infRank.sort((a, b) => b.score - a.score || a.at - b.at);
-    p.infRank = p.infRank.slice(0, 50);
-    p.infQ.push({ score: scoreText(score), combo: Math.max(0, meta.combo | 0), moves: Math.max(0, meta.moves | 0), diff: DIFFS[meta.diff] ? meta.diff : p.diff,
+    p.infRank = Object.keys(DIFFS).flatMap(k => p.infRank.filter(x => x.diff === k).slice(0, 50));
+    p.infQ.push({ score: scoreText(score), combo: Math.max(0, meta.combo | 0), moves: Math.max(0, meta.moves | 0), diff: diff,
       nick: String(nick).slice(0, 12), at: AT.dayKey(), ref: 'i' + Date.now().toString(36) + rnd(1e6).toString(36) });
-    if (p.infQ.length > 50) p.infQ.splice(0, p.infQ.length - 50);
-    const rank = p.infRank.indexOf(row);
+    if (p.infQ.length > 150) p.infQ.splice(0, p.infQ.length - 150);
+    const rank = p.infRank.filter(x => x.diff === diff).indexOf(row);
     return rank >= 0 ? rank + 1 : 0;
   }
   /* 회원 등록 후 보관해 둔 무한 점수를 랭킹 등록 대기열로 옮긴다 (등록 전에는 절대 올리지 않음) */
   function flushInfHold(st) {
-    const p = P(st); if (!p.infHold || !memberRegistered(st)) return false;
-    const h = p.infHold; p.infHold = null;
-    registerInfScore(st, +h.score, { combo: h.combo, moves: h.moves, diff: h.diff });
-    return true;
+    const p = P(st); if (!memberRegistered(st)) return false;
+    let done = false;
+    Object.keys(DIFFS).forEach(k => { const h = p.infHolds[k]; if (h) { p.infHolds[k] = null; registerInfScore(st, +h.score, { combo: h.combo, moves: h.moves, diff: k }); done = true; } });
+    p.infHold = null;
+    return done;
   }
-  function applySharedRank(st, j) {
+  function applySharedRank(st, j, diff) {
     const p = P(st); if (!j || !Array.isArray(j.top)) return false;
-    p.infShared = { top: j.top.slice(0, 50).map(x => ({ nick: String(x.nick || '회원').slice(0, 20), score: String(x.score || '0'), mine: !!x.mine })),
+    const d = DIFFS[j.diff] ? j.diff : (DIFFS[diff] ? diff : p.rankDiff);
+    p.infSharedBy[d] = { top: j.top.slice(0, 50).map(x => ({ nick: String(x.nick || '회원').slice(0, 20), score: String(x.score || '0'), mine: !!x.mine || (!!st.sns && !!st.sns.nick && String(x.nick || '') === String(st.sns.nick)), diff: d })),
       me: j.me && j.me.rank ? { rank: j.me.rank | 0, score: String(j.me.score || '0') } : null,
-      total: Math.max(0, j.total | 0), at: Date.now(), error: false };
+      total: Math.max(0, j.total | 0), at: Date.now(), error: false, diff: d };
+    p.infShared = p.infSharedBy[p.rankDiff] || null;
     return true;
   }
   const lifeLabel = g => g.admin ? '♥×∞' + (g.lifeBonus ? ' +' + g.lifeBonus : '') : '♥×' + g.lives;
@@ -1896,8 +1917,10 @@ game.freezeUntil = Math.max(game.freezeUntil, Date.now()) + 6000;   /* 무한모
     if (game.mode === 'inf') {
       /* 랭킹 등록은 무한모드에서만 — 오로지 점수로만 순위 */
       p.infPlays++;
-      game.newBest = game.score > p.infBest && game.score > 0;
+      game.newBest = game.score > p.infBestBy[game.diff] && game.score > 0;
+      if (game.score > p.infBestBy[game.diff]) p.infBestBy[game.diff] = game.score;
       if (game.score > p.infBest) p.infBest = game.score;
+      p.rankDiff = game.diff;
       game.infRankPos = registerInfScore(st, game.score, { combo: game.maxCombo, moves: game.moves, diff: game.diff });
       game.infNeedMember = !memberRegistered(st) && game.score > 0;   /* 회원 등록 전에는 랭킹 등록 불가·점수 보관 */
       p.last = { score: game.score, combo: game.maxCombo, stage: STAGE_MAX, at: AT.dayKey(), inf: true };
@@ -1970,11 +1993,11 @@ game.freezeUntil = Math.max(game.freezeUntil, Date.now()) + 6000;   /* 무한모
     if (over) {
       const grade = G.score >= 30000 || G.maxCombo >= 7 ? 'S 👑' : G.score >= 18000 || G.maxCombo >= 5 ? 'A 💎' : G.score >= 10000 ? 'B ✨' : G.score >= 5000 ? 'C' : 'D';
       const infOver = G.mode === 'inf';
-      cover = '<div class="pg-cover" id="pgCover"><div class="pg-grade">' + grade + '</div><div class="label" style="color:#CFC9F5">' + (infOver ? (G.infNeedMember ? '♾️ 무한 스테이지 종료 · 회원 등록 후 랭킹 등록 가능' : '♾️ 무한 스테이지 종료 · 점수만으로 랭킹 등록 완료') : '시간 끝 · 스테이지 ' + G.stage + '까지') + '</div><div class="num num--xl" id="pgFinal">' + fmt(G.score) + '</div>' +
+      cover = '<div class="pg-cover" id="pgCover"><div class="pg-grade">' + grade + '</div><div class="label" style="color:#CFC9F5">' + (infOver ? (G.infNeedMember ? '♾️ 무한 스테이지 종료 · 회원 등록 후 랭킹 등록 가능' : '♾️ 무한 스테이지 종료 · ' + DIFFS[G.diff].label + ' 난이도 랭킹 등록 완료') : '시간 끝 · 스테이지 ' + G.stage + '까지') + '</div><div class="num num--xl" id="pgFinal">' + fmt(G.score) + '</div>' +
         (infOver
           ? (G.infNeedMember ? '<div class="cap">랭킹 등록은 회원 등록 시에만 가능해요. 점수는 보관 중이며, 광장 이름을 등록하면 회원끼리 공유되는 랭킹에 자동 등록돼요.</div><button class="btn btn--primary btn--sm" data-act="sn-nick">회원 등록하고 랭킹 등록</button>'
-            : G.infRankPos ? '<span class="pill pill--gold">' + ic('trophy', 'ic--xs') + ' 무한모드 랭킹 ' + G.infRankPos + '위 등록</span>' : '<div class="cap">무한모드 최고 ' + fmt(p.infBest) + '점</div>') +
-            (G.newBest ? '<span class="pill pill--gold">새 무한모드 최고 기록</span>' : '')
+            : G.infRankPos ? '<span class="pill pill--gold">' + ic('trophy', 'ic--xs') + ' 무한모드 랭킹 ' + G.infRankPos + '위 등록</span>' : '<div class="cap">' + DIFFS[G.diff].label + ' 무한모드 최고 ' + fmt(p.infBestBy[G.diff]) + '점</div>') +
+            (G.newBest ? '<span class="pill pill--gold">새 ' + DIFFS[G.diff].label + ' 무한모드 최고 기록</span>' : '')
           : (G.newBest ? '<span class="pill pill--gold">' + ic('trophy', 'ic--xs') + ' 새 최고 기록</span>' : '<div class="cap">최고 ' + fmt(p.best) + '점 · 최고 스테이지 ' + p.stageBest + '</div>')) +
         '<div class="cap">가장 긴 연쇄 ' + G.maxCombo + ' · 아이템 ' + G.itemsGot + '개 · 움직인 횟수 ' + G.moves + '</div>' +
         '<div class="pg-collect">' + NAME.map((n, i) => '<span>' + EMOJI[i] + ' ' + n + ' <b>' + ((G.collect || [])[i] || 0) + '</b></span>').join('') + '</div>' +
@@ -2056,7 +2079,7 @@ game.freezeUntil = Math.max(game.freezeUntil, Date.now()) + 6000;   /* 무한모
       '<div class="pg-stage-grid">' + cells + '</div>' +
       '<div class="pg-stage-sticky"><span>' + (sel % 5 === 0 ? '👑 보스 ' : '') + sel + '단계 · 목표 ' + fmt(stageTarget(p.diff, sel)) + '점</span>' +
       '<button class="btn btn--primary btn--sm" data-act="pg-stage-go">' + ic('play', 'ic--s') + ' 바로 시작</button></div>' +
-      '<p class="cap">' + (st.admin ? '관리자 테스트 모드: 999단계 전부 열려 있어요. 원하는 단계를 눌러 바로 시작하세요.' : '잠긴 스테이지는 앞 단계를 클리어하면 열려요.') +  (infUnlocked(st) ? ' 999 옆 ♾️ 무한을 누르면 무한 스테이지가 시작돼요.' : ' 스테이지 999를 클리어하면 999 옆에 ♾️ 무한이 표시되고 무한 스테이지로 자동 진입해요.') + ' 무한모드는 999와 모든 설정이 같고 점수만 무제한이며, 시간이 끝나면 오로지 점수로만 랭킹에 등록돼요. 랭킹 등록은 회원 등록 시에만 가능해요.</p>' +
+      '<p class="cap">' + (st.admin ? '관리자 테스트 모드: 999단계 전부 열려 있어요. 원하는 단계를 눌러 바로 시작하세요.' : '잠긴 스테이지는 앞 단계를 클리어하면 열려요.') +  (infUnlocked(st) ? ' 999 옆 ♾️ 무한을 누르면 무한 스테이지가 시작돼요.' : ' 스테이지 999를 클리어하면 999 옆에 ♾️ 무한이 표시되고 무한 스테이지로 자동 진입해요.') + ' 무한모드는 999와 모든 설정이 같고 점수만 무제한이며, 시간이 끝나면 선택 난이도 랭킹에 오로지 점수로만 등록돼요. 랭킹 등록은 회원 등록 시에만 가능해요.</p>' +
       '</main></div>';
   };
 
@@ -2069,49 +2092,110 @@ game.freezeUntil = Math.max(game.freezeUntil, Date.now()) + 6000;   /* 무한모
   /* 모든 회원 공유 무한 랭킹 — 등록은 무한모드에서만, 순위는 오로지 점수로만.
      서버 랭킹을 받아 모든 회원의 최고 점수를 함께 보여 주고, 오프라인이면 기기 기록과 등록 대기를 표시한다. */
   S.pangrank = function (st) {
-    const p = P(st), R = p.infShared, shared = !!(R && Array.isArray(R.top) && R.top.length);
-    const list = shared ? R.top : p.infRank;
-    const rows = list.length ? '<div class="list list--card">' + list.map((x, i) => '<div class="pg-rank' + (x.mine ? ' is-me' : '') + '"><span class="no">' + (i + 1) + '</span><span>' + AT.escHtml(x.nick) + (x.mine ? ' (나)' : '') + '</span><span class="pt">' + fmtScore(x.score) + '점</span></div>').join('') + '</div>'
-      : '<div class="empty-box">' + ic('trophy') + '<p class="body">' + (R && R.error ? '공유 랭킹을 불러오지 못했어요. 연결되면 모든 회원 점수가 보여요.' : infUnlocked(st) ? '아직 공유 랭킹 기록이 없어요. 첫 랭킹의 주인공이 되어 보세요.' : '스테이지 999를 클리어하면 무한 스테이지와 공유 랭킹이 열려요.') + '</p></div>';
-    const pending = p.infQ.length;
-    return '<div class="screen">' + appbar({ back: true, title: '모든 회원 무한 랭킹', eyebrow: '알지팡 · 오로지 점수로만 순위' }) +
-      '<main class="content" style="gap:12px"><div class="card card--cosmos"><div class="label" style="color:var(--cosmos-muted)">내 무한모드 최고 점수</div><div class="section-head"><span class="num num--lg" style="color:#fff">' + fmtScore(scoreText(p.infBest)) + '점</span>' +
+    const p = P(st), d = p.rankDiff, R = p.infSharedBy[d] || null, shared = !!(R && Array.isArray(R.top) && R.top.length);
+    const list = shared ? R.top : p.infRank.filter(x => x.diff === d);
+    /* 0.39.2 랭킹 삭제·랭킹 닉네임 수정은 관리자만 — 일반 회원에게는 버튼 자체를 보여 주지 않는다 */
+    const myNick = String((st.sns && st.sns.nick) || '');
+    const isMineRow = x => !!x.mine || (!shared) || (!!myNick && String(x.nick) === myNick);
+    const rows = list.length ? '<div class="list list--card">' + list.map((x, i) => '<div class="pg-rank' + (isMineRow(x) ? ' is-me' : '') + '"><span class="no">' + (i + 1) + '</span><span>' + AT.escHtml(x.nick) + (isMineRow(x) ? ' (나)' : '') + '</span><span class="pt">' + fmtScore(x.score) + '점</span>' +
+      (st.admin ? '<span style="display:flex;gap:4px;flex:none"><button class="btn btn--xs btn--secondary" data-act="pg-rank-nick" data-i="' + i + '" data-src="' + (shared ? 'shared' : 'local') + '">닉네임 수정</button><button class="btn btn--xs btn--secondary" data-act="pg-rank-del" data-i="' + i + '" data-src="' + (shared ? 'shared' : 'local') + '" style="color:var(--red)">삭제</button></span>' : '') + '</div>').join('') + '</div>'
+      : '<div class="empty-box">' + ic('trophy') + '<p class="body">' + (R && R.error ? DIFFS[d].label + ' 공유 랭킹을 불러오지 못했어요. 연결되면 모든 회원 점수가 보여요.' : infUnlocked(st) ? '아직 ' + DIFFS[d].label + ' 난이도 공유 랭킹 기록이 없어요. 첫 랭킹의 주인공이 되어 보세요.' : '스테이지 999를 클리어하면 무한 스테이지와 난이도별 공유 랭킹이 열려요.') + '</p></div>';
+    const pending = p.infQ.filter(x => x.diff === d).length, hold = p.infHolds[d];
+    const tabs = '<div class="pg-diffs" role="group" aria-label="랭킹 난이도">' + Object.keys(DIFFS).map(k =>
+      '<button class="pg-diff' + (d === k ? ' is-on' : '') + '" data-act="pg-rank-diff" data-d="' + k + '">' + DIFFS[k].label + ' 랭킹</button>').join('') + '</div>';
+    return '<div class="screen">' + appbar({ back: true, title: '난이도별 무한 랭킹', eyebrow: '알지팡 · ' + DIFFS[d].label + ' · 오로지 점수로만 순위' }) +
+      '<main class="content" style="gap:12px">' + tabs + '<div class="card card--cosmos"><div class="label" style="color:var(--cosmos-muted)">내 ' + DIFFS[d].label + ' 무한모드 최고 점수</div><div class="section-head"><span class="num num--lg" style="color:#fff">' + fmtScore(scoreText(p.infBestBy[d])) + '점</span>' +
       (infUnlocked(st) ? '<button class="btn btn--primary btn--sm" data-act="pg-inf-start">♾️ 무한모드 시작</button>' : '<span class="pill pill--cosmos">🔒 999 클리어 시 해금</span>') + '</div>' +
-      '<div class="cap" style="color:var(--cosmos-muted)">' + (R && R.me ? '공유 랭킹 ' + fmt(R.me.rank) + '위 · ' + fmtScore(R.me.score) + '점 · ' : '') +
-      (R && R.total ? '참여 회원 ' + fmt(R.total) + '명 · ' : '') + '무한모드 ' + fmt(p.infPlays) + '판' +
-      (pending ? ' · 등록 대기 ' + pending + '건(연결되면 자동 등록)' : '') +
-      (p.infHold ? ' · 보관 점수 ' + fmtScore(p.infHold.score) + '점(회원 등록 후 자동 등록)' : '') + '</div>' +
-      (memberRegistered(st) ? '<div class="cap" style="color:var(--cosmos-muted)">회원 등록 완료 · 랭킹은 회원끼리 공유돼요 · 랭킹 삭제는 관리자만 가능해요</div>'
-        : '<div class="cap" style="color:var(--cosmos-muted)">랭킹 등록은 회원 등록 시에만 가능해요. 광장 이름을 등록하면 보관 점수가 공유 랭킹에 자동 등록돼요.</div><button class="btn btn--primary btn--sm" data-act="sn-nick">회원 등록하기</button>') +
+      '<div class="cap" style="color:var(--cosmos-muted)">' + (R && R.me ? DIFFS[d].label + ' 공유 랭킹 ' + fmt(R.me.rank) + '위 · ' + fmtScore(R.me.score) + '점 · ' : '') +
+      (R && R.total ? DIFFS[d].label + ' 참여 회원 ' + fmt(R.total) + '명 · ' : '') + '무한모드 ' + fmt(p.infPlays) + '판' +
+      (pending ? ' · ' + DIFFS[d].label + ' 등록 대기 ' + pending + '건(연결되면 자동 등록)' : '') +
+      (hold ? ' · ' + DIFFS[d].label + ' 보관 점수 ' + fmtScore(hold.score) + '점(회원 등록 후 자동 등록)' : '') + '</div>' +
+      (memberRegistered(st) ? '<div class="cap" style="color:var(--cosmos-muted)">회원 등록 완료 · 랭킹은 난이도별로 회원끼리 공유돼요 · 랭킹 삭제·닉네임 수정은 관리자만 가능해요</div>'
+        : '<div class="cap" style="color:var(--cosmos-muted)">랭킹 등록은 회원 등록 시에만 가능해요. 광장 이름을 등록하면 난이도별 보관 점수가 공유 랭킹에 자동 등록돼요.</div><button class="btn btn--primary btn--sm" data-act="sn-nick">회원 등록하기</button>') +
       '</div>' + rows +
-      '<p class="cap">모든 회원이 무한 스테이지 점수를 등록하고 함께 보는 공유 랭킹이에요. 회원마다 최고 점수 한 줄만 남고, 순위는 콤보·스테이지·난이도와 관계없이 오로지 점수로만 정해져요. 무한 스테이지는 선택 난이도의 999와 시간·그림 수·아이템 확률·목숨·피버 충전까지 같고 점수만 무제한이에요. 이름은 광장 › 내 이름에서 바꿀 수 있어요. 랭킹 삭제는 관리자만 가능하며 일반 회원은 지울 수 없어요.</p></main></div>';
+      '<p class="cap">무한모드 랭킹은 쉬움·보통·어려움 난이도별로 따로 등록돼요. 각 난이도에서는 회원마다 최고 점수 한 줄만 남고, 순위는 콤보·스테이지와 관계없이 오로지 점수로만 정해져요. 무한 스테이지는 선택 난이도의 999와 시간·그림 수·아이템 확률·목숨·피버 충전까지 같고 점수만 무제한이에요. 관리자·운영자 들어간 닉네임은 관리자만 쓸 수 있고 소비자(일반 회원)는 등록할 수 없어요. 띄어쓰기·특수문자·욕설·음란단어가 들어간 닉네임도 등록할 수 없어요. 모든 부분 해금·랭킹 삭제·랭킹 닉네임 수정은 관리자만 가능하며 일반 회원은 할 수 없어요.' + (st.admin ? ' 관리자 전용 버튼으로 이 기기 랭킹 기록을 삭제·수정할 수 있고, 회원 공유 랭킹의 영구 삭제·닉네임 수정은 서버 관리자 콘솔에서만 가능해요.' : '') + '</p></main></div>';
   };
   let rankFetching = false;
   X.after.pangrank = function () {
     const sync = window.ATSync, s = A().state(), p = P(s);
     if (!sync || !sync.call || rankFetching) return;
-    if (p.infShared && !p.infShared.error && !p.infQ.length && Date.now() - (p.infShared.at || 0) < 15000) return;
+    const rd = p.rankDiff, cached = p.infSharedBy[rd];
+    if (cached && !cached.error && !p.infQ.length && Date.now() - (cached.at || 0) < 15000) return;
     rankFetching = true;
     (async () => {
       try {
         if (sync.now) await sync.now();   /* 등록 대기 점수를 먼저 올린다 */
-        const r = await sync.call('pang/inftop');
+        const r = await sync.call('pang/inftop&diff=' + rd);
         const st = A().state(), pp = P(st);
-        if (r.ok && applySharedRank(st, r.j)) { A().save(); if (st.route === 'pangrank' && A().canRedraw()) A().render(); }
-        else if (!pp.infShared) { pp.infShared = { top: [], me: null, total: 0, at: Date.now(), error: true }; A().save(); if (st.route === 'pangrank' && A().canRedraw()) A().render(); }
+        if (r.ok && applySharedRank(st, r.j, rd)) { A().save(); if (st.route === 'pangrank' && A().canRedraw()) A().render(); }
+        else if (!pp.infSharedBy[rd]) { pp.infSharedBy[rd] = { top: [], me: null, total: 0, at: Date.now(), error: true, diff: rd }; pp.infShared = pp.infSharedBy[pp.rankDiff] || null; A().save(); if (st.route === 'pangrank' && A().canRedraw()) A().render(); }
       } catch (e) {
         const st = A().state(), pp = P(st);
-        if (!pp.infShared) { pp.infShared = { top: [], me: null, total: 0, at: Date.now(), error: true }; A().save(); if (st.route === 'pangrank' && A().canRedraw()) A().render(); }
+        if (!pp.infSharedBy[rd]) { pp.infSharedBy[rd] = { top: [], me: null, total: 0, at: Date.now(), error: true, diff: rd }; pp.infShared = pp.infSharedBy[pp.rankDiff] || null; A().save(); if (st.route === 'pangrank' && A().canRedraw()) A().render(); }
       } finally { rankFetching = false; }
     })();
   };
 
   Object.assign(X.acts, {
+    'pg-rank-del': el => { const st = A().state(); if (!st.admin) { A().toast('랭킹 삭제는 관리자만 가능해요', 'lock'); return; }
+      const p = P(st), d = p.rankDiff, i = +el.dataset.i, shared = el.dataset.src === 'shared';
+      const list = shared && p.infSharedBy[d] ? p.infSharedBy[d].top : p.infRank.filter(x => x.diff === d);
+      const row = list[i]; if (!row) return;
+      A().sheet('랭킹 기록을 삭제할까요?', '관리자 전용 · ' + DIFFS[d].label + ' 랭킹 ' + (i + 1) + '위 ' + row.nick + ' ' + fmtScore(row.score) + '점을 이 기기 랭킹에서 지워요. 회원 공유 랭킹의 영구 삭제는 서버 관리자 콘솔에서만 가능해요.', '삭제', () => {
+        if (!A().state().admin) return;
+        if (shared && p.infSharedBy[d]) { p.infSharedBy[d].top.splice(i, 1); p.infSharedBy[d].total = Math.max(0, (p.infSharedBy[d].total | 0) - 1); p.infShared = p.infSharedBy[p.rankDiff] || null; }
+        const li = p.infRank.findIndex(x => x.diff === d && x.nick === row.nick && String(x.score) === String(row.score));
+        if (li >= 0) p.infRank.splice(li, 1);
+        A().save(); A().render(); A().toast('랭킹 기록을 삭제했어요', 'check');
+      }, true); },
+    'pg-rank-nick': el => { const st = A().state(); if (!st.admin) { A().toast('랭킹 닉네임 수정은 관리자만 가능해요', 'lock'); return; }
+      const p = P(st), d = p.rankDiff, i = +el.dataset.i, shared = el.dataset.src === 'shared';
+      const list = shared && p.infSharedBy[d] ? p.infSharedBy[d].top : p.infRank.filter(x => x.diff === d);
+      const row = list[i]; if (!row) return;
+      /* 0.39.4 본인 행 판정 보강: mine 표시가 옛 기록에서 사라졌어도
+         로컬 랭킹(본인 기록만)·내 현재 닉네임과 같은 행은 본인 행이다.
+         관리자 본인 행만 관리자·운영자 닉네임 가능, 소비자 행은 불가. */
+      const myNick0 = String((st.sns && st.sns.nick) || '');
+      const rowMine = !!row.mine || !shared || (!!myNick0 && String(row.nick) === myNick0);
+      const bd = document.createElement('div'); bd.className = 'sheet-backdrop';
+      bd.innerHTML = '<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><h2 class="h2">랭킹 닉네임 수정</h2>' +
+        '<p class="cap" style="margin:0">관리자 전용 · 2~12자, 한글·영문·숫자만. 띄어쓰기·특수문자·욕설·음란단어·중복 닉네임은 쓸 수 없어요.' + (rowMine ? ' 관리자·운영자 들어간 닉네임은 관리자 본인만 쓸 수 있어요.' : ' 소비자 닉네임에는 관리자·운영자를 넣을 수 없어요.') + ' 회원 공유 랭킹의 영구 수정은 서버 관리자 콘솔에서만 가능해요.</p>' +
+        '<input class="input" id="pgRankNick" maxlength="12" value="' + AT.escHtml(row.nick) + '" autocomplete="off" spellcheck="false"><div class="cap" id="pgRankNickMsg" aria-live="polite"></div>' +
+        '<button class="btn btn--primary" data-rank-nick-ok>수정</button><button class="btn btn--ghost" data-sheet="cancel">취소</button></div>';
+      const doEdit = () => {
+        const cur = A().state(); if (!cur.admin) { bd.remove(); A().toast('랭킹 닉네임 수정은 관리자만 가능해요', 'lock'); return; }
+        const inp = bd.querySelector('#pgRankNick'), msg = bd.querySelector('#pgRankNickMsg');
+        const v = String(inp.value || '').trim();
+        const why = window.ATNickCheck ? window.ATNickCheck(v, rowMine) : '';
+        if (why) { msg.textContent = why; inp.focus(); return; }
+        const norm = t => String(t).replace(/\s/g, '').toLowerCase();
+        const dupIn = arr => arr.some(x => norm(x.nick) === norm(v) && !(rowMine ? (x.mine || !shared || norm(x.nick) === norm(row.nick)) : x === row));
+        if (dupIn(list) || (rowMine && Object.keys(DIFFS).some(k => p.infSharedBy[k] && p.infSharedBy[k].top.some(x => !x.mine && norm(x.nick) === norm(v) && norm(x.nick) !== norm(row.nick))))) { msg.textContent = '이미 사용 중인 중복 닉네임이에요.'; return; }
+        const oldNick = row.nick;
+        if (rowMine) {
+          /* 본인 이름은 모든 난이도·로컬·공유 캐시·등록 대기·광장 이름까지 한 번에 바꾼다 */
+          p.infRank.forEach(x => { x.mine = true; x.nick = v; });
+          Object.keys(DIFFS).forEach(k => { const R = p.infSharedBy[k]; if (R && Array.isArray(R.top)) R.top.forEach(x => { if (x.mine || norm(x.nick) === norm(oldNick)) { x.mine = true; x.nick = v; } }); });
+          p.infQ.forEach(x => { x.nick = v; });
+          if (cur.sns) { const reserved = !!(window.ATNickReserved && window.ATNickReserved(v)); cur.sns.nick = v; cur.sns.nickAdmin = reserved; cur.sns.nickSent = reserved; }
+        } else {
+          row.nick = v;
+          p.infRank.forEach(x => { if (x.diff === d && x.nick === oldNick && !x.mine) x.nick = v; });
+        }
+        bd.remove(); A().save(); A().render(); A().toast('랭킹 닉네임을 ' + v + '(으)로 수정했어요', 'check');
+      };
+      bd.addEventListener('click', e => {
+        if (e.target === bd || e.target.closest('[data-sheet]')) { bd.remove(); return; }
+        if (e.target.closest('[data-rank-nick-ok]')) doEdit();
+      });
+      bd.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doEdit(); } });
+      bd.addEventListener('input', () => { const m = bd.querySelector('#pgRankNickMsg'); if (m) m.textContent = ''; });
+      A().phone.appendChild(bd); const inp = bd.querySelector('#pgRankNick'); if (inp) { inp.focus(); inp.select(); } },
     'pg-start': () => start(),
     'pg-inf-start': () => { if (G && G.clearWait && G.pendingClear && G.pendingClear.cleared >= STAGE_MAX) { enterInfinite(G); return; } if (G && G.state === 'over') stopGame(); if (G && G.clearWait) { clearTimeout(G.infAutoT); clearInterval(G.clearFx); stopGame(); } A().go('pang'); setTimeout(() => start('inf'), 60); },
     'pg-inf-end': () => { if (!G || G.mode !== 'inf' || G.state !== 'play') return;
       const reg = memberRegistered(A().state());
-      A().sheet('무한모드를 종료할까요?', reg ? '지금 점수 ' + fmt(G.score) + '점이 오로지 점수만으로 회원 공유 랭킹에 등록돼요.' : '랭킹 등록은 회원 등록 시에만 가능해요. 지금 점수 ' + fmt(G.score) + '점은 보관되며, 광장 이름을 등록하면 자동 등록돼요.', reg ? '종료하고 랭킹 등록' : '종료하고 점수 보관', () => { finish(); }, false); },
+      A().sheet('무한모드를 종료할까요?', reg ? '지금 점수 ' + fmt(G.score) + '점이 ' + DIFFS[G.diff].label + ' 난이도 회원 공유 랭킹에 오로지 점수만으로 등록돼요.' : '랭킹 등록은 회원 등록 시에만 가능해요. 지금 점수 ' + fmt(G.score) + '점은 보관되며, 광장 이름을 등록하면 자동 등록돼요.', reg ? '종료하고 랭킹 등록' : '종료하고 점수 보관', () => { finish(); }, false); },
     'pg-pause': () => { if (!G) return; G.paused = !G.paused; sndPause(G.paused); /* 0.36.6 일시정지·재개음 */ G.last = Date.now(); banner(G.paused ? '⏸ 일시정지' : '▶ 다시 시작!', G.paused ? '시간이 멈췄어요' : '캐릭터들이 기다렸어요', 'is-stage'); bgmUpdateDuck(); A().render(); if (!G.paused) drainPending(); },
     'pg-settings': () => openSoundSettings(), /* 0.36.7 하단 설정 버튼 */
     'pg-sound': () => { const st = A().state(), p = P(st); p.mute = !p.mute; applyAudioSettings(p); A().save(); A().render(); if (!p.mute) { gliss([1046, 1318, 1568, 2093], 0, 0.045); sparkle(6, 0.12); } },
@@ -2125,11 +2209,12 @@ game.freezeUntil = Math.max(game.freezeUntil, Date.now()) + 6000;   /* 무한모
       if (cell) cell.scrollIntoView({ block: 'center', behavior: 'smooth' }); },
     'pg-stage-go': () => { A().go('pang'); setTimeout(start, 60); },
     'pg-diff': el => { const p = P(A().state()); if (DIFFS[el.dataset.d]) { p.diff = el.dataset.d; A().save(); A().render(); } },
+    'pg-rank-diff': el => { const p = P(A().state()); if (DIFFS[el.dataset.d]) { p.rankDiff = el.dataset.d; p.infShared = p.infSharedBy[p.rankDiff] || null; p.infHold = p.infHolds[p.rankDiff] || null; A().save(); A().render(); } },
     'pg-quit': () => { if (G && G.mode === 'inf' && G.state === 'play') { X.acts['pg-inf-end'](); return; }
       A().sheet('게임을 그만둘까요?', '지금 점수는 기록되지 않고, 쓴 하트는 돌아오지 않아요.', '그만두기', () => { stopGame(); A().render(); }, true); },
     'pg-share': () => {
       const p = P(A().state()); if (!p.last) return;
-      const txt = p.last.inf ? '알지팡 ♾️ 무한 스테이지 ' + fmt(p.last.score) + '점! 랭킹은 오로지 점수로만 정해져요. 내 무한모드 최고 기록은 ' + fmt(p.infBest) + '점이에요.' : '알지팡 ' + fmt(p.last.score) + '점, 스테이지 ' + (p.last.stage || 1) + '까지! 가장 긴 연쇄 ' + p.last.combo + '. 내 최고 기록은 ' + fmt(p.best) + '점이에요.';
+      const txt = p.last.inf ? '알지팡 ♾️ 무한 스테이지 ' + fmt(p.last.score) + '점! 랭킹은 난이도별로 따로 등록돼요. 내 무한모드 최고 기록은 ' + fmt(p.infBest) + '점이에요.' : '알지팡 ' + fmt(p.last.score) + '점, 스테이지 ' + (p.last.stage || 1) + '까지! 가장 긴 연쇄 ' + p.last.combo + '. 내 최고 기록은 ' + fmt(p.best) + '점이에요.';
       if (window.ATSns) window.ATSns.compose('game', txt); else A().toast('광장 기능을 불러오지 못했어요', 'info');
     }
   });

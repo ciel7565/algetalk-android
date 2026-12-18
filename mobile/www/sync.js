@@ -256,7 +256,7 @@
         const r = await call('pang/infscore', { score: score, combo: int(g.combo, 1000), moves: int(g.moves, 1e5),
           diff: ['easy', 'normal', 'hard'].indexOf(g.diff) >= 0 ? g.diff : 'normal', nick: clean(g.nick, 12), ref: clean(g.ref, 24) });
         if (r.ok || r.status === 422) { P.ackInf(s, g.ref); if (r.ok && P.applySharedRank) P.applySharedRank(s, r.j); }
-        else if (r.status === 429) break;
+        else if (r.status === 403 || r.status === 429) break;   /* 0.39.3 서버 회원 이름이 아직 없으면 대기열에 남기고 다음 동기화에 다시 보낸다 */
         else throw new Error('pang-inf');
       }
     }
@@ -272,8 +272,13 @@
   async function pushNick(s) {
     const n = s.sns;
     if (!n || n.nickSent !== false || !n.nick) return;
+    /* 0.39.3 관리자·운영자 닉네임은 관리자만 가능 — 관리자 본인 것은 기기에만 두고 서버 소비자 등록으로 보내지 않는다.
+       소비자가 가진 관리자 닉네임·띄어쓰기·특수문자·욕설·음란단어 닉네임은 지우고 보내지 않는다 */
+    if (window.ATNickCheck && window.ATNickCheck(n.nick, !!(s.admin || n.nickAdmin))) { n.nick = ''; n.nickAdmin = false; n.nickSent = true; APP.save(); return; }
+    if (window.ATNickReserved && window.ATNickReserved(n.nick)) { n.nickSent = true; APP.save(); return; }
     const r = await call('me/nick', { nick: clean(n.nick, 12) });
     if (r.ok || r.status === 422) { n.nickSent = true; APP.save(); }
+    else if (r.status === 409) { n.nick = ''; n.nickSent = true; APP.save(); } /* 중복 닉네임은 등록되지 않음 */
     else if (r.status !== 429) throw new Error('nick');
   }
 

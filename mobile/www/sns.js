@@ -59,6 +59,9 @@
     if (!st.sns || typeof st.sns !== 'object') st.sns = {};
     const n = st.sns;
     if (typeof n.nick !== 'string') n.nick = '';
+    /* 0.39.3 닉네임 규칙: 띄어쓰기·특수문자·욕설·음란단어 닉네임은 저장돼 있어도 지운다.
+       관리자·운영자 닉네임은 관리자만 가능 — 관리자가 정한 것(nickAdmin)은 로그아웃해도 남기고, 소비자가 가진 것은 지운다 */
+    if (n.nick && window.ATNickCheck && window.ATNickCheck(n.nick, !!(st.admin || n.nickAdmin))) { n.nick = ''; n.nickAdmin = false; n.nickSent = true; }
     if (n.filter !== 'all' && !KIND[n.filter]) n.filter = 'all';
     if (!n.draft || typeof n.draft !== 'object') n.draft = { kind: 'free', text: '' };
     if (!n.cache || typeof n.cache !== 'object') n.cache = {};
@@ -193,14 +196,52 @@
   }
   function nickSheet() {
     const n = N(A().state());
-    panel('광장에서 쓸 이름', '<p class="cap">글·댓글·알지팡 랭킹에 보여요. 2~12자, 한글·영문·숫자.</p><input class="input" id="snNick" maxlength="12" value="' + esc(n.nick) + '" placeholder="예) 새벽기도" autocomplete="off" spellcheck="false"><button class="btn btn--primary" data-nick-ok>저장</button>',
+    const isAdmin = !!A().state().admin;
+    panel('광장에서 쓸 이름', '<p class="cap">글·댓글·알지팡 랭킹에 보여요. 2~12자, 한글·영문·숫자만 쓸 수 있고 띄어쓰기·특수문자·욕설·음란단어·중복 닉네임은 등록할 수 없어요.' + (isAdmin ? ' 관리자·운영자 들어간 닉네임은 관리자만 쓸 수 있어요.' : ' 관리자·운영자 들어간 닉네임은 소비자(일반 회원)는 등록할 수 없어요.') + '</p><input class="input" id="snNick" maxlength="12" value="' + esc(n.nick) + '" placeholder="예) 새벽기도" autocomplete="off" spellcheck="false"><div class="cap" id="snNickMsg" aria-live="polite"></div><div class="btn-row"><button class="btn btn--cosmos" data-nick-check>중복 확인</button><button class="btn btn--primary" data-nick-ok>저장</button></div>',
       bd => {
-        const inp = bd.querySelector('#snNick');
-        bd.querySelector('[data-nick-ok]').addEventListener('click', () => {
-          const v = String(inp.value || '').replace(/[^가-힣a-zA-Z0-9 ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12);
-          if (v.length < 2) { A().toast('이름은 2자 이상으로 적어 주세요', 'info'); return; }
-          const st = A().state(), nn = N(st); nn.nick = v; nn.nickSent = false; A().save(); bd.remove(); A().render(); A().toast('이름을 ' + v + '(으)로 바꿨어요', 'check');
-          const sv = server(); if (sv) sv.call('me/nick', { nick: v }).then(r => { if (r.ok) { N(A().state()).nickSent = true; A().save(); } else if (r.status === 422) A().toast((r.j && r.j.message) || '쓸 수 없는 이름이에요', 'info'); }, () => { /* 연결되면 sync.js 가 다시 보낸다 */ });
+        const inp = bd.querySelector('#snNick'), msg = bd.querySelector('#snNickMsg');
+        const read = () => String(inp.value || '').trim();   /* 0.39.3 띄어쓰기·특수문자는 몰래 지우지 않고 거부해 알려 준다 */
+        const valid = v => {
+          const why = window.ATNickCheck ? window.ATNickCheck(v, !!A().state().admin) : '';
+          if (why) { msg.textContent = why; A().toast(why, 'info'); return false; }
+          return true;
+        };
+        const checkDup = async v => {   /* true=사용 가능, false=중복/불가, null=확인 불가(오프라인) */
+          const sv = server(); if (!sv) return null;
+          try {
+            const r = await sv.call('me/nickcheck&nick=' + encodeURIComponent(v));
+            if (r.ok && r.j) return !!r.j.available;
+            return null;
+          } catch (e) { return null; }
+        };
+        inp.addEventListener('input', () => { msg.textContent = ''; });
+        bd.querySelector('[data-nick-check]').addEventListener('click', async () => {
+          const v = read(); if (!valid(v)) return;
+          if (window.ATNickReserved && window.ATNickReserved(v)) { msg.textContent = '✅ 관리자 전용 닉네임이에요. 관리자만 쓸 수 있어요.'; return; }
+          msg.textContent = '중복 확인 중…';
+          const ok = await checkDup(v);
+          msg.textContent = ok === true ? '✅ 사용할 수 있는 닉네임이에요.' : ok === false ? '❌ 이미 사용 중인 닉네임이에요. 다른 닉네임을 적어 주세요.' : '연결되면 중복을 확인할 수 있어요. 저장할 때 다시 확인해요.';
+        });
+        bd.querySelector('[data-nick-ok]').addEventListener('click', async () => {
+          const v = read(); if (!valid(v)) return;
+          const reserved = !!(window.ATNickReserved && window.ATNickReserved(v));   /* 관리자 전용 닉네임은 서버 소비자 등록으로 보내지 않는다 */
+          if (!reserved) {
+            msg.textContent = '중복 확인 중…';
+            const ok = await checkDup(v);
+            if (ok === false) { msg.textContent = '❌ 이미 사용 중인 닉네임이에요. 다른 닉네임을 적어 주세요.'; A().toast('이미 사용 중인 닉네임이에요', 'info'); return; }
+          }
+          const st = A().state(), nn = N(st); nn.nick = v; nn.nickAdmin = reserved; nn.nickSent = reserved;
+          /* 0.39.4 이름 변경 시 알지팡 랭킹 본인 기록·등록 대기도 함께 바꾼다(옛 이름 잔류 방지) */
+          if (st.pang) { (st.pang.infRank || []).forEach(x => { x.mine = true; x.nick = v; }); (st.pang.infQ || []).forEach(x => { x.nick = v; });
+            if (st.pang.infSharedBy) Object.keys(st.pang.infSharedBy).forEach(k => { const R = st.pang.infSharedBy[k]; if (R && Array.isArray(R.top)) R.top.forEach(x => { if (x.mine) x.nick = v; }); }); }
+          A().save(); bd.remove(); A().render(); A().toast('이름을 ' + v + '(으)로 바꿨어요', 'check');
+          if (reserved) return;
+          const sv = server(); if (sv) sv.call('me/nick', { nick: v }).then(r => {
+            const cur = N(A().state());
+            if (r.ok) { cur.nickSent = true; A().save(); }
+            else if (r.status === 409) { if (cur.nick === v) cur.nick = ''; cur.nickSent = true; A().save(); A().render(); A().toast('이미 사용 중인 닉네임이라 등록되지 않았어요', 'info'); }
+            else if (r.status === 422) A().toast((r.j && r.j.message) || '쓸 수 없는 이름이에요', 'info');
+          }, () => { /* 연결되면 sync.js 가 다시 보낸다(서버가 중복이면 거부) */ });
         });
       });
   }

@@ -155,6 +155,12 @@ X.after.exbackup=(st,phone)=>{ const f=phone.querySelector('#exRestoreFile'); if
  f.addEventListener('change',()=>{ const file=f.files&&f.files[0]; if(!file)return;
   file.text().then(t=>{ try{ const o=JSON.parse(t);
     if(!o||!Array.isArray(o.wishes))throw new Error('bad');
+    /* 0.39.2 모든 부분 해금은 관리자만 — 백업 파일로 관리자·프리미엄·관리자 지급 묶음을 가져올 수 없다 */
+    delete o.admin;
+    if(!A().state().admin){ if(o.user){o.user.premium=false;o.user.manager=false;}
+      if(o.tal&&Array.isArray(o.tal.packs))o.tal.packs=o.tal.packs.filter(x=>!(x&&String(x.id||'').indexOf('ADM-')===0));
+      /* 0.39.3 백업으로 관리자·운영자·욕설·음란단어 닉네임을 가져올 수 없다(관리자만 가능) */
+      if(o.sns){ o.sns.nickAdmin=false; if(o.sns.nick&&window.ATNickCheck&&window.ATNickCheck(o.sns.nick,false))o.sns.nick=''; } }
     localStorage.setItem('algetalk-proto-v5',JSON.stringify(o));
     A().toast('백업을 되살렸어요 · 앱을 다시 열어 주세요','check');
    }catch(e){ A().toast('백업 파일 형식이 아니에요','info'); } }); }); };
@@ -181,7 +187,7 @@ Object.assign(X.acts,{
   else A().toast('이 기기에서는 복사를 지원하지 않아요','info'); },
  'ex-go-sur':el=>{ if(window.ATName){ const n=window.ATName.state(A().state()); n.sur=el.dataset.v; n.two=[]; n.certGiven=''; } A().go('naming'); },
  'ex-cert-open':el=>{ if(window.ATName){ const n=window.ATName.state(A().state()); n.sur=el.dataset.sur; n.certGiven=el.dataset.given; } A().go('namecert'); },
- 'ex-backup':()=>{ const st=A().state(); const copy=JSON.parse(JSON.stringify(st)); delete copy.admin;
+ 'ex-backup':()=>{ const st=A().state(); const copy=JSON.parse(JSON.stringify(st)); delete copy.admin; if(copy.user&&st.admin)copy.user.premium=false; if(copy.tal&&Array.isArray(copy.tal.packs))copy.tal.packs=copy.tal.packs.filter(x=>!(x&&String(x.id||'').indexOf('ADM-')===0)); /* 0.39.2 관리자 해금은 백업에 넣지 않는다 */
   const blob=new Blob([JSON.stringify(copy,null,2)],{type:'application/json'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
   a.download='알지톡-백업-'+today()+'.json'; document.body.appendChild(a); a.click(); a.remove();
