@@ -1002,7 +1002,8 @@
   const frozen = () => !!G && Date.now() < G.freezeUntil;
   let _hud = null;
   function hud() {
-    const ph = A().phone; if (!G) return; const _now = Date.now(); /* 0.39.0 HUD 내 시각 1회만 조회 */
+    const ph = A().phone; if (!G) return;
+    if (playing() && Date.now() - (G._tickAt || 0) > 1500) { clearInterval(G.iv); G.last = Date.now(); G._tickAt = Date.now(); G.iv = setInterval(tick, 100); } /* 0.40.1 타이머 인터벌 자가 복구 */ const _now = Date.now(); /* 0.39.0 HUD 내 시각 1회만 조회 */
     if (!_hud || !_hud.sc || !_hud.sc.isConnected) { /* 0.33.3 HUD 요소 캐시 — 100ms마다 querySelector 제거 */
       _hud = { sc: ph.querySelector('#pgScore'), tb: ph.querySelector('#pgBar'), tt: ph.querySelector('#pgTime'),
         stEl: ph.querySelector('#pgStage'), tg: ph.querySelector('#pgTarget'), lv: ph.querySelector('#pgLives'), fx: ph.querySelector('#pgFx'),
@@ -1169,12 +1170,14 @@
     try { if (navigator.vibrate) navigator.vibrate([[30, 35, 60], [35, 40, 55, 40, 90], [40, 40, 70, 40, 110], [50, 40, 80, 40, 140, 40, 180], [55, 40, 90, 40, 150, 40, 200], [60, 40, 100, 40, 170, 40, 230], [70, 40, 120, 40, 200, 40, 280]][tier]); } catch (e) { /* 진동 없음 */ }
   }
   /* 시간 보너스: 즉시 가산 + 타이머 바 반짝임 + 숫자 카운트업 + "+N초" 표시 */
+  const TIME_MAX = 120000; /* 0.40.1 타이머 감소 버그 수정: 보너스 무제한 누적으로 6186초까지 쌓여 안 줄어드는 것처럼 보이던 문제 — 남은 시간 상한 120초 */
   function addTime(game, msAdd, label) {
     if (msAdd <= 0) return;
-    const before = Math.max(0, game.left);
-    game.left += msAdd; game.timeCap = Math.max(game.timeCap, game.left);
-    game.dispLeft = before; game.dispRate = Math.max(18, msAdd / 600);
-    if (G !== game) return;
+    const before = Math.max(0, Math.min(TIME_MAX, game.left));
+    game.left = Math.min(TIME_MAX, before + msAdd); game.timeCap = Math.max(DIFFS[game.diff].time, game.left);
+    msAdd = game.left - before;
+    game.dispLeft = game.left; game.dispRate = 20; /* 카운트업 표시 제거 — 실제 남은 시간을 즉시 표시해 감소가 바로 보인다 */
+    if (G !== game || msAdd <= 0) { if (G === game) hud(); return; }
     const ph = A().phone, bar = ph.querySelector('.pg-time'), pill = ph.querySelector('#pgTime');
     [bar, pill].forEach(el => { if (!el) return; el.classList.add('is-bonus'); setTimeout(() => el.classList.remove('is-bonus'), 1100); }); /* 0.33.3 리플로우 제거 */
     const b = boardEl();
@@ -1423,9 +1426,9 @@
     } else if (got.item === 'clock') {
       addTime(game, 8000, '시간 아이템');
     } else if (got.item === 'star') {
-      game.starUntil = Math.max(game.starUntil, Date.now()) + 12000;
+      game.starUntil = Math.min(Date.now() + 24000, Math.max(game.starUntil, Date.now()) + 12000);
     } else if (got.item === 'shield') {
-game.freezeUntil = Math.max(game.freezeUntil, Date.now()) + 6000;   /* 무한모드도 999와 동일하게 6초 시간 정지 */
+game.freezeUntil = Math.min(Date.now() + 12000, Math.max(game.freezeUntil, Date.now()) + 6000); /* 0.40.1 시간정지 중첩 상한 12초 — 무한 정지로 타이머가 안 줄던 문제 방지 */   /* 무한모드도 999와 동일하게 6초 시간 정지 */
     } else if (got.item === 'shuffle') {
       shuffle(game.g, DIFFS[game.diff].kinds);
       if (G === game) { mount(); setTimeout(hint, 350); }
@@ -1459,7 +1462,7 @@ game.freezeUntil = Math.max(game.freezeUntil, Date.now()) + 6000;   /* 무한모
       game.score += 5000;
       if (G === game) { banner('👑 황금왕관 +5,000점!', '황금 샤워가 쏟아져요', 'is-stage'); goldShower(); /* 0.36.5 동전 샤워음은 sndItem(gold)에 포함 */ }
     } else if (got.item === 'fever') {
-      game.feverUntil = Math.max(game.feverUntil || 0, Date.now()) + 12000; /* 0.35.5 피버 아이템도 12초 */
+      game.feverUntil = Math.min(Date.now() + 24000, Math.max(game.feverUntil || 0, Date.now()) + 12000); /* 0.35.5 피버 아이템도 12초 */
       if (G === game) { banner('🔥 피버 타임!', '12초 동안 점수 ×3', 'is-stage'); feverFx(); }
     } else if (got.item === 'cross') {
       beam(got.r, got.c, 'row'); beam(got.r, got.c, 'col');
@@ -1840,11 +1843,15 @@ game.freezeUntil = Math.max(game.freezeUntil, Date.now()) + 6000;   /* 무한모
       g: newBoard(d.kinds), diff: diff, mode: inf ? 'inf' : 'stage', score: 0, maxCombo: 0, cleared: 0, moves: 0,
       left: d.time, timeCap: d.time,   /* 무한모드 타임 = 선택 난이도 스테이지 999 시작 타임 */ state: 'play', busy: false, sel: null, els: new Map(), admin: !!st.admin, clearWait: false, pendingClear: null, clearFx: 0,
       last: Date.now(), hintT: 0, iv: 0, stage: inf ? STAGE_MAX : (p.selStage || 1), stageStart: 0, lives: st.admin ? Infinity : 3, lifeBonus: 0,
-      starUntil: 0, freezeUntil: 0, feverUntil: 0, gauge: 0, ach: {}, bestCountSeen: 0, dispScore: 0, paused: false, shuffles: 3, collect: [0,0,0,0,0,0], itemQ: [], spQ: [], pendingTaps: [], sinceItem: 14, itemsGot: 0, stageStartAt: Date.now(), stageCombo: 0, dispLeft: null, dispRate: 20, infAutoT: 0
+      starUntil: 0, freezeUntil: 0, feverUntil: 0, gauge: 0, ach: {}, bestCountSeen: 0, dispScore: 0, paused: false, shuffles: inf ? 0 : 3, collect: [0,0,0,0,0,0], itemQ: [], spQ: [], pendingTaps: [], sinceItem: 14, itemsGot: 0, stageStartAt: Date.now(), stageCombo: 0, dispLeft: null, dispRate: 20, infAutoT: 0, _tickAt: Date.now(), _sheetAt: 0, _sheet: false
     };
-    /* 시작 판에 아이템 2개 미리 심어 재미를 바로 보여 준다 */
-    G.g[rnd(SIZE)][rnd(SIZE)].item = 'clock';
-    G.g[rnd(SIZE)][rnd(SIZE)].item = ITEM_KEYS[rnd(ITEM_KEYS.length)];
+    /* 0.40.1 무한모드는 999 클리어 후 이어서 진입해도 점수·합계·아이템 전부 0부터 —
+       판 위 아이템도 0개에서 시작(999 점수·목숨 보너스·게이지·수집·대기열 승계 없음).
+       스테이지 모드만 시작 판에 아이템 2개를 미리 심는다. */
+    if (!inf) {
+      G.g[rnd(SIZE)][rnd(SIZE)].item = 'clock';
+      G.g[rnd(SIZE)][rnd(SIZE)].item = ITEM_KEYS[rnd(ITEM_KEYS.length)];
+    }
     A().save(); A().render(); startBgm(); sndStart(); /* 0.36.7 게임 배경음 시작 + 시작 팡파레 */
     G.iv = setInterval(tick, 100);
     armHint();
@@ -1852,18 +1859,18 @@ game.freezeUntil = Math.max(game.freezeUntil, Date.now()) + 6000;   /* 무한모
   }
   function tick() {
     if (!playing()) return;
-    const now = Date.now(), dt = Math.min(1000, Math.max(0, now - G.last)); G.last = now;
+    const now = Date.now(), dt = Math.min(10000, Math.max(0, now - G.last)); G.last = now; G._tickAt = now;
     if (G.clearWait) return;   // 클리어 축하 화면 동안 타이머 정지 — 다음 스테이지 클릭시에만 재개
-    if (G.paused || document.hidden) return; if (now - (G._sheetAt || 0) > 300) { G._sheetAt = now; G._sheet = !!A().phone.querySelector('.sheet-backdrop, .ad'); } if (G._sheet) return; /* 0.33.6 시트 조회 300ms 캐시 */
-    if (!frozen()) G.left -= dt;   /* 무한모드도 999와 같게 시간 감소 */
+    if (G.paused || document.hidden) return; if (now - (G._sheetAt || 0) > 300) { G._sheetAt = now; G._sheet = !!A().phone.querySelector('.pg-sound-backdrop'); } if (G._sheet) return; /* 0.40.1 소리 설정 시트에서만 정지 — 일반 시트·.ad 잔류 요소 때문에 전 스테이지 타이머가 멈추던 버그 수정 */
+    if (G.left > TIME_MAX) G.left = TIME_MAX;
+    if (!frozen()) G.left -= dt;   /* 모든 스테이지·무한모드 동일하게 실제 경과 시간만큼 감소 */
     /* 0.36.7 마지막 10초 카운트다운 틱 + 피버 종료음 */
     const _sec = Math.ceil(Math.max(0, G.left) / 1000);
     if (_sec <= 10 && _sec > 0 && G._lastSec !== _sec) { G._lastSec = _sec; sndTick(_sec <= 3); }
     const _feverOn = now < (G.feverUntil || 0);
     if (G._feverWas && !_feverOn) sndFeverEnd();
     G._feverWas = _feverOn;
-    if (G.dispLeft != null && G.dispLeft < G.left) G.dispLeft = Math.min(G.left, G.dispLeft + dt * (G.dispRate || 20));
-    else G.dispLeft = G.left;
+    G.dispLeft = G.left; /* 0.40.1 표시 시간 = 실제 시간 (카운트업 제거) */
     hud();
     /* 0.39.0 안전망 스캔 최적화: 대기열이 있으면 즉시, 없으면 300ms마다만 판 스캔(100ms 틱 할당·스캔 절감) */
     if ((G.itemQ && G.itemQ.length) || (G.spQ && G.spQ.length) || (G.pendingTaps && G.pendingTaps.length) || now - (G._settleAt || 0) >= 300) { G._settleAt = now; settleRemaining(); }
@@ -1877,7 +1884,7 @@ game.freezeUntil = Math.max(game.freezeUntil, Date.now()) + 6000;   /* 무한모
     const game = G; if (!game || game.state !== 'play' || game.clearWait) return;   /* 무한모드도 시간 종료 → 목숨 부활·라스트팡 후 랭킹 등록 */
     if (game.admin || game.lives > 0) {                          // 목숨 부활 (관리자 무제한 · 소비자 기본 3 + 아이템 무제한 누적)
       if (!game.admin) game.lives--;
-      game.dispLeft = 0; game.dispRate = 34; game.left = 20000; game.timeCap = Math.max(game.timeCap, 20000); game.last = Date.now();
+      game.left = 20000; game.dispLeft = game.left; game.dispRate = 20; game.timeCap = Math.max(game.timeCap, 20000); game.last = Date.now();
       banner('♥ 목숨 사용!', '20초 더 플레이해요 · 남은 목숨 ' + (game.admin ? lifeLabel(game) + ' 무제한' : game.lives), 'is-life');
       sndStage(); shake(false); hud();
       return;
