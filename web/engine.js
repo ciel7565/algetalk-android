@@ -19,7 +19,7 @@
    ============================================================ */
 (function () {
   'use strict';
-  const CFG = { MAX_SEC: 8, REC_MAX_SEC: Infinity, DB_PER_STEP: 1, SILENT_CAP: -12, TRIM_PAD: 0.08, WIN: 0.02, MIN_VOICE_SEC: 0.05, FLOOR: 0.012, PEAK: 0.89, FADE: 0.01 };
+  const CFG = { MAX_SEC: Infinity, MAX_SIMUL: 100, REC_MAX_SEC: Infinity, DB_PER_STEP: 1, SILENT_CAP: -12, TRIM_PAD: 0.08, WIN: 0.02, MIN_VOICE_SEC: 0.05, FLOOR: 0.012, PEAK: 0.89, FADE: 0.01 };
   const AC = window.AudioContext || window.webkitAudioContext;
   let ctx = null;
 
@@ -53,6 +53,7 @@
     });
   }
   let acct = 'guest';
+  let draftChain = Promise.resolve();   /* 0.41.9: 녹음 저장·보내기를 순서대로 처리해 2번째 녹음이 1번째를 덮지 않게 */
   const wk = function (id) { return 'wish:' + acct + ':' + id; };
   const dk = function () { return 'draft:' + acct; };
   const put = function (k, v) { return tx('readwrite', function (s) { return s.put(v, k); }); };
@@ -118,7 +119,9 @@
     const ds = downsample(shaped, r.rate);
     cache.delete(dk());
     const dur = shaped.length / r.rate;
-    return put(dk(), encodeWav(ds.data, ds.rate)).then(function () {
+    const wav = encodeWav(ds.data, ds.rate);
+    draftChain = draftChain.then(function () { return put(dk(), wav); });
+    return draftChain.then(function () {
       return { raw: +raw.toFixed(2), dur: +dur.toFixed(2), trimmed: +Math.max(0, raw - dur).toFixed(2), rate: ds.rate };
     });
   }
@@ -167,12 +170,12 @@
 
   /* ---------- 재생 ---------- */
   const cache = new Map();
-  /* 디코딩 버퍼 캐시 상한 — 목소리 최대 6개, 배경음은 현재 1개만 유지(메모리 절약) */
+  /* 디코딩 버퍼 캐시 상한 — 목소리 최대 100개(동시 재생 100개), 배경음은 현재 1개만 유지 */
   function cacheSet(key, b) {
     if (key.indexOf('bgm:') === 0) { cache.forEach(function (_, k) { if (k.indexOf('bgm:') === 0 && k !== key) cache.delete(k); }); }
     cache.delete(key); cache.set(key, b);
     let voice = 0; cache.forEach(function (_, k) { if (k.indexOf('bgm:') !== 0) voice++; });
-    if (voice > 6) { for (const k of cache.keys()) { if (k.indexOf('bgm:') !== 0 && k !== key) { cache.delete(k); if (--voice <= 6) break; } } }
+    if (voice > CFG.MAX_SIMUL) { for (const k of cache.keys()) { if (k.indexOf('bgm:') !== 0 && k !== key && !live.has(k)) { cache.delete(k); if (--voice <= CFG.MAX_SIMUL) break; } } }
   }
   let current = null;
   function decode(ab) {
@@ -252,20 +255,21 @@
       const c = audioCtx();
       const prev = live.get(key);                       // 같은 녹음이 이미 재생 중이면 그것만 끊는다
       if (prev) { try { prev.s.stop(); } catch (e) { } live.delete(key); }
-      stop();                                            // 화면 '지금 재생' 포인터 정리(다른 소원 포함 1개만 유지)
+      /* 0.41.9: 다른 녹음은 끊지 않는다 — 최대 100개까지 동시에 재생. 넘으면 가장 오래된 것부터 정리 */
+      while (live.size >= CFG.MAX_SIMUL) { const oldest = live.keys().next().value; const ov = live.get(oldest); try { ov.s.stop(); } catch (e) { } live.delete(oldest); }
       const silentOut = OUTPUT_MODE === 'silent';
       const g = c.createGain();
       /* 소리 없이 재생: 녹음 버퍼를 실제로 재생하되 출력 게인을 0으로 둔다.
          스피커로는 아무 소리도 나가지 않고, 오디오 포커스도 요청하지 않아
          다른 앱(유튜브·음악)의 소리를 덕킹/중단시키지 않는다. */
-      g.gain.value = (silentOut || silent) ? 0 : gainFor(vol, false);
+      g.gain.value = (silentOut || silent) ? 0 : gainFor(vol, false) / Math.sqrt(live.size + 1);   /* 동시 재생 찌그러짐 방지, 녹음별 볼륨 비율 유지 */
       const s = c.createBufferSource(); s.buffer = b;
       s.connect(g); g.connect((silentOut || silent) ? c.destination : masterGain());
       if (c.state === 'suspended') c.resume().catch(function () { });
       s.start();
       /* 오디오 포커스를 요청하지 않는다 — 다른 앱 소리를 끊거나 덕킹하지 않는다 */
       const cur = { s: s, g: g, key: key, vol: vol, silent: !!silent };
-      live.set(key, cur); current = cur;
+      live.set(key, cur); current = cur; applyLiveGain();
       s.onended = function () {
         if (live.get(key) === cur) live.delete(key);
         if (current === cur) current = null;
@@ -306,12 +310,13 @@
   window.ATNativeAudioLost = function () { /* 다른 앱과 연동하지 않는다 — 재생 유지 */ };
   function applyLiveGain() {   /* 무가청 켜고 끄기를 재생 중인 소리에도 즉시 적용, 끄면 원래 볼륨 복원 */
     const silentOut = OUTPUT_MODE === 'silent';
+    const scale = 1 / Math.sqrt(Math.max(1, live.size));
     live.forEach(function (cur) {
-      try { cur.g.gain.value = (silentOut || cur.silent) ? 0 : gainFor(cur.vol, false); } catch (e) { }
+      try { cur.g.gain.value = (silentOut || cur.silent) ? 0 : gainFor(cur.vol, false) * scale; } catch (e) { }
     });
     if (bgm) { try { bgm.g.gain.setTargetAtTime(silentOut ? 0 : BGM.GAIN, audioCtx().currentTime, 0.05); } catch (e) { } }
   }
-  function setOutputMode(mode) { OUTPUT_MODE = (mode === 'silent') ? 'silent' : 'audible'; applyLiveGain(); return OUTPUT_MODE; }
+  function setOutputMode(mode) { OUTPUT_MODE = (mode === 'silent') ? 'silent' : 'audible'; if (OUTPUT_MODE === 'audible') live.forEach(function (cur) { cur.silent = false; }); /* 0.41.9 무가청 해제하면 재생 중인 내 목소리 바로 들림 */ applyLiveGain(); return OUTPUT_MODE; }
   function setLiveSilent(id, silent) { const cur = live.get(wk(id)); if (cur) { cur.silent = !!silent; applyLiveGain(); } }
   function getOutputMode() { return OUTPUT_MODE; }
 
@@ -350,10 +355,14 @@
 
   /* ---------- 소원 단위 API ---------- */
   function commitDraft(id) {
-    return get(dk()).then(function (ab) { return ab || get('draft'); }).then(function (ab) {
-      if (!ab) return false;
-      return put(wk(id), ab).then(function () { return del(dk()); }).then(function () { return del('draft'); }).then(function () { cache.delete(dk()); cache.delete('draft'); cache.delete(wk(id)); cache.delete('wish:' + id); return true; });
+    const job = draftChain.then(function () {
+      return get(dk()).then(function (ab) { return ab || get('draft'); }).then(function (ab) {
+        if (!ab) return false;
+        return put(wk(id), ab).then(function () { return del(dk()); }).then(function () { return del('draft'); }).then(function () { cache.delete(dk()); cache.delete('draft'); cache.delete(wk(id)); cache.delete('wish:' + id); return true; });
+      });
     });
+    draftChain = job.then(function () {}, function () {});
+    return job;
   }
   function removeWish(id) { cache.delete(wk(id)); cache.delete('wish:' + id); return del(wk(id)).then(function () { return del('wish:' + id); }); }
   function hasWish(id) { return get(wk(id)).then(function (ab) { return ab || get('wish:' + id); }).then(function (ab) { return !!ab; }); }
@@ -387,7 +396,7 @@
     playWish: function (id, vol, silent) { return play(wk(id), vol, silent); },
     setAccount: function (a) { acct = String(a || 'guest').replace(/[^a-zA-Z0-9_-]/g, '') || 'guest'; cache.clear(); },
     stop: stop, stopAll: stopAll, gainFor: gainFor, setOutputMode: setOutputMode, getOutputMode: getOutputMode, setLiveSilent: setLiveSilent,
-    isPlaying: function () { return !!current; }, ctxState: function () { return ctx ? ctx.state : 'none'; },
+    isPlaying: function () { return live.size > 0; }, liveCount: function () { return live.size; }, MAX_SIMUL: CFG.MAX_SIMUL, ctxState: function () { return ctx ? ctx.state : 'none'; },
     deviceVolume: function () { return readDeviceVolume(); }, deviceComp: deviceComp, COMP_MAX: COMP_MAX,
     BGM: BGM, startBgm: startBgm, stopBgm: function () { stopBgm(); },
     bgm: function () { return bgm ? { name: bgm.name, loopStart: bgm.s.loopStart, loopEnd: bgm.s.loopEnd } : null; },

@@ -292,7 +292,7 @@
     const L = (st.recLimits && typeof st.recLimits === 'object') ? st.recLimits : {};
     let base = (acct in L) ? +L[acct] : ('default' in L ? +L.default : REC_DEFAULT);
     if (!isFinite(base) || base < 0) base = REC_DEFAULT;
-    base = Math.floor(base);
+    base = Math.max(REC_DEFAULT, Math.floor(base));   /* 0.41.9 기본 10개 보장 — 옛 설정값이 1로 남아 2개째가 막히지 않게 */
     if (base === 0) return 0;                                  // 관리자가 무제한으로 설정
     const sb = subFor(acct);
     if (sb) { if (sb.plan === 'unlimited') return 0; base = Math.max(base, SUB_PLANS[sb.plan].limit); }
@@ -361,7 +361,7 @@
       if (!EN.isRecording()) { st.rec = { phase: 'ready', t: 0 }; render(); toast('녹음이 중단됐어요 · 다시 눌러 주세요', 'mic'); return; }
       st.rec.phase = 'saving'; render();
       let settled = false;
-      const saveTimeout = setTimeout(() => { if (!settled && st.rec.phase === 'saving') { settled = true; st.rec = { phase: 'ready', t: 0 }; render(); toast('저장이 오래 걸려요 · 다시 녹음해 주세요', 'mic'); } }, 10000);
+      const saveTimeout = setTimeout(() => { if (!settled && st.rec.phase === 'saving') { settled = true; st.rec = { phase: 'ready', t: 0 }; render(); toast('저장이 오래 걸려요 · 다시 녹음해 주세요', 'mic'); } }, Math.max(10000, (st.rec.t || 0) * 1000));   /* 긴 녹음도 저장 시간 보장 */
       EN.stopRecording().then(r => { if (settled) return; settled = true; clearTimeout(saveTimeout);
         st.rec = { phase: 'done', t: r.raw, trim: r.trimmed }; st.draft.dur = r.dur; st.draft.real = true; render();
         toast('녹음 완료 · 앞뒤 무음 ' + r.trimmed.toFixed(1) + '초를 제거했어요', 'check');
@@ -377,9 +377,8 @@
   function simRecStart() {
     st.rec = { phase: 'rec', t: 0 }; render();
     recTimer = setInterval(() => {
-      st.rec.t = Math.min(8, +(st.rec.t + 0.1).toFixed(1));
+      st.rec.t = +(st.rec.t + 0.1).toFixed(1);   /* 녹음 길이 무제한 */
       paintRec(Math.random());
-      if (st.rec.t >= 8) stopRec();
     }, 100);
   }
   function paintRec(lvl) {
@@ -391,13 +390,14 @@
     if (left) left.textContent = st.rec.paused ? '일시정지 · ' + mm + ':' + ss + ' 까지 담았어요' : '녹음 중 · 길이 제한 없어요';
     const wv = phone.querySelector('.wave'); if (wv) wv.querySelectorAll('i').forEach(i => { i.style.height = (12 + lvl * 88 * (0.55 + Math.random() * 0.45)) + '%'; });
   }
-  function playCurrent() {
+  function playCurrent() { playAllPlaying(); }
+  /* 0.41.9: 켜진 녹음을 최대 100개까지 동시에 재생. 녹음마다 자기 볼륨, 무가청 해면 전부 들림 */
+  function playAllPlaying() {
     if (!EN || EN.isRecording()) return;
-    const w = st.wishes.find(x => x.id === st.currentWish);
-    if (!w || !w.audio || w.status !== 'playing') return;
-    // 녹음(소원)마다 자기 볼륨을 쓴다. 값이 없으면 전역 설정값으로 대체한다.
-    const v = (typeof w.vol === 'number') ? w.vol : st.settings.volume;
-    EN.playWish(w.id, v, w.silent).catch(() => { });
+    playingWishes().filter(w => w.audio).slice(0, 100).forEach(w => {
+      const v = (typeof w.vol === 'number') ? w.vol : st.settings.volume;
+      EN.playWish(w.id, v, !!st.settings.muted).catch(() => { });
+    });
   }
   function wishVol(w) { return (w && typeof w.vol === 'number') ? w.vol : st.settings.volume; }
   /* 볼륨을 조절하면 그 소원만 그 볼륨으로 짧게 들려준다 — 폰 볼륨과 무관한 앱 볼륨을 귀로 확인 */
@@ -425,7 +425,7 @@
     st.wishes[0].audio = !!(EN && st.draft.real);
     if (st.wishes[0].audio) EN.commitDraft(id).then(ok => {
       if (!ok) st.wishes.forEach(w => { if (w.id === id) w.audio = false; });
-      else if (st.playing && st.currentWish === id) playCurrent();
+      else if (st.playing) playAllPlaying();
       save();
     }).catch(() => { });
     st.currentWish = id; st.rec = { phase: 'ready', t: 0 };
@@ -592,8 +592,10 @@
     },
     'output-mode': () => { if (!EN) { toast('이 기기에서는 설정할 수 없어요', 'info'); return; }
       const next = (EN.getOutputMode && EN.getOutputMode() === 'silent') ? 'audible' : 'silent';
-      EN.setOutputMode(next); st.settings.muted = (next === 'silent'); render();
-      save(); toast(next === 'silent' ? '무가청 켜짐 · 소리 0으로 재생, 전달 카운트는 계속 쌓여요' : '무가청 꺼짐 · 소리를 복원했어요', next === 'silent' ? 'moon' : 'waves'); },
+      EN.setOutputMode(next); st.settings.muted = (next === 'silent');
+      if (next === 'audible') { st.settings.silent = false; if (st.draft) st.draft.silent = false; st.wishes.forEach(w => { w.silent = false; }); if (st.playing) playAllPlaying(); }
+      render();
+      save(); toast(next === 'silent' ? '무가청 켜짐 · 소리 0으로 재생, 전달 카운트는 계속 쌓여요' : '무가청 꺼짐 · 내 녹음 목소리가 들려요', next === 'silent' ? 'moon' : 'waves'); },
     'faq-toggle': (el) => { const i = +el.dataset.i; st.faqOpen = st.faqOpen === i ? -1 : i; render(); },
     'mgr-apply': () => toast('알지 매니저 신청은 준비 중입니다', 'info'),
     'toggle-play': () => { st.playing = !st.playing; st.genieState = st.playing ? 'idle' : 'sleep'; if (st.playing) { nextPlayAt = Date.now() + 8000; st.loopPct = 0; playCurrent(); acquireWakeLock(); } else { if (EN) EN.stopAll(); releaseWakeLock(); } syncKeepAlive(); save(); render(); toast(st.playing ? (st.settings.muted ? '소리 없이 8초마다 전달해요' : '재생을 이어가요') : '일시정지 · 스트릭은 오늘 자정까지 유지돼요', st.playing ? 'play' : 'pause'); },
@@ -808,9 +810,9 @@
       st.lostStreak = 0; st.challenge.restoreLeft--;
       toast('복구권을 썼어요 · 연속 ' + st.streak + '일째로 이어가요', 'refresh'); if (st.route === 'home') cheerBurst(2200);
     }
-    const w = st.wishes.find(x => x.id === st.currentWish); if (w) { w.today++; w.total++; w.week[6]++; }
-    playCurrent();
-    const pw = playingWishes();   // 무한 재생: 켜진 녹음을 8초마다 돌아가며 끝없이 전달
+    const pw = playingWishes().slice(0, 100);   // 동시 재생 최대 100개, 전부 전달 카운트
+    pw.forEach(w => { w.today++; w.total++; w.week[6]++; });
+    playAllPlaying();
     if (pw.length > 1) { const i = pw.findIndex(x => x.id === st.currentWish); st.currentWish = pw[(i + 1) % pw.length].id; }
     st.week.values[6]++;
     const c = phone.querySelector('#countNum'); if (c) c.textContent = AT.fmt(st.todayPlays);
