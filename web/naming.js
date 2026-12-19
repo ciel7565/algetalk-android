@@ -463,7 +463,7 @@
       '<button class="btn btn--primary" id="nmGo" data-act="nm-suggest"' + (ok ? '' : ' disabled') + '>' + ic('brush', 'ic--s') + (st.admin ? ' 이름 추천받기 (관리자 테스트)' : ' 이름 추천받기 · 결제 준비 중') + '</button>' +
       '<button class="btn btn--outline" data-go="namecheck">이미 있는 이름 풀이하기</button>' +
       /* 0.41.11 관리자 테스트·이름 2개 생성은 이름 풀이하기 아래 (하단 고정 없음) */
-      (st.admin ? '<button class="btn btn--gold" id="nmTwoBtn" data-act="nm-two-all"' + (ok ? '' : ' disabled') + '>관리자 테스트 · 이름 2개 생성</button>'
+      (st.admin ? '<button class="btn btn--gold" style="position:static" id="nmTwoBtn" data-act="nm-two-all"' + (ok ? '' : ' disabled') + '>관리자 테스트 · 이름 2개 생성</button>'
                 : '<button class="btn btn--gold" data-act="nm-two-all">결제하고 이름 2개 받기 · 결제 준비 중</button>') +
       saved + '</main>' + tabbar('naming') + '</div>';
   };

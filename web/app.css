@@ -568,3 +568,18 @@ svg{display:block}
 html.at-hidden *,html.at-hidden *::before,html.at-hidden *::after{animation-play-state:paused!important}
 .gold-card,.tal-row,.list>.row{content-visibility:auto;contain-intrinsic-size:auto 96px}
 img{content-visibility:auto}
+
+/* 0.41.13 버튼 겹침 방지 — 전 화면 공통 */
+.btn{min-width:0;max-width:100%;white-space:normal;line-height:1.25;text-align:center}
+.btn-row{width:100%;min-width:0}
+.btn-row>.btn{flex:1 1 0;width:auto;min-width:0}
+.content{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px));scroll-padding-bottom:96px}
+.cta{position:relative;z-index:5;background:var(--bg);border-top:1px solid var(--line)}
+.toast{bottom:calc(168px + env(safe-area-inset-bottom,0px));pointer-events:none;z-index:40}
+.sheet{max-height:92%;overflow-y:auto}
+.appbar h1{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.appbar>*{flex:none}.appbar h1{flex:1}
+.row-main{min-width:0}.row-title,.row-sub{overflow-wrap:anywhere}
+.section-head{flex-wrap:wrap}.section-head>*{min-width:0}
+.stepper-val{min-width:0}
+.card,.list--card{min-width:0;max-width:100%}
