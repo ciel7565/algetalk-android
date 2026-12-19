@@ -701,19 +701,21 @@ window.AT = (function () {
       '<div class="card"><div class="card-head"><h3 class="h3">알지의 점검</h3><span class="pill ' + (passed === 4 ? 'pill--green' : 'pill--gold') + '">' + passed + '/4 통과</span></div>' + items + '</div>' +
       '<div class="genie-row">' + genie(passed === 4 ? 'cheer' : 'coach') + '<div class="bubble bubble--left">' + msg + '</div></div>' +
       '<p class="cap">저자의 ANSWER 법칙을 실시간 코칭으로 옮겼어요. 점검 기준은 책의 원칙을 따라요.</p></main>' +
-      '<div class="cta"><button class="btn btn--primary" data-go="record3">이 문장으로 녹음하기</button><button class="btn btn--ghost" data-act="back">문장 고치기</button></div></div>';
+      '<div class="cta"><button class="btn btn--primary" data-act="rec-delay15">이 문장으로 녹음하기 · 15초 뒤 시작</button><button class="btn btn--outline" data-act="rec-now">' + ic('mic', 'ic--s') + ' 바로 녹음하기</button><button class="btn btn--ghost" data-act="back">문장 고치기</button></div></div>';
   };
 
   S.record3 = function (st) {
     const p = st.rec.phase, t = st.rec.t, text = st.draft.text, denied = p === 'denied';
     const bubble = denied ? '마이크가 꺼져 있으면 주인님 목소리를 들을 수 없어요.' :
+      p === 'arm' ? '15초 뒤에 녹음이 시작돼요. 준비되면 <b>바로 녹음하기</b>를 눌러 주세요.' :
       p === 'ready' ? (st.rec.hint === 'no-voice' ? '목소리가 작게 들렸어요. 휴대폰을 입 가까이 대고 다시 말해 볼까요?' : '바로 녹음이 시작돼요. 천천히 말해 주세요.') :
       p === 'starting' ? '마이크를 여는 중이에요…' :
       p === 'rec' ? (st.rec.paused ? '잠시 쉬는 중이에요. 준비되면 이어서 말해요.' : '듣고 있어요… 천천히, 또렷하게.') : '완벽해요! 한번 들어볼까요?';
     const tt = t.toFixed(1).split('.');
     const notice = denied ? '<div class="card card--soft" style="width:100%;text-align:left;flex-direction:row;align-items:flex-start;gap:12px" role="alert"><span class="row-ic" style="background:var(--red-soft,#FDECEC);color:var(--red)">' + ic('mic') + '</span><div class="row-main"><div class="row-title">마이크가 꺼져 있어요</div><div class="row-sub">녹음하려면 마이크 권한이 필요해요. 휴대폰 설정에서 알지톡 › 권한 › 마이크를 허용한 뒤 다시 시도해 주세요.</div></div></div>' :
       p === 'ready' && !st.micOk ? '<p class="cap" style="display:flex;gap:6px;align-items:center;justify-content:center;margin:0">' + ic('lock', 'ic--xs') + ' 처음 누르면 마이크 권한을 물어요 · 녹음은 이 기기에만 저장돼요</p>' : '';
-    const ctrl = denied ? '<button class="btn btn--primary" style="width:100%" data-act="rec-start">' + ic('refresh', 'ic--s') + ' 다시 시도</button>' :
+    const ctrl = p === 'arm' ? '<div style="display:flex;flex-direction:column;align-items:center;gap:10px"><div class="num num--lg" id="armNum" aria-live="polite">' + Math.ceil(st.rec.arm == null ? 15 : st.rec.arm) + '</div><span class="cap">초 뒤 녹음 시작</span><button class="btn btn--primary" style="width:100%" data-act="rec-start">' + ic('mic', 'ic--s') + ' 바로 녹음하기</button></div>' :
+      denied ? '<button class="btn btn--primary" style="width:100%" data-act="rec-start">' + ic('refresh', 'ic--s') + ' 다시 시도</button>' :
       (p === 'ready' || p === 'starting' || p === 'saving') ? '<button class="btn" style="width:84px;height:84px;border-radius:50%;background:var(--red);color:#fff" data-act="rec-start" aria-label="녹음 시작"' + (p === 'ready' ? '' : ' disabled') + '>' + ic('mic') + '</button>' :
       p === 'rec' ? '<div style="display:flex;flex-direction:column;align-items:center;gap:10px">' +
         (st.rec.paused ? '<button class="btn" style="width:84px;height:84px;border-radius:50%;background:var(--red);color:#fff" data-act="rec-resume" aria-label="녹음 재개">' + ic('play') + '</button>' :
@@ -731,7 +733,7 @@ window.AT = (function () {
         (p === 'ready' ? wave(22, 1, 'wave--idle') : wave(22, t, '')) +
         '<div class="stat" style="align-items:center"><span class="num num--md" id="recTime">' + String(Math.floor(t / 60)).padStart(2, '0') + ':' + (t % 60).toFixed(1).padStart(4, '0') + '</span><span class="cap" id="recLeft">' +
         (p === 'done' ? '녹음 완료' + (st.rec.trim != null ? ' · 앞뒤 무음 ' + (+st.rec.trim).toFixed(1) + '초 제거' : '') :
-            st.rec.paused ? '일시정지 · 여기까지 담았어요' : '녹음 중 · 길이 제한 없어요') + '</span></div>' +
+            st.rec.paused ? '일시정지 · 여기까지 담았어요' : p === 'arm' ? '준비 중 · 15초 뒤 시작' : p === 'ready' || p === 'starting' ? '녹음 준비 중' : '녹음 중 · 길이 제한 없어요') + '</span></div>' +
         '<div class="bar" style="width:100%"><i id="recBar" style="width:' + Math.min(100, (t % 60) / 60 * 100) + '%"></i></div>') + notice + ctrl +
       (denied ? '' : '<div class="row" style="width:100%;border:0;padding:6px 0 0"><div class="row-main" style="text-align:left"><div class="row-title">앞뒤 무음 자동 제거</div><div class="row-sub">쉬었다 이어도 이어 담겨요 · 길이 제한 없음</div></div>' + toggle(true, '', '무음 자동 제거') + '</div>') + '</main>' +
       '<div class="cta"><button class="btn btn--primary" data-act="rec-next">다음 · 재생 설정</button></div></div>';
@@ -830,7 +832,7 @@ window.AT = (function () {
     const chipS = (v, l, i) => '<button class="chip chip--cosmos' + (v === (sleep ? mins : 0) ? ' is-on' : '') + '" data-set="sleep" data-val="' + v + '">' + (i ? ic(i) : '') + ' ' + l + '</button>';
     const chipB = (v, l, i) => '<button class="chip chip--cosmos' + (bgm === v ? ' is-on' : '') + '" data-set="settings.bgm" data-val="' + v + '">' + ic(i) + ' ' + l + '</button>';
     return '<div class="screen" style="background:var(--cosmos)">' + stars(34) +
-      '<header class="appbar" style="color:var(--cosmos-ink);position:relative"><button class="iconbtn btn--cosmos" style="border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.1);color:#fff" data-act="back" aria-label="닫기">' + ic('chevD') + '</button><div style="flex:1;text-align:center"><div class="eyebrow" style="color:var(--cosmos-muted)">우주 플레이어</div></div><span class="pill pill--cosmos">' + ic('volx', 'ic--xs') + ' 무가청</span></header>' +
+      '<header class="appbar" style="color:var(--cosmos-ink);position:relative"><button class="iconbtn btn--cosmos" style="border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.1);color:#fff" data-act="back" aria-label="닫기">' + ic('chevD') + '</button><div style="flex:1;text-align:center"><div class="eyebrow" style="color:var(--cosmos-muted)">우주 플레이어</div></div><button type="button" class="pill pill--cosmos" data-act="output-mode" aria-pressed="' + !!st.settings.muted + '" aria-label="무가청 ' + (st.settings.muted ? '끄기' : '켜기') + '" style="min-height:44px;min-width:88px;padding:10px 14px;border:1px solid rgba(255,255,255,.28);cursor:pointer;font:inherit;color:#fff;background:' + (st.settings.muted ? 'rgba(124,92,255,.85)' : 'rgba(255,255,255,.12)') + '">' + ic('volx', 'ic--xs') + ' 무가청 ' + (st.settings.muted ? '켜짐' : '꺼짐') + '</button></header>' +
       '<main class="content content--cosmos content--center" style="justify-content:center;gap:14px;position:relative;background:transparent">' +
       '<div class="genie-wrap genie-wrap--sm">' + genie(sleep ? 'sleep' : st.playing ? 'idle' : 'sleep') + '</div>' +
       '<div class="cosmos-count" id="cosmosCount">' + fmt(st.todayPlays) + '</div><div class="cap" style="color:var(--cosmos-muted)">오늘 우주에 전달된 소원 · 목표 ' + fmt(st.goal) + '</div>' +

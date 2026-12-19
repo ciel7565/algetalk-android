@@ -4,7 +4,7 @@
   const AT = window.AT, KEY = 'algetalk-proto-v5';   // admin.html과 같은 키를 공유한다 (도서 카탈로그·주문)
   const phone = document.getElementById('phone');
   let st = load() || (window.AT_APP ? AT.firstRunState() : AT.defaultState());   // 앱은 빈 상태로, 프로토타입은 샘플로 시작
-  let recTimer = null, toastTimer = null, cheerTimer = null, splashTimer = null;
+  let recTimer = null, armTimer = null, toastTimer = null, cheerTimer = null, splashTimer = null;
   /* 실제 오디오 엔진(engine.js). 미지원 환경이면 prototype.html은 시뮬레이션, 앱 모드(AT_APP)는 안내만 한다 */
   const EN = window.ATEngine && window.ATEngine.supported() ? window.ATEngine : null;
   const APP = !!window.AT_APP;
@@ -142,9 +142,11 @@
     Object.assign(st, extra || {});
     st.route = route;
     if (route === 'record1') { st.rerecordId = null; st.rec = { phase: 'ready', t: 0 }; st.draft.dur = 0; st.draft.real = false; if (EN) EN.cancelRecording(); }
-    if (route === 'record3' && (st.history[st.history.length - 1] === 'record2' || st.rec.phase !== 'done')) { st.rec = { phase: 'ready', t: 0 }; st.draft.dur = 0; st.draft.real = false; }
+    if (route === 'record3' && st.rec.phase !== 'arm' && (st.history[st.history.length - 1] === 'record2' || st.rec.phase !== 'done')) { st.rec = { phase: 'ready', t: 0 }; st.draft.dur = 0; st.draft.real = false; }
+    if (route === 'record3' && st.rec.phase === 'arm') { st.draft.dur = 0; st.draft.real = false; }
     // 녹음 화면을 벗어나면 마이크를 반드시 정리한다
     if (route !== 'record3' && recTimer) { stopRecTimer(); if (EN) EN.cancelRecording(); }
+    if (route !== 'record3') { stopArmTimer(); if (st.rec.phase === 'arm') st.rec = { phase: 'ready', t: 0 }; }
     if (route !== 'record3' && st.rec.phase === 'rec') st.rec = { phase: 'ready', t: 0 };
     if (route === 'language') st.langQuery = '';
     if (route === 'volume' && EN && EN.deviceVolume) { st._devVol = EN.deviceVolume(); st._devComp = EN.deviceComp ? EN.deviceComp() : 1; }
@@ -153,11 +155,12 @@
     stopRecTimer();
     render();
     if (changed && contentEl()) contentEl().scrollTop = 0;
-    /* 0.41.7: 녹음 화면 진입 즉시 녹음 시작 */
-    if (route === 'record3' && st.rec.phase === 'ready' && EN) setTimeout(() => { if (st.route === 'record3' && st.rec.phase === 'ready') beginRecording(); }, 30);
+    /* 0.41.8: 15초 뒤 시작(arm)이면 카운트다운, 그 밖에는 진입 즉시 녹음 시작 */
+    if (route === 'record3' && st.rec.phase === 'arm') startArmCountdown();
+    else if (route === 'record3' && st.rec.phase === 'ready' && EN) setTimeout(() => { if (st.route === 'record3' && st.rec.phase === 'ready') beginRecording(); }, 30);
   }
   function back() {
-    stopRecTimer(); st.route = st.history.pop() || 'home'; navDir = 'back'; render();
+    stopRecTimer(); stopArmTimer(); if (st.rec.phase === 'arm') st.rec = { phase: 'ready', t: 0 }; st.route = st.history.pop() || 'home'; navDir = 'back'; render();
     if (contentEl()) contentEl().scrollTop = scrollMem[st.route] || 0;
   }
 
@@ -307,7 +310,19 @@
     return '';
   }
   window.ATRecLimit = { for: recLimitFor, count: recCountFor, sub: subFor, plans: SUB_PLANS, defaultLimit: REC_DEFAULT };
+  function stopArmTimer() { if (armTimer) { clearInterval(armTimer); armTimer = null; } }
+  function startArmCountdown() {
+    stopArmTimer();
+    const endAt = Date.now() + 15000; st.rec.arm = 15;
+    armTimer = setInterval(() => {
+      if (st.route !== 'record3' || st.rec.phase !== 'arm') { stopArmTimer(); return; }
+      const left = Math.max(0, (endAt - Date.now()) / 1000); st.rec.arm = left;
+      const el = phone.querySelector('#armNum'); if (el) el.textContent = Math.ceil(left);
+      if (left <= 0) { stopArmTimer(); st.rec = { phase: 'ready', t: 0 }; beginRecording(); }
+    }, 100);
+  }
   function beginRecording() {
+    stopArmTimer();   /* 바로 녹음: 카운트다운 중이어도 즉시 시작 (0.41.8) */
     const blockMsg = recLimitBlock(); if (blockMsg) { toast(blockMsg, 'lock'); st.rec = { phase: 'ready', t: 0 }; render(); return; }
     if (!EN) return;
     if (st.rec.phase === 'rec' || st.rec.phase === 'saving' || st.rec.phase === 'starting') return;
@@ -583,9 +598,15 @@
     'mgr-apply': () => toast('알지 매니저 신청은 준비 중입니다', 'info'),
     'toggle-play': () => { st.playing = !st.playing; st.genieState = st.playing ? 'idle' : 'sleep'; if (st.playing) { nextPlayAt = Date.now() + 8000; st.loopPct = 0; playCurrent(); acquireWakeLock(); } else { if (EN) EN.stopAll(); releaseWakeLock(); } syncKeepAlive(); save(); render(); toast(st.playing ? (st.settings.muted ? '소리 없이 8초마다 전달해요' : '재생을 이어가요') : '일시정지 · 스트릭은 오늘 자정까지 유지돼요', st.playing ? 'play' : 'pause'); },
     'genie-tap': () => { st.genieMsg = (st.genieMsg + 1) % 5; cheerBurst(1400); },
+    'rec-delay15': () => { const bm = recLimitBlock(); if (bm) { toast(bm, 'lock'); return; }
+      st.rec = { phase: 'arm', t: 0, arm: 15 }; go('record3'); },
+    'rec-now': () => { const bm = recLimitBlock(); if (bm) { toast(bm, 'lock'); return; }
+      stopArmTimer(); st.rec = { phase: 'ready', t: 0 }; go('record3'); },
     'rec-start': () => { const bm = recLimitBlock(); if (bm) { toast(bm, 'lock'); return; }
+      stopArmTimer();   // 카운트다운 중 '바로 녹음하기' — 기다리지 않고 즉시 시작
+      if (st.rec.phase === 'arm') st.rec = { phase: 'ready', t: 0 };
       if (!EN) { if (APP) { toast('이 기기에서는 녹음을 쓸 수 없어요', 'mic'); return; } simRecStart(); return; }
-      beginRecording();   // 0.41.7: 버튼 클릭 즉시 녹음 시작
+      beginRecording();   // 버튼 클릭 즉시 녹음 시작
     },
     'rec-pause': () => {
       if (!EN || st.rec.phase !== 'rec') return;
@@ -601,7 +622,7 @@
     'rec-next': () => {   // 0.41.6: 녹음 중에도 '다음' 가능 — 끝내고 저장되면 재생 설정으로
       if (st.rec.phase === 'done') { go('playsetup'); return; }
       if (st.rec.phase === 'rec') { stopRec(); const iv = setInterval(() => { if (st.rec.phase === 'done') { clearInterval(iv); go('playsetup'); } else if (st.rec.phase !== 'saving') clearInterval(iv); }, 150); setTimeout(() => clearInterval(iv), 11000); return; }
-      toast('먼저 녹음을 끝내 주세요', 'mic');
+      toast(st.rec.phase === 'arm' ? '바로 녹음하기를 누르면 즉시 시작해요' : '먼저 녹음을 끝내 주세요', 'mic');
     },
     'rec-redo': () => { if (EN) EN.stop(); if (EN) EN.cancelRecording(); st.rec = { phase: 'ready', t: 0 }; render(); if (EN) beginRecording(); },
     'rec-play': () => {
