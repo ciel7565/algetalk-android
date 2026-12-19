@@ -2,6 +2,9 @@ package com.museedle.algetalk;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.provider.Settings;
 import android.content.Context;
 import android.content.BroadcastReceiver;
 import android.content.Intent;
@@ -126,8 +129,8 @@ public class MainActivity extends Activity {
                     Intent i = new Intent(MainActivity.this, PlaybackService.class);
                     try {
                         if (on) {
-                            if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
-                                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 8);
+                            // 0.41.6 알림 권한을 요청하지 않는다 — 권한 거부/채널 끔이어도
+                            // 포그라운드 서비스는 동작하고 알림만 표시되지 않는다.
                             if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
                         } else stopService(i);
                     } catch (Exception ignored) { }
@@ -136,6 +139,44 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface
         public boolean isKeepAlive() { return keepPlaying; }
+
+        /* 0.41.6 알림이 켜져 있는지(권한+채널) — 꺼져 있어도 재생은 유지된다 */
+        @JavascriptInterface
+        public boolean notificationsEnabled() {
+            try {
+                NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm == null || !nm.areNotificationsEnabled()) return false;
+                if (Build.VERSION.SDK_INT >= 26) {
+                    NotificationChannel ch = nm.getNotificationChannel("playback_min");
+                    if (ch != null && ch.getImportance() == NotificationManager.IMPORTANCE_NONE) return false;
+                }
+                return true;
+            } catch (Exception e) { return false; }
+        }
+        @JavascriptInterface
+        public void openNotificationSettings() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        Intent i;
+                        if (Build.VERSION.SDK_INT >= 26) {
+                            i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                            i.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+                        } else {
+                            i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                            i.setData(Uri.parse("package:" + getPackageName()));
+                        }
+                        startActivity(i);
+                    } catch (Exception e) {
+                        try {
+                            Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                            i.setData(Uri.parse("package:" + getPackageName()));
+                            startActivity(i);
+                        } catch (Exception ignored) { }
+                    }
+                }
+            });
+        }
 
         @JavascriptInterface
         public void abandonAudioFocus() {

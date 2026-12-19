@@ -555,6 +555,7 @@
       v => { st.settings.window = v; st.draft.window = v; render(); }, '새로 보내는 소원의 기본값이에요. 이미 보낸 소원은 그대로예요.'),
     'set-bgm': () => choiceSheet('배경음', BGM_OPTS(), st.settings.bgm || 'none', v => { setPath('settings.bgm', v); render(); }, '소원마다 따로 고르지 않으면 이 소리가 흘러요'),
     'open-url': (el) => openUrl(el.dataset.url),
+    'notif-settings': () => { try { const b = window.ATNativeAudio; if (b && b.openNotificationSettings) { b.openNotificationSettings(); return; } } catch (e) { } toast('알림을 꺼도 백그라운드 재생은 계속돼요', 'bell'); },
     'biz-info': () => infoSheet('사업자정보', '<div class="card" style="gap:6px">' + (AT.COMPANY.biz || []).map(r => '<div class="rc"><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>').join('') + '</div>'),
     terms: () => infoSheet('이용약관 · 개인정보처리방침', '<div class="list list--card">' + [['이용약관', AT.COMPANY.termsUrl], ['개인정보처리방침', AT.COMPANY.privacyUrl]].filter(r => r[1]).map(r => '<button class="pick" data-url="' + esc(r[1]) + '"><span class="row-main"><span class="row-title">' + r[0] + '</span></span>' + AT.ic('chevR', 'ic--s') + '</button>').join('') + '</div>'),
     restock: (el) => { const id = el.dataset.book; st.restock = st.restock || {}; st.restock[id] = !st.restock[id]; render(); toast(st.restock[id] ? '입고되면 알려드릴게요' : '입고 알림을 껐어요', 'bell'); },

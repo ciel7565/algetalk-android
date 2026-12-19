@@ -72,8 +72,12 @@ public class PlaybackService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
-        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-        if (Build.VERSION.SDK_INT >= 26 && nm != null) {
+        // 0.41.6 알림 권한 거부/채널 끔이어도 서비스는 죽지 않는다.
+        // 알림 객체는 OS 요구로 만들지만 표시 여부는 시스템이 결정하고,
+        // 채널 생성·알림 빌드 실패가 서비스 시작을 막지 않게 전부 감싼다.
+        NotificationManager nm = null;
+        try { nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE); } catch (Exception ignored) { }
+        if (Build.VERSION.SDK_INT >= 26 && nm != null) { try {
             // 0.41.5 알림 최소: 가장 낮은 중요도·무음·진동/배지 없음.
             // 포그라운드 서비스 알림 자체는 OS 필수라 완전히 숨길 수는 없다.
             NotificationChannel ch = new NotificationChannel("playback_min", "재생", NotificationManager.IMPORTANCE_MIN);
@@ -84,7 +88,7 @@ public class PlaybackService extends Service {
             ch.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
             nm.createNotificationChannel(ch);
             try { nm.deleteNotificationChannel("playback"); } catch (Exception ignored) { }
-        }
+        } catch (Exception ignored) { } }
         Intent open = new Intent(this, MainActivity.class);
         open.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent openPi = PendingIntent.getActivity(this, 1, open,
@@ -106,11 +110,17 @@ public class PlaybackService extends Service {
             .setOngoing(true)
             .addAction(android.R.drawable.ic_media_pause, "정지", stopPi)
             .build();
+        boolean fg = false;
         try {
             if (Build.VERSION.SDK_INT >= 29) startForeground(41, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
             else startForeground(41, n);
+            fg = true;
         } catch (Exception e) {
-            try { startForeground(41, n); } catch (Exception ignored) { }
+            try { startForeground(41, n); fg = true; } catch (Exception ignored) { }
+        }
+        if (!fg && intentSaved(this)) {
+            // 포그라운드 승격 실패 시 크래시 없이 자동 재시작으로 복구 시도
+            scheduleRestart(this, 5000);
         }
         try {
             PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
