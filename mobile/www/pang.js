@@ -141,7 +141,7 @@
   const volGain = (v, max) => Math.pow(Math.max(0, Math.min(100, +v || 0)) / 100, 1.5) * max;
   function applyAudioSettings(pp, forceMix) {
     if (pp) sndSet = { sfxVol: pp.sfxVol, bgmVol: pp.bgmVol, mixOther: pp.mixOther !== false, mute: !!pp.mute };
-    window.__pgMute = !!sndSet.mute;
+    window.__pgMute = !!sndSet.mute || !!window.__pgFeatureOff; /* 0.41.24 기능별 소리 설정 */
     window.__pgSfxVol = sndSet.sfxVol; window.__pgBgmVol = sndSet.bgmVol; window.__pgMixOther = sndSet.mixOther;
     try {
       const b = window.ATNativeAudio;
@@ -154,15 +154,15 @@
     } catch (e) { /* 네이티브 다리 없음(브라우저/iOS) — 앱 내부 볼륨만 분리 적용 */ }
     if (!AC) return;
     const t = AC.currentTime;
-    if (master) master.gain.setTargetAtTime((sndSet.mute || bgmOtherActive) ? 0 : volGain(sndSet.sfxVol, 0.95), t, 0.03); /* 0.41.16 다른 앱 소리와 겹치면 자동 음소거 */
-    if (bgmMaster) bgmMaster.gain.setTargetAtTime((sndSet.mute || bgmOtherActive) ? 0 : volGain(sndSet.bgmVol, 0.55) * bgmDuck * bgmFeverGain, t, 0.08);
+    if (master) master.gain.setTargetAtTime((sndSet.mute || bgmOtherActive) ? 0 : volGain(sndSet.sfxVol * ((window.__pgFeatureVol==null?100:window.__pgFeatureVol)/100), 0.95), t, 0.03); /* 0.41.16 다른 앱 소리와 겹치면 자동 음소거 */
+    if (bgmMaster) bgmMaster.gain.setTargetAtTime((sndSet.mute || bgmOtherActive) ? 0 : volGain(sndSet.bgmVol * ((window.__pgFeatureVol==null?100:window.__pgFeatureVol)/100), 0.55) * bgmDuck * bgmFeverGain, t, 0.08);
   }
   function audio() {
-    try { /* 0.41.23 알지팡 볼륨과 녹음 볼륨 완전 분리 — 알지팡 소리가 녹음 재생 볼륨을 건드리지 않는다 */
+    try { /* 0.41.24 알지팡 볼륨과 녹음 볼륨 완전 분리 — 알지팡 소리가 녹음 재생 볼륨을 건드리지 않는다 */
       if (!AC) {
         AC = new (window.AudioContext || window.webkitAudioContext)();
-        master = AC.createGain(); master.gain.value = volGain(sndSet.sfxVol, 0.95);
-        bgmMaster = AC.createGain(); bgmMaster.gain.value = volGain(sndSet.bgmVol, 0.55) * bgmDuck * bgmFeverGain;
+        master = AC.createGain(); master.gain.value = volGain(sndSet.sfxVol * ((window.__pgFeatureVol==null?100:window.__pgFeatureVol)/100), 0.95);
+        bgmMaster = AC.createGain(); bgmMaster.gain.value = volGain(sndSet.bgmVol * ((window.__pgFeatureVol==null?100:window.__pgFeatureVol)/100), 0.55) * bgmDuck * bgmFeverGain;
         try { const comp = AC.createDynamicsCompressor();
           comp.threshold.value = -13; comp.knee.value = 26; comp.ratio.value = 3.5; comp.attack.value = 0.007; comp.release.value = 0.26; /* 0.39.0 뭉개짐 방지 — 약한 압축+넓은 니, 피크만 다듬음 */
           master.connect(comp); bgmMaster.connect(comp); comp.connect(AC.destination);
@@ -223,7 +223,7 @@
   let bgmDuckT = 0;
   function duckBgmBrief(slot) { /* 아이템이 겹칠 때만 배경음을 잠깐 낮춰 효과음이 앞으로 나오게 */
     if (!AC || !bgmMaster || slot < 1) return;
-    try { bgmMaster.gain.setTargetAtTime((sndSet.mute ? 0 : volGain(sndSet.bgmVol, 0.55) * bgmDuck * bgmFeverGain) * 0.45, AC.currentTime, 0.04); } catch (e) {}
+    try { bgmMaster.gain.setTargetAtTime((sndSet.mute ? 0 : volGain(sndSet.bgmVol * ((window.__pgFeatureVol==null?100:window.__pgFeatureVol)/100), 0.55) * bgmDuck * bgmFeverGain) * 0.45, AC.currentTime, 0.04); } catch (e) {}
     clearTimeout(bgmDuckT); bgmDuckT = setTimeout(() => applyAudioSettings(), 520);
   }
   const TONE_MAX = 460; /* 0.36.7 피버(169음)+배경음+폭탄 동시 발동까지 수용 */ /* 0.36.6 화려한 레이어(종·브라스·합창·불꽃)용 상한 — 컴프레서+리버브로 클리핑 방지, 짧은 음 위주라 랙 없음 */
@@ -703,7 +703,7 @@
     return p;
   }
   const premium = st => !!st.admin || !!(st.user && st.user.premium); /* 0.41.22 관리자 전 해금 */
-  const infUnlocked = st => !!st.admin || !!P(st).cleared999;   /* 0.41.23 관리자만 999 클리어 없이 무한모드 입장 해금, 소비자는 999 클리어 필요 */
+  const infUnlocked = st => !!st.admin || !!P(st).cleared999;   /* 0.41.24 관리자만 999 클리어 없이 무한모드 입장 해금, 소비자는 999 클리어 필요 */
   const scoreText = score => Number.isFinite(+score) && +score > 0 ? String(Math.floor(+score)) : '0';
   const fmtScore = score => { const t = String(score == null ? '0' : score).replace(/[^0-9]/g, '') || '0'; return t.replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
   /* 0.36.2 랭킹 등록은 회원 등록 시에만 가능 — 회원 등록 = 광장 이름 등록(서버 회원 이름).
@@ -2075,7 +2075,7 @@ game.freezeUntil = game.mode === 'inf' ? Math.max(game.freezeUntil, Date.now() +
       if (p.h > 0) { clearInterval(nextIv); if (A().canRedraw()) A().render(); } else el.textContent = nextHeart(p);
     }, 1000);
   };
-  X.leave.pang = function () { clearInterval(nextIv); stopGame(); /* 0.41.23 알지팡을 나가도 녹음 볼륨·재생은 그대로 */ };
+  X.leave.pang = function () { clearInterval(nextIv); stopGame(); /* 0.41.24 알지팡을 나가도 녹음 볼륨·재생은 그대로 */ };
   X.back.push(function (st) {
     if (st.route !== 'pang' || !playing()) return false;
     X.acts['pg-quit'](); return true;
