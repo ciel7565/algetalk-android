@@ -634,7 +634,7 @@
           const gn = ac.createGain(); gn.gain.value = 0.0;
           gn.gain.linearRampToValueAtTime(0.075, ac.currentTime + 0.8);
           srcN.connect(flt); flt.connect(gn); gn.connect(ac.destination); srcN.start();
-          crackle = { ac: ac, gn: gn }; if (window.ATEngine && ATEngine.setExternalMute) ATEngine.setExternalMute(true, 'talisman'); /* 0.41.14 부적 소리 분리 */
+          crackle = { ac: ac, gn: gn }; if (window.ATSoundSettings && window.ATSoundSettings.talisman && !window.ATSoundSettings.talisman.on) gn.gain.value = 0; else if (window.ATSoundSettings && window.ATSoundSettings.talisman) gn.gain.value *= Math.pow(window.ATSoundSettings.talisman.vol/100,1.5); if (window.ATEngine && ATEngine.setExternalMute) ATEngine.setExternalMute(true, 'talisman'); /* 0.41.14 부적 소리 분리 */
         }
       } catch (e) { crackle = null; }
       let phase = -1, burst = false;
