@@ -101,7 +101,7 @@
     const all = new Float32Array(total); let o = 0;
     for (let i = 0; i < r.chunks.length && o < total; i++) { const a = r.chunks[i], k = Math.min(a.length, total - o); all.set(a.subarray(0, k), o); o += k; }
     const raw = total / r.rate;
-    const cut = trim(all, r.rate);
+    const cut = trimSilence ? trim(all, r.rate) : (all.length >= CFG.MIN_VOICE_SEC * r.rate ? all : null);
     if (!cut) return Promise.reject(new Error('no-voice'));
     const shaped = shape(cut, r.rate);
     const ds = downsample(shaped, r.rate);
@@ -340,7 +340,14 @@
   ['pointerdown', 'touchend', 'keydown'].forEach(function (ev) {
     document.addEventListener(ev, function () { const c = audioCtx(); if (c && c.state === 'suspended') c.resume().catch(function () { }); }, { passive: true, capture: true });
   });
-  document.addEventListener('visibilitychange', function () { if (document.hidden && rec) cancelRecording(); });
+  let trimSilence = true;
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden || !rec) return;
+    /* 녹음 중 화면이 꺼지거나 다른 앱으로 가도 녹음을 버리지 않고 저장한다 */
+    stopRecording().then(function (r) {
+      document.dispatchEvent(new CustomEvent('algetalk-rec-saved', { detail: r }));
+    }, function () { document.dispatchEvent(new CustomEvent('algetalk-rec-failed')); });
+  });
 
   window.ATEngine = {
     CFG: CFG, supported: supported,
@@ -361,6 +368,7 @@
     BGM: BGM, startBgm: startBgm, stopBgm: function () { stopBgm(); },
     bgm: function () { return bgm ? { name: bgm.name, loopStart: bgm.s.loopStart, loopEnd: bgm.s.loopEnd } : null; },
     commitDraft: commitDraft, removeWish: removeWish, hasWish: hasWish, reset: reset,
+    setTrimSilence: function (v) { trimSilence = v !== false; return trimSilence; },
     _encodeWav: encodeWav, _trim: trim
   };
 })();

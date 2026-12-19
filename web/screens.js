@@ -395,7 +395,7 @@ window.AT = (function () {
       rec: { phase: 'ready', t: 0 },
       ads: { watched: 1, need: 3 },
       challenge: { day: 21, total: 66, restored: [9], restoreLeft: 1 },
-      settings: { silent: true, volume: -12, muted: false, bgm: 'none', sleep: false, sleepMin: 30, window: 'all', reminder: '07:00', streakAlert: true, challengeAlert: true },
+      settings: { silent: true, volume: -12, muted: false, bgm: 'none', sleep: false, sleepMin: 30, window: 'all', reminder: '07:00', streakAlert: true, challengeAlert: true, backgroundPlay: true, micAllow: true, notifAllow: true, trimSilence: true, keepAchieved: true },
       volUnit: 'hz', faqOpen: 0,
       plan: 'year',
       catalog: BOOKS.map(b => Object.assign({}, b)), library: [], orders: [], cart: null,
@@ -619,9 +619,9 @@ window.AT = (function () {
       '<div class="chips">' + chip('07:00', '아침 07:00', 'sun') + chip('08:30', '출근길 08:30') + chip('22:00', '밤 22:00', 'moon') + chip('custom', '직접 설정', 'clock') + '</div>' +
       '<div><div class="label" style="margin-bottom:6px">이렇게 알려드려요 · 지니 말투로</div>' + pushCard('start', r === 'custom' ? '07:00' : r) + '</div>' +
       '<div class="list list--card">' +
-      row('mic', '마이크', '소원 녹음에 필요해요', toggle(true, '', '마이크 허용')) +
-      row('bell', '알림', '재생 시작 · 스트릭이 끊길 것 같을 때', toggle(true, '', '알림 허용')) +
-      row('loop', '백그라운드 재생', '화면을 꺼도 소원이 계속 전달돼요', toggle(true, '', '백그라운드 재생 허용')) + '</div>' +
+      row('mic', '마이크', '소원 녹음에 필요해요', toggle(st.settings.micAllow !== false, 'data-set="settings.micAllow"', '마이크 허용')) +
+      row('bell', '알림', '재생 시작 · 스트릭이 끊길 것 같을 때', toggle(st.settings.notifAllow !== false, 'data-set="settings.notifAllow"', '알림 허용')) +
+      row('loop', '백그라운드 재생', st.settings.backgroundPlay === false ? '꺼짐 · 다른 앱으로 가면 재생이 멈춰요' : '화면을 꺼도 소원이 계속 전달돼요', toggle(st.settings.backgroundPlay !== false, 'data-set="settings.backgroundPlay"', '백그라운드 재생 허용')) + '</div>' +
       '<p class="cap">모두 나중에 설정에서 바꿀 수 있어요.</p><div class="spacer"></div></main>' +
       '<div class="cta"><button class="btn btn--primary" data-go="record1">설정 완료 · 첫 소원 녹음하기</button></div></div>';
   };
@@ -735,8 +735,8 @@ window.AT = (function () {
           p === 'done' ? '녹음 완료' + (st.rec.trim != null ? ' · 앞뒤 무음 ' + (+st.rec.trim).toFixed(1) + '초 제거' : '') :
             st.rec.paused ? '일시정지 · 여기까지 담았어요' : '녹음 중 · 길이 제한 없어요') + '</span></div>' +
         '<div class="bar" style="width:100%"><i id="recBar" style="width:' + (p === 'arm' ? (15 - t) / 15 * 100 : Math.min(100, (t % 60) / 60 * 100)) + '%"></i></div>') + notice + ctrl +
-      (denied ? '' : '<div class="row" style="width:100%;border:0;padding:6px 0 0"><div class="row-main" style="text-align:left"><div class="row-title">앞뒤 무음 자동 제거</div><div class="row-sub">쉬었다 이어도 이어 담겨요 · 길이 제한 없음</div></div>' + toggle(true, '', '무음 자동 제거') + '</div>') + '</main>' +
-      '<div class="cta"><button class="btn btn--primary" data-go="playsetup"' + (p !== 'done' ? ' disabled' : '') + '>다음 · 재생 설정</button></div></div>';
+      (denied ? '' : '<div class="row" style="width:100%;border:0;padding:6px 0 0"><div class="row-main" style="text-align:left"><div class="row-title">앞뒤 무음 자동 제거</div><div class="row-sub">쉬었다 이어도 이어 담겨요 · 길이 제한 없음</div></div>' + toggle(st.settings.trimSilence !== false, 'data-set="settings.trimSilence"', '무음 자동 제거') + '</div>') + '</main>' +
+      '<div class="cta"><button class="btn btn--primary" data-act="rec-next" aria-disabled="' + (p !== 'done') + '">' + (p === 'saving' ? '저장 중…' : '다음 · 재생 설정') + '</button></div></div>';
   };
 
   S.playsetup = function (st) {
@@ -903,7 +903,7 @@ window.AT = (function () {
       '<label class="card card--soft card--tap" style="width:100%;align-items:center;gap:4px;border:1.5px dashed var(--line)">' + (photo ? '<img decoding="async" class="proof-photo" src="' + photo + '" alt="인증 사진">' : ic('image')) + '<span class="body">' + (photo ? '사진 바꾸기' : '사진 추가 (선택)') + '</span><span class="cap">인증 사진은 소원클럽에 흐리게 표시돼요</span><input type="file" accept="image/*" data-photo="' + w.id + '" hidden></label>' +
       '<div class="field" style="width:100%;text-align:left"><label for="reviewText">한 줄 후기</label><textarea class="textarea" id="reviewText" style="min-height:84px;font-size:15px" placeholder="예: 66일 완주하고 2주 뒤에 밀린 정산금이 들어왔어요"></textarea></div>' +
       '<div class="seg" style="width:100%"><button class="' + (st.shareClub !== false ? 'is-on' : '') + '" data-set="shareClub" data-val="1">소원클럽에 공개</button><button class="' + (st.shareClub === false ? 'is-on' : '') + '" data-set="shareClub" data-val="0">나만 보기</button></div>' +
-      '<div class="row" style="width:100%;border:0;padding:4px 0"><span class="row-ic">' + ic('mic') + '</span><div class="row-main" style="text-align:left"><div class="row-title">성취 보관함에 녹음 보관</div><div class="row-sub">이룬 소원의 목소리를 다시 들을 수 있어요</div></div>' + toggle(true, '', '성취 보관') + '</div></main>' +
+      '<div class="row" style="width:100%;border:0;padding:4px 0"><span class="row-ic">' + ic('mic') + '</span><div class="row-main" style="text-align:left"><div class="row-title">성취 보관함에 녹음 보관</div><div class="row-sub">이룬 소원의 목소리를 다시 들을 수 있어요</div></div>' + toggle(st.settings.keepAchieved !== false, 'data-set="settings.keepAchieved"', '성취 보관') + '</div></main>' +
       '<div class="cta"><button class="btn btn--gold" data-act="achieve" data-id="' + w.id + '">' + ic('sparkle', 'ic--s') + ' 인증하고 소원클럽에 공유</button></div></div>';
   };
 
@@ -936,7 +936,7 @@ window.AT = (function () {
     return '<div class="screen">' + appbar({ back: true, title: '설정' }) +
       '<main class="content" style="gap:14px">' +
       '<div class="card" style="flex-direction:row;align-items:center;gap:12px"><span class="row-ic" style="width:48px;height:48px;border-radius:50%">' + ic('user') + '</span><div class="row-main"><div class="row-title">' + st.user.name + ' <span class="pill ' + (st.user.premium ? 'pill--accent' : 'pill--muted') + '" style="height:20px;font-size:10.5px;padding:0 6px">' + (st.admin ? '관리자 · 무제한' : st.user.premium ? '프리미엄' : '무료') + '</span></div><div class="row-sub">' + st.user.joined + ' 가입 · 소원 ' + st.wishes.length + '개 · 스트릭 ' + st.streak + '일</div></div>' + (st.user.premium ? '' : '<button class="btn btn--xs btn--secondary" data-go="paywall">프리미엄</button>') + '</div>' +
-      sec('재생', row('volx', '기본 무가청 모드', '새 소원에 기본 적용', toggle(s.silent, 'data-set="settings.silent"', '기본 무가청')) + row('waves', '볼륨 · 주파수', (volInfo(s.volume).res ? '지구 공명 구간' : '공명 구간 밖'), '<span class="row-val">' + s.volume + ' · ' + volInfo(s.volume).hzText + ' Hz ' + ic('chevR', 'ic--s') + '</span>', ' data-go="volume"') + row('clock', '재생 시간대', '새 소원 기본값', '<span class="row-val">' + (s.window === 'day' ? '07–23시' : '하루 종일') + ' ' + ic('chevR', 'ic--s') + '</span>', ' data-act="set-window"') + row('music', '배경음', '소원마다 따로 고르지 않으면 이 소리', '<span class="row-val">' + (BGM_LABEL[s.bgm] || '없음') + ' ' + ic('chevR', 'ic--s') + '</span>', ' data-act="set-bgm"') + row('sun', '재생 시작 알림', '', '<span class="row-val">' + s.reminder + ' ' + ic('chevR', 'ic--s') + '</span>', ' data-go="reminder"')) +
+      sec('재생', row('volx', '기본 무가청 모드', '새 소원에 기본 적용', toggle(s.silent, 'data-set="settings.silent"', '기본 무가청')) + row('loop', '백그라운드 재생', s.backgroundPlay === false ? '꺼짐 · 다른 앱으로 가면 재생이 멈춰요' : '다른 앱으로 가도 재생을 이어가요', toggle(s.backgroundPlay !== false, 'data-set="settings.backgroundPlay"', '백그라운드 재생')) + row('waves', '볼륨 · 주파수', (volInfo(s.volume).res ? '지구 공명 구간' : '공명 구간 밖'), '<span class="row-val">' + s.volume + ' · ' + volInfo(s.volume).hzText + ' Hz ' + ic('chevR', 'ic--s') + '</span>', ' data-go="volume"') + row('clock', '재생 시간대', '새 소원 기본값', '<span class="row-val">' + (s.window === 'day' ? '07–23시' : '하루 종일') + ' ' + ic('chevR', 'ic--s') + '</span>', ' data-act="set-window"') + row('music', '배경음', '소원마다 따로 고르지 않으면 이 소리', '<span class="row-val">' + (BGM_LABEL[s.bgm] || '없음') + ' ' + ic('chevR', 'ic--s') + '</span>', ' data-act="set-bgm"') + row('sun', '재생 시작 알림', '', '<span class="row-val">' + s.reminder + ' ' + ic('chevR', 'ic--s') + '</span>', ' data-go="reminder"')) +
       sec('알림', row('bell', '스트릭 위험 알림', '21:00까지 450번 미만이면 알려요', toggle(s.streakAlert, 'data-set="settings.streakAlert"', '스트릭 위험 알림')) + row('trophy', '챌린지 리마인더', '', toggle(s.challengeAlert, 'data-set="settings.challengeAlert"', '챌린지 리마인더'))) +
       sec('언어', row('globe', '앱 언어', st.user.autoLang ? '기기 언어 자동 적용' : '직접 선택', '<span class="row-val">' + lang[1] + ' ' + ic('chevR', 'ic--s') + '</span>', ' data-go="language"')) +
       sec('결제', row('card', '구독 관리', '구독·결제 기능 준비 중 · 지금은 모든 기능 무료', chev, ' data-go="paywall"')) +
