@@ -186,7 +186,7 @@ window.AT = (function () {
     ['왜 소리를 0 이하, 마이너스 볼륨으로 재생하나요?', '지구가 우주와 교감하며 우주 에너지를 받아들이는 최적의 주파수를 알지톡은 <b>7.83 Hz</b>로 봅니다. 녹음한 소원이 이 주파수대와 공명하도록, 들리는 소리가 아니라 <b>마이너스 볼륨</b>으로 재생하는 녹음 앱이 필요했어요. 그래서 알지톡의 기본 재생은 "소리 0 이하"예요.'],
     ['볼륨 -12나 -13이 왜 7.83 Hz인가요?', '알지톡의 볼륨 0은 <b>19.9 Hz</b> 기준이에요. 여기서 볼륨을 한 칸씩 내리면 주파수 환산값도 함께 내려가고, <b>-12 ~ -13 구간</b>에서 지구의 주파수인 <b>7.83 Hz</b>에 맞춰져요. 볼륨·주파수 화면에서 Hz, %, dB 중 익숙한 단위로 보면서 맞출 수 있어요. 기본값은 -12예요.'],
     ['하루 10,800번은 어떻게 나온 숫자인가요?', '하루는 <b>86,400초</b>예요. 1초에 한 번 외치면 하루 86,400번이 되고, 내 소원은 <b>8초에 한 번</b> 재생되니까 86,400 ÷ 8 = <b>10,800번</b>. 하루 종일 켜두면 우주를 향해 소원을 약 1만 번 외치는 원리예요. 홈의 숫자가 바로 오늘 몇 번 외쳤는지예요.'],
-    ['소리가 전혀 안 들리는데 정말 재생되고 있나요?', '네. 무가청(마이너스 볼륨) 재생도 8초마다 한 번씩 전달 횟수가 올라가요. 홈의 금색 링이 8초에 한 바퀴 돌고, 우주 플레이어의 파형이 움직이면 재생 중이에요. 앱을 켜 둔 동안 전달되며, 화면을 끄거나 다른 앱으로 가면 기기에 따라 잠시 멈출 수 있어요. 돌아오면 그 자리에서 이어져요.'],
+    ['소리가 전혀 안 들리는데 정말 재생되고 있나요?', '네. 무가청(마이너스 볼륨) 재생도 8초마다 한 번씩 전달 횟수가 올라가요. 홈의 금색 링이 8초에 한 바퀴 돌고, 우주 플레이어의 파형이 움직이면 재생 중이에요. 백그라운드에서도 쉬지 않고 전달되며, 10,800번 목표를 넘겨도 멈추지 않고 계속 돌아가요.'],
     ['스트릭은 어떻게 이어지나요?', '하루에 <b>450번(약 1시간)</b> 이상 전달되면 그날이 채워져요. 21:00까지 450번이 안 되면 지니가 한 번 알려드려요. 놓친 날은 복구권(주 1회)으로, 다음 날 900번 이상 재생하면 되살아나요.'],
     ['배터리나 데이터를 많이 쓰나요?', '녹음을 기기 안에서 반복하는 것이라 데이터는 쓰지 않아요. 배터리는 음악 앱을 무음으로 켜둔 정도예요. 안드로이드는 설정에서 배터리 최적화 예외를 허용해야 백그라운드가 끊기지 않아요.'],
     ['효과를 보장하나요?', '알지톡은 소원을 매일 반복하는 <b>습관을 돕는 도구</b>예요. 7.83 Hz와 10,800번은 알지톡의 원리이자 세계관이고, 과학적·의학적 효과를 보장하진 않아요. 대신 매일 몇 번 보냈는지, 며칠 이어졌는지는 숫자로 정직하게 보여드려요. 이루어진 소원은 소원클럽에서 실제 후기로 확인할 수 있어요.']
@@ -643,7 +643,7 @@ window.AT = (function () {
     const w = st.wishes.find(x => x.id === st.currentWish) || st.wishes[0];
     const idle = st.idleDays >= 3;                     // 이탈 신호: 3일 재생 없음 → 램프 꺼짐 상태
     const playing = st.playing && !idle;
-    const rest = playing && !inPlayWindow(w);           // 07–23시 소원의 밤 시간: 재생은 켜져 있지만 전달은 쉰다
+    const rest = false;           /* 0.41.18 시간대와 상관없이 쉬지 않고 전달 */
     const pct = Math.min(1, st.todayPlays / st.goal), C = 2 * Math.PI * 70, C2 = 2 * Math.PI * 60;
     const next = st.wishes.find(x => x.status === 'playing' && x.id !== w.id);
     const secs = st.todayPlays * 8, hh = Math.floor(secs / 3600), mm = Math.floor(secs % 3600 / 60);
@@ -663,7 +663,7 @@ window.AT = (function () {
         (st.lostStreak > 0 && st.challenge.restoreLeft > 0 ? '<div class="card card--gold" style="width:100%;text-align:left;flex-direction:row;align-items:center;gap:12px"><span class="row-ic" style="background:#fff;color:var(--gold-ink)">' + ic('refresh') + '</span><div class="row-main"><div class="row-title">' + st.lostStreak + '일 스트릭, 오늘 되살릴 수 있어요</div><div class="row-sub" style="color:var(--gold-ink)">복구권 ' + st.challenge.restoreLeft + '개 · 오늘 900번(2시간) 이상 재생하면 복구</div></div></div>' : '') +
         '<div><div class="label" style="margin-bottom:6px;text-align:left">이 상태에서 보낸 알림</div>' + pushCard('idle3', '어제 20:00') + '</div>'
         :
-        '<div class="stat" style="align-items:center"><span class="cap">오늘 우주에 전달된 소원</span><span class="num num--lg"><span class="accent" id="countNum">' + fmt(st.todayPlays) + '</span><span class="muted" style="font-size:16px;font-weight:500"> / ' + fmt(st.goal) + '번</span></span><span class="cap">재생 시간 ' + hh + '시간 ' + mm + '분 · 목표까지 ' + fmt(st.goal - st.todayPlays) + '번</span></div>' +
+        '<div class="stat" style="align-items:center"><span class="cap">오늘 우주에 전달된 소원</span><span class="num num--lg"><span class="accent" id="countNum">' + fmt(st.todayPlays) + '</span><span class="muted" style="font-size:16px;font-weight:500"> / ' + fmt(st.goal) + '번</span></span><span class="cap">재생 시간 ' + hh + '시간 ' + mm + '분 · ' + (st.todayPlays >= st.goal ? '목표 달성 후에도 계속 전달 중' : '목표까지 ' + fmt(st.goal - st.todayPlays) + '번') + '</span></div>' +
         '<div class="card card--tap" style="width:100%;text-align:left" data-go="player"><div class="card-head">' + (rest ? '<span class="pill pill--muted">' + ic('moon', 'ic--xs') + ' 쉬는 시간 · ' + pad2(DAY_WINDOW[0]) + '시에 다시</span>' : playing ? '<span class="pill pill--green">' + ic('play', 'ic--xs') + ' 재생 중</span>' : '<span class="pill pill--muted">' + ic('pause', 'ic--xs') + ' 일시정지</span>') + '<span class="cap">볼륨 ' + st.settings.volume + ' · ' + volInfo(st.settings.volume).hzText + ' Hz · 8초 루프</span></div>' +
         '<p class="quote">"' + w.text + '"</p>' + wave(28, 2, playing ? '' : 'wave--idle', 32) +
         '<div class="section-head"><span class="cap">' + (next ? '다음: ' + next.title + ' · ' : '') + st.wishes.filter(x => x.status === 'playing').length + '개 소원 순환 중</span><span class="link">우주 플레이어 ' + ic('chevR', 'ic--xs') + '</span></div></div>' +
@@ -780,7 +780,8 @@ window.AT = (function () {
       (w.status === 'playing' ? '<button class="btn btn--xs btn--secondary" data-act="pause" data-id="' + w.id + '">일시정지</button>' : w.status === 'paused' ? '<button class="btn btn--xs btn--primary" data-act="resume" data-id="' + w.id + '">다시 켜기</button>' : '<button class="btn btn--xs btn--gold" data-act="listen" data-id="' + w.id + '">' + ic('mic', 'ic--xs') + ' 듣기</button>') + '</div></div>').join('');
     return '<div class="screen">' + appbar({ title: '내 소원', eyebrow: '플레이리스트', right: '<button class="iconbtn" data-go="record1" aria-label="새 소원 녹음">' + ic('plus') + '</button>' }) + subnav('wishes') +
       '<main class="content" style="gap:12px">' +
-      '<div class="section-head"><span class="cap">' + '슬롯 제한 없이 무료 이용 중' + ' · 재생 순서대로 순환해요</span>' + '' + '</div>' +
+      '<div class="section-head"><span class="cap">' + '슬롯 제한 없이 무료 이용 중' + ' · 쉬지 않고 전부 재생돼요</span>' + '' + '</div>' +
+      (st.wishes.length ? '<button class="btn btn--primary" style="width:100%" data-act="play-all-audible">' + ic('play', 'ic--s') + ' 무가청 해제하고 전부 재생</button>' : '') +
       '<div class="chips chips--scroll">' + chip('all', '전체 ' + st.wishes.length) + chip('playing', '재생 중 ' + cnt('playing')) + chip('paused', '정지됨 ' + cnt('paused')) + chip('done', '이루어짐 ' + cnt('done')) + '</div>' +
       (cards || '<div class="card card--soft" style="align-items:center;text-align:center;padding:24px"><div class="genie-wrap genie-wrap--xs">' + genie('idle') + '</div><p class="body">아직 여기엔 소원이 없어요.</p></div>') +
       '<button class="btn btn--outline" data-go="record1">' + ic('plus', 'ic--s') + ' 새 소원 녹음</button>' +
@@ -842,7 +843,7 @@ window.AT = (function () {
       (st.sleepUntil ? '<p class="cap" style="color:var(--cosmos-muted);text-align:center;margin:0">' + hhmm(st.sleepUntil) + '에 재생을 멈춰요</p>' : '') +
       '<div class="chips" style="justify-content:center">' + chipB('none', '배경음 없음', 'music') + chipB('rain', '빗소리', 'rain') + chipB('waves', '파도', 'waves') + '</div></main>' +
       '<div class="cta" style="background:transparent;position:relative"><div class="pctrl"><button class="side" data-act="prev" aria-label="이전 소원">' + ic('skipB') + '</button><button class="big" data-act="toggle-play" aria-label="' + (st.playing ? '일시정지' : '재생') + '">' + ic(st.playing ? 'pause' : 'play') + '</button><button class="side" data-act="next" aria-label="다음 소원">' + ic('skipF') + '</button></div>' +
-      '<p class="cap" style="text-align:center;color:var(--cosmos-muted)">' + st.wishes.filter(x => x.status === 'playing').length + '개 소원 순환 중' + (next ? ' · 다음: ' + next.title : '') + ' · 앱을 켜 둔 동안 8초마다 전달돼요</p></div></div>';
+      '<p class="cap" style="text-align:center;color:var(--cosmos-muted)">' + st.wishes.filter(x => x.status === 'playing').length + '개 소원 순환 중' + (next ? ' · 다음: ' + next.title : '') + ' · 백그라운드에서도 쉬지 않고 8초마다 전달돼요</p></div></div>';
   };
 
   S.unlock = function (st) {

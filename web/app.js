@@ -408,6 +408,14 @@
     });
   }
   function wishVol(w) { return (w && typeof w.vol === 'number') ? w.vol : st.settings.volume; }
+  /* 0.41.18 내 소원 목록에서 무가청 해제하고 재생하면 모든 녹음본이 각각 자기 볼륨으로 재생된다 */
+  function playAllAudible() {
+    st.settings.muted = false; st.settings.silent = false; if (st.draft) st.draft.silent = false;
+    if (EN && EN.setOutputMode) EN.setOutputMode('audible');
+    st.wishes.forEach(w => { if (w.status !== 'done') { w.status = 'playing'; w.silent = false; } });
+    st.playing = true; nextPlayAt = Date.now() + 8000; st.loopPct = 0;
+    playAllPlaying(); syncKeepAlive(); syncBgm();
+  }
   /* 볼륨을 조절하면 그 소원만 그 볼륨으로 짧게 들려준다 — 폰 볼륨과 무관한 앱 볼륨을 귀로 확인 */
   let volPreviewTimer = null;
   function previewWishVol(w) {
@@ -636,7 +644,7 @@
     'output-mode': () => { if (!EN) { toast('이 기기에서는 설정할 수 없어요', 'info'); return; }
       const next = (EN.getOutputMode && EN.getOutputMode() === 'silent') ? 'audible' : 'silent';
       EN.setOutputMode(next); st.settings.muted = (next === 'silent');
-      if (next === 'audible') { st.settings.silent = false; if (st.draft) st.draft.silent = false; st.wishes.forEach(w => { w.silent = false; }); if (st.playing) playAllPlaying(); }
+      if (next === 'audible') playAllAudible();   /* 0.41.18 무가청 해제 시 모든 녹음 각각 재생 */
       render();
       save(); toast(next === 'silent' ? '무가청 켜짐 · 소리 0으로 재생, 전달 카운트는 계속 쌓여요' : '무가청 꺼짐 · 내 녹음 목소리가 들려요', next === 'silent' ? 'moon' : 'waves'); },
     'faq-toggle': (el) => { const i = +el.dataset.i; st.faqOpen = st.faqOpen === i ? -1 : i; render(); },
@@ -704,7 +712,9 @@
     },
     'wish-silent': (el) => {
       const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return;
-      w.silent = !w.silent; if (EN && EN.setLiveSilent) EN.setLiveSilent(w.id, w.silent); save(); render(); toast(w.silent ? '무가청으로 재생해요 · 소리 0, 전달 횟수는 계속 쌓여요' : '소리를 복원했어요', 'waves');
+      w.silent = !w.silent;
+      if (!w.silent) playAllAudible(); else if (EN && EN.setLiveSilent) EN.setLiveSilent(w.id, true);
+      save(); render(); toast(w.silent ? '무가청으로 재생해요 · 소리 0, 전달 횟수는 계속 쌓여요' : '무가청 해제 · 모든 녹음이 각각 재생돼요', 'waves');
     },
     'wish-bgm': (el) => {
       const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return;
@@ -758,7 +768,8 @@
     /* 로드맵 → 녹음 */
     'roadmap-apply': () => { phone.querySelectorAll('.rm-ta').forEach(ta => { st.roadmap[ta.id.replace('rm-', '')] = clean(ta.value); }); const a = (st.roadmap.action || '').trim(); if (!a) { toast('4번 행동 에너지에 녹음할 문장을 적어주세요', 'edit'); const ta = phone.querySelector('#rm-action'); if (ta) ta.focus(); return; } st.draft.cat = 'free'; st.draft.text = a; st.history = st.history.filter(r => r !== 'roadmap'); go('record1'); toast('로드맵 4번 문장을 가져왔어요', 'check'); },
     pause: (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return; w.status = 'paused'; w.last = '방금'; if (EN && EN.stopWish) EN.stopWish(w.id); ensureCurrent(); save(); render(); toast('"' + w.title + '" 일시정지', 'pause'); },
-    resume: (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return; w.status = 'playing'; st.playing = true; st.currentWish = w.id; nextPlayAt = Date.now() + 8000; playAllPlaying(); syncKeepAlive(); save(); render(); toast('"' + w.title + '" 다시 전달 중', 'play'); },
+    resume: (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return; st.currentWish = w.id; playAllAudible(); save(); render(); toast('무가청 해제 · 모든 녹음이 각각 재생돼요', 'play'); },
+    'play-all-audible': () => { playAllAudible(); save(); render(); toast('무가청 해제 · 모든 녹음이 각각 재생돼요', 'play'); },
     'toggle-wish': (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return; w.status = w.status === 'playing' ? 'paused' : 'playing'; if (w.status === 'paused') { w.last = '방금'; if (EN && EN.stopWish) EN.stopWish(w.id); } else { st.playing = true; st.currentWish = w.id; nextPlayAt = Date.now() + 8000; playAllPlaying(); } ensureCurrent(); syncKeepAlive(); save(); render(); },
     'delete-ask': (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); if (w) askDelete(w); },
     achieve: (el) => {
@@ -856,10 +867,13 @@
   }
   function releaseWakeLock() { try { if (wakeLock) wakeLock.release(); } catch (e) { } wakeLock = null; }
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && st.playing) { acquireWakeLock(); if (nextPlayAt && Date.now() >= nextPlayAt) nextPlayAt = Date.now(); }
+    /* 0.41.18 백그라운드에서도 쉬지 않고 재생 — 숨겨질 때 포그라운드 서비스 유지+재생 재확인, 돌아오면 이어서 */
+    if (st.playing) { syncKeepAlive(); playAllPlaying(); }
+    if (!document.hidden && st.playing) acquireWakeLock();
   });
-  function deliverOnce() {
-    st.todayPlays++; st.totalPlays++;
+  function deliverOnce(n) {
+    n = Math.max(1, n | 0);   /* 0.41.18 백그라운드에서 틱이 늦어도 루프는 계속 돌았으므로 지난 8초 주기만큼 전달 */
+    st.todayPlays += n; st.totalPlays += n;
     if (st.todayPlays >= DAY_GOAL && st.streakDay !== st.day) {
       st.streak = (st.streak || 0) + 1; st.bestStreak = Math.max(st.bestStreak || 0, st.streak); st.streakDay = st.day;
       toast('오늘 ' + DAY_GOAL + '번 달성 · 연속 ' + st.streak + '일째예요', 'flame'); if (st.route === 'home') cheerBurst(1800);
@@ -870,10 +884,10 @@
       toast('복구권을 썼어요 · 연속 ' + st.streak + '일째로 이어가요', 'refresh'); if (st.route === 'home') cheerBurst(2200);
     }
     const pw = playingWishes().slice(0, 100);   // 동시 재생 최대 100개, 전부 전달 카운트
-    pw.forEach(w => { w.today++; w.total++; w.week[6]++; });
+    pw.forEach(w => { w.today += n; w.total += n; w.week[6] += n; });
     playAllPlaying();
     if (pw.length > 1) { const i = pw.findIndex(x => x.id === st.currentWish); st.currentWish = pw[(i + 1) % pw.length].id; }
-    st.week.values[6]++;
+    st.week.values[6] += n;
     const c = phone.querySelector('#countNum'); if (c) c.textContent = AT.fmt(st.todayPlays);
     const cc = phone.querySelector('#cosmosCount'); if (cc) cc.textContent = AT.fmt(st.todayPlays);
     save();
@@ -890,17 +904,16 @@
       if (statusEl) statusEl.textContent = st.playing ? '전달할 소원이 없어요 · 소원을 켜 주세요' : '일시정지 중 · 램프를 켜면 소리 없이 8초마다 전달해요';
       return;
     }
-    const rest = !AT.inPlayWindow(st.wishes.find(x => x.id === st.currentWish));
-    if (rest !== lastRest) { const was = lastRest; lastRest = rest; if (was !== null && canRedraw()) render(); }
-    if (rest) { if (statusEl) statusEl.textContent = '쉬는 시간 · 아침에 다시 전달해요'; nextPlayAt = 0; return; }
+    /* 0.41.18 시간대·10,800번 목표와 상관없이 쉬지 않고 계속 전달한다 (목표는 표시일 뿐 멈춤 조건이 아님) */
     const now = Date.now();
     if (!nextPlayAt) nextPlayAt = now + 8000;
     if (now >= nextPlayAt) {
-      deliverOnce();
-      nextPlayAt = now + 8000;                               // 늦게 깨어나도 1회만 세고 다음 간격을 새로 잡는다
+      const cycles = Math.floor((now - nextPlayAt) / 8000) + 1;
+      deliverOnce(cycles);
+      nextPlayAt += cycles * 8000;
     }
     st.loopPct = Math.max(0, Math.min(1, 1 - (nextPlayAt - now) / 8000));
-    if (statusEl) statusEl.textContent = (st.settings.muted ? '소리 없이 재생 중' : '재생 중') + ' · 다음 전달까지 ' + Math.max(1, Math.ceil((nextPlayAt - now) / 1000)) + '초 · 오늘 ' + AT.fmt(st.todayPlays) + ' / ' + AT.fmt(st.goal || 10800) + '번';
+    if (statusEl) statusEl.textContent = (st.settings.muted ? '소리 없이 재생 중' : '재생 중') + ' · 다음 전달까지 ' + Math.max(1, Math.ceil((nextPlayAt - now) / 1000)) + '초 · 오늘 ' + AT.fmt(st.todayPlays) + ' / ' + AT.fmt(st.goal || 10800) + '번' + (st.todayPlays >= (st.goal || 10800) ? ' · 목표 달성 후에도 계속 전달 중' : '');
     const lr = phone.querySelector('#loopRing'); if (lr) lr.setAttribute('stroke-dashoffset', (2 * Math.PI * 60 * (1 - st.loopPct)).toFixed(1));
     const wv = phone.querySelector('.card .wave:not(.wave--idle), .wave--cosmos'); if (wv) wv.querySelectorAll('i').forEach((i, k) => { if (k % 3 === Math.floor(st.loopPct * 8) % 3) i.style.height = (20 + Math.random() * 75) + '%'; });
   }, 250);
