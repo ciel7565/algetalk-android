@@ -354,7 +354,7 @@
       if(b && b.speak){ if(b.speak(v, lang||'ko-KR')) return; A().toast('음성 데이터가 없어요 · 기기 설정에서 음성 데이터를 설치해 주세요','info'); return; }
     }catch(e){}
     try{ if(!window.speechSynthesis || !window.SpeechSynthesisUtterance) throw 0;
-      const u=new SpeechSynthesisUtterance(v); u.lang=lang||'ko-KR'; u.rate=0.85; speechSynthesis.cancel(); speechSynthesis.speak(u);
+      const _sf=window.ATSoundSettings&&window.ATSoundSettings.naming; if(_sf&&!_sf.on){A().toast('작명 발음 소리가 꺼져 있어요 · 설정에서 켜주세요','info');return;} const u=new SpeechSynthesisUtterance(v); u.lang=lang||'ko-KR'; u.rate=0.85; u.volume=_sf?_sf.vol/100:1; /* 0.41.24 기능별 소리 */ speechSynthesis.cancel(); speechSynthesis.speak(u);
     }catch(e){ A().toast('이 기기에서는 발음 듣기를 지원하지 않아요','info'); }
   }
   function oneResult(st){
