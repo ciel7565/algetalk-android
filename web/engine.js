@@ -371,8 +371,11 @@
       live.set(liveKey, cur); if (channel === 'loop') current = cur; applyLiveGain();
       s.onended = function () {
         if (cur.timer) clearTimeout(cur.timer);
-        if (live.get(liveKey) === cur) live.delete(liveKey); applyLiveGain();
+        const wasLive = live.get(liveKey) === cur;
+        if (wasLive) live.delete(liveKey); applyLiveGain();
         if (current === cur) current = null;
+        /* 0.41.19 루프 재생은 무한히 — 무가청(게인 0)이어도 소스가 끝나면 같은 설정으로 다시 시작 */
+        if (wasLive && channel === 'loop') setTimeout(function () { play(key, cur.vol, cur.silent, false, 'loop').catch(function(){}); }, 50);
       };
       return true;
     });
