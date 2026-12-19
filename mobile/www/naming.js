@@ -453,7 +453,7 @@
       '<p class="cap">한글 성씨 194개와 영어 성씨 ' + ENG_SURNAMES.length.toLocaleString() + '개를 한 입력창에서 찾아요. 영어로 쓰면 추천 한글 성도 함께 나와요.</p>' +
       '<div id="nmOneResult" aria-live="polite" style="display:flex;flex-direction:column;gap:8px">' + oneResult(st) + '</div></div>' +
       '<div class="card card--gold"><h3 class="h3">결제 후 이름 2개 생성</h3><p class="body" style="color:var(--ink-2)">입력한 성씨에 맞는 원리로 이름 2개를 만들어 드려요. 한글 아래 영어 발음을 함께 보여 드리고, 발음해 보고 선택하면 상장증서를 다운로드할 수 있어요.</p>' +
-      (st.admin ? '' : '<p class="cap">결제 기능은 준비 중이라 지금은 결제할 수 없어요. 아래 버튼은 화면 가장 하단에 고정돼 있어요.</p>') +
+      (st.admin ? '' : '<p class="cap">결제 기능은 준비 중이라 지금은 결제할 수 없어요. 이름 2개 생성 버튼은 아래 이름 풀이하기 밑에 있어요.</p>') +
       twoCards(st) + '</div>' +
       '<div class="card"><div class="field"><label>이름 느낌</label>' + seg('naming.gender', n.gender, [['all', '두루'], ['f', '여자 이름'], ['m', '남자 이름']]) + '</div>' +
       '<div class="field"><label>글자 수</label>' + seg('naming.len', n.len, [['2', '두 글자'], ['1', '외자'], ['any', '상관없음']]) + '</div>' +
@@ -462,12 +462,10 @@
       /* 이름 추천받기·풀이하기는 소리오행 바로 아래 */
       '<button class="btn btn--primary" id="nmGo" data-act="nm-suggest"' + (ok ? '' : ' disabled') + '>' + ic('brush', 'ic--s') + (st.admin ? ' 이름 추천받기 (관리자 테스트)' : ' 이름 추천받기 · 결제 준비 중') + '</button>' +
       '<button class="btn btn--outline" data-go="namecheck">이미 있는 이름 풀이하기</button>' +
-      saved + '</main>' +
-      /* 0.41.7 작명 버튼은 본문에서 빼고 가장 하단에 고정 */
-      '<div class="cta">' +
+      /* 0.41.11 관리자 테스트·이름 2개 생성은 이름 풀이하기 아래 (하단 고정 없음) */
       (st.admin ? '<button class="btn btn--gold" id="nmTwoBtn" data-act="nm-two-all"' + (ok ? '' : ' disabled') + '>관리자 테스트 · 이름 2개 생성</button>'
                 : '<button class="btn btn--gold" data-act="nm-two-all">결제하고 이름 2개 받기 · 결제 준비 중</button>') +
-      '</div>' + tabbar('naming') + '</div>';
+      saved + '</main>' + tabbar('naming') + '</div>';
   };
 
   S.namelist = function (st) {

@@ -56,6 +56,8 @@
   let draftChain = Promise.resolve();   /* 0.41.9: 녹음 저장·보내기를 순서대로 처리해 2번째 녹음이 1번째를 덮지 않게 */
   const wk = function (id) { return 'wish:' + acct + ':' + id; };
   const dk = function () { return 'draft:' + acct; };
+  let draftSeq = 0;
+  const newDraftKey = function () { return 'draft:' + acct + ':' + Date.now() + '-' + (++draftSeq) + '-' + Math.floor(Math.random()*1e9); }; /* 0.41.11 녹음마다 고유 draft 키 — 다음 녹음이 이전 녹음을 덮지 않는다 */
   const put = function (k, v) { return tx('readwrite', function (s) { return s.put(v, k); }); };
   const get = function (k) { return tx('readonly', function (s) { return s.get(k); }); };
   const del = function (k) { return tx('readwrite', function (s) { return s.delete(k); }); };
@@ -117,13 +119,15 @@
     if (!cut) return Promise.reject(new Error('no-voice'));
     const shaped = shape(cut, r.rate);
     const ds = downsample(shaped, r.rate);
-    cache.delete(dk());
     const dur = shaped.length / r.rate;
     const wav = encodeWav(ds.data, ds.rate);
-    draftChain = draftChain.then(function () { return put(dk(), wav); });
-    return draftChain.then(function () {
-      return { raw: +raw.toFixed(2), dur: +dur.toFixed(2), trimmed: +Math.max(0, raw - dur).toFixed(2), rate: ds.rate };
+    const key = newDraftKey();
+    const job = draftChain.catch(function () {}).then(function () { return put(key, wav); }).then(function () { return get(key); }).then(function (back) {
+      if (!back || back.byteLength !== wav.byteLength) throw new Error('save-verify-failed');
+      return { raw: +raw.toFixed(2), dur: +dur.toFixed(2), trimmed: +Math.max(0, raw - dur).toFixed(2), rate: ds.rate, draftKey: key };
     });
+    draftChain = job.then(function () {}, function () {}); /* 실패해도 다음 녹음 저장이 막히지 않게 체인 복구 */
+    return job;
   }
 
   /* 소리 구간만 남긴다. 아무 소리도 없으면 null */
@@ -355,11 +359,15 @@
   }
 
   /* ---------- 소원 단위 API ---------- */
-  function commitDraft(id) {
-    const job = draftChain.then(function () {
-      return get(dk()).then(function (ab) { return ab || get('draft'); }).then(function (ab) {
+  function commitDraft(id, draftKey) {
+    const srcKey = draftKey || dk();
+    const job = draftChain.catch(function () {}).then(function () {
+      return get(srcKey).then(function (ab) { return ab || (srcKey === dk() ? get('draft') : null); }).then(function (ab) {
         if (!ab) return false;
-        return put(wk(id), ab).then(function () { return del(dk()); }).then(function () { return del('draft'); }).then(function () { cache.delete(dk()); cache.delete('draft'); cache.delete(wk(id)); cache.delete('wish:' + id); return true; });
+        return put(wk(id), ab).then(function () { return get(wk(id)); }).then(function (back) {
+          if (!back || back.byteLength !== ab.byteLength) return false;
+          return del(srcKey).then(function () { cache.delete(srcKey); cache.delete(wk(id)); cache.delete('wish:' + id); return true; });
+        });
       });
     });
     draftChain = job.then(function () {}, function () {});
@@ -393,7 +401,7 @@
     },
     ensureRunning: function () { const c = audioCtx(); if (c && c.state === 'suspended') c.resume().catch(function () {}); return c ? c.state : 'none'; },
     recSamples: function () { return rec ? rec.n : 0; },
-    preview: function () { return play(dk(), 0, false); },
+    preview: function (key) { return play(key || dk(), 0, false); },
     playWish: function (id, vol, silent) { return play(wk(id), vol, silent); },
     setAccount: function (a) { acct = String(a || 'guest').replace(/[^a-zA-Z0-9_-]/g, '') || 'guest'; cache.clear(); },
     stop: stop, stopAll: stopAll, stopWish: stopWish, gainFor: gainFor, setOutputMode: setOutputMode, getOutputMode: getOutputMode, setLiveSilent: setLiveSilent,

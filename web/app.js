@@ -141,7 +141,7 @@
     clearTimeout(splashTimer);
     Object.assign(st, extra || {});
     st.route = route;
-    if (route === 'record1') { st.rerecordId = null; st.rec = { phase: 'ready', t: 0 }; st.draft.dur = 0; st.draft.real = false; if (EN) EN.cancelRecording(); }
+    if (route === 'record1') { st.pendingWishId = null; st.rerecordId = null; st.rec = { phase: 'ready', t: 0 }; st.draft.dur = 0; st.draft.real = false; if (EN) EN.cancelRecording(); }
     if (route === 'record3' && st.rec.phase !== 'arm' && (st.history[st.history.length - 1] === 'record2' || st.rec.phase !== 'done')) { st.rec = { phase: 'ready', t: 0 }; st.draft.dur = 0; st.draft.real = false; }
     if (route === 'record3' && st.rec.phase === 'arm') { st.draft.dur = 0; st.draft.real = false; }
     // 녹음 화면을 벗어나면 마이크를 반드시 정리한다
@@ -262,7 +262,7 @@
     if (!w) { go('wishes'); return; }
     w.dur = st.draft.dur || w.dur; w.silent = st.draft.silent; w.bgm = st.draft.bgm; w.window = st.draft.window === 'day' ? 'day' : 'all';
     w.audio = !!(EN && st.draft.real);
-    if (w.audio) EN.commitDraft(w.id).then(ok => { if (!ok) w.audio = false; save(); }).catch(() => { });
+    if (w.audio) EN.commitDraft(w.id, st.draft.draftKey).then(ok => { if (!ok) w.audio = false; save(); }).catch(() => { });
     if (st.draft.sleep && st.user.premium) startSleep(30);
     st.rec = { phase: 'ready', t: 0 }; st.draft = freshDraft();
     while (st.history.length && ['record3', 'playsetup', 'volume', 'faq', 'wishdetail'].indexOf(st.history[st.history.length - 1]) >= 0) st.history.pop();
@@ -363,8 +363,10 @@
       let settled = false;
       const saveTimeout = setTimeout(() => { if (!settled && st.rec.phase === 'saving') { settled = true; st.rec = { phase: 'ready', t: 0 }; render(); toast('저장이 오래 걸려요 · 다시 녹음해 주세요', 'mic'); } }, Math.max(10000, (st.rec.t || 0) * 1000));   /* 긴 녹음도 저장 시간 보장 */
       EN.stopRecording().then(r => { if (settled) return; settled = true; clearTimeout(saveTimeout);
-        st.rec = { phase: 'done', t: r.raw, trim: r.trimmed }; st.draft.dur = r.dur; st.draft.real = true; render();
-        toast('녹음 완료 · 앞뒤 무음 ' + r.trimmed.toFixed(1) + '초를 제거했어요', 'check');
+        st.rec = { phase: 'done', t: r.raw, trim: r.trimmed }; st.draft.dur = r.dur; st.draft.real = true; st.draft.draftKey = r.draftKey || null;
+        registerPendingWish();   /* 0.41.11: 녹음 끝내기 즉시 목록 등록+파일 확정 — 보내기를 안 눌러도 목록에 남고 들을 수 있다 */
+        render();
+        toast('녹음 완료 · 목록에 저장했어요', 'check');
       }, err => { if (settled) return; settled = true; clearTimeout(saveTimeout);
         const quiet = err && err.message === 'no-voice';     // 무음: 녹음 화면 안내(말풍선)로 알려 준다
         st.rec = quiet ? { phase: 'ready', t: 0, hint: 'no-voice' } : { phase: 'ready', t: 0 }; render();
@@ -411,7 +413,39 @@
     clearTimeout(volPreviewTimer);
     volPreviewTimer = setTimeout(() => { if (EN) EN.stopAll(); if (canRedraw()) render(); }, 3000);
   }
+  function registerPendingWish() {
+    if (st.pendingWishId) return;
+    if (st.rerecordId) {
+      const w = st.wishes.find(x => x.id === st.rerecordId); if (!w) return;
+      w.dur = st.draft.dur || w.dur; w.audio = true; st.pendingWishId = w.id;
+      if (EN) EN.commitDraft(w.id, st.draft.draftKey).then(ok => { if (!ok) w.audio = false; saveNow(); }).catch(() => { });
+      saveNow(); return;
+    }
+    const id = Math.max(Date.now(), st.wishes.reduce((m, w) => Math.max(m, w.id), 0) + 1);
+    const cat = st.draft.cat === 'free' ? 'etc' : st.draft.cat;
+    let title = st.draft.text.replace(/^나는\s*/, '').replace(/[^가-힣a-zA-Z0-9]/g, '').slice(0, 3) || '새소원';
+    const dupN = st.wishes.filter(w => w.text === st.draft.text).length;
+    if (dupN) title = title + ' ' + (dupN + 1);
+    st.wishes.unshift({ id, title, text: st.draft.text, cat, status: 'playing', total: 0, days: 1, today: 0, dur: st.draft.dur || 6.4, started: AT.dayKey().replace(/-/g, '.'), silent: st.draft.silent, bgm: st.draft.bgm, window: st.draft.window === 'day' ? 'day' : 'all', week: [0,0,0,0,0,0,0], vol: (typeof st.draft.vol === 'number' ? st.draft.vol : undefined), audio: !!(EN && st.draft.real) });
+    if (!st.user.premium) st.slots.used++;
+    st.pendingWishId = id; st.currentWish = id;
+    if (EN && st.draft.real) EN.commitDraft(id, st.draft.draftKey).then(ok => {
+      const w = st.wishes.find(x => x.id === id); if (w) w.audio = !!ok;
+      saveNow(); if (ok && st.playing) playAllPlaying();
+    }).catch(() => { });
+    saveNow();   /* 목록 등록을 즉시 저장 — 앱을 바로 닫아도 남는다 */
+  }
   function addWish() {
+    if (st.pendingWishId) {
+      const w = st.wishes.find(x => x.id === st.pendingWishId);
+      const wasRerecord = !!st.rerecordId;
+      if (w) { w.silent = st.draft.silent; w.bgm = st.draft.bgm; w.window = st.draft.window === 'day' ? 'day' : 'all'; if (typeof st.draft.vol === 'number') w.vol = st.draft.vol; }
+      if (st.draft.sleep && st.user.premium) startSleep(30);
+      st.pendingWishId = null; st.rerecordId = null; st.rec = { phase: 'ready', t: 0 }; st.draft = freshDraft();
+      st.playing = true; st.loopPct = 0; syncKeepAlive(); saveNow();
+      go('home'); st.history = []; toast(wasRerecord ? '목소리를 바꿨어요 · 기록은 그대로예요' : '우주로 보냈어요 · 지금부터 8초마다 전달돼요', 'sparkle'); cheerBurst(2200);
+      return;
+    }
     if (st.rerecordId) { replaceVoice(); return; }
     const blockMsg = recLimitBlock(); if (blockMsg) { toast(blockMsg, 'lock'); return; }
     const id = Math.max(Date.now(), st.wishes.reduce((m, w) => Math.max(m, w.id), 0) + 1);   // 중복 녹음·삭제 후에도 오디오 키가 겹치지 않게   // 소원이 하나도 없으면 1번부터
@@ -423,7 +457,7 @@
     if (st.draft.sleep && st.user.premium) startSleep(30);   // 재생 설정의 "수면 재생" = 지금부터 30분 뒤 자동 종료
     if (!st.user.premium) st.slots.used++;
     st.wishes[0].audio = !!(EN && st.draft.real);
-    if (st.wishes[0].audio) EN.commitDraft(id).then(ok => {
+    if (st.wishes[0].audio) EN.commitDraft(id, st.draft.draftKey).then(ok => {
       if (!ok) st.wishes.forEach(w => { if (w.id === id) w.audio = false; });
       else if (st.playing) playAllPlaying();
       save();
@@ -626,16 +660,19 @@
       if (st.rec.phase === 'rec') { stopRec(); const iv = setInterval(() => { if (st.rec.phase === 'done') { clearInterval(iv); go('playsetup'); } else if (st.rec.phase !== 'saving') clearInterval(iv); }, 150); setTimeout(() => clearInterval(iv), 11000); return; }
       toast(st.rec.phase === 'arm' ? '바로 녹음하기를 누르면 즉시 시작해요' : '먼저 녹음을 끝내 주세요', 'mic');
     },
-    'rec-redo': () => { if (EN) EN.stop(); if (EN) EN.cancelRecording(); st.rec = { phase: 'ready', t: 0 }; render(); if (EN) beginRecording(); },
+    'rec-redo': () => { if (EN) EN.stop(); if (EN) EN.cancelRecording();
+      if (st.pendingWishId && !st.rerecordId) { const pid = st.pendingWishId; st.wishes = st.wishes.filter(x => x.id !== pid); if (!st.user.premium) st.slots.used = Math.max(0, st.slots.used - 1); if (EN) EN.removeWish(pid).catch(() => { }); ensureCurrent(); }
+      st.pendingWishId = null; st.draft.draftKey = null; st.draft.real = false; saveNow();
+      st.rec = { phase: 'ready', t: 0 }; render(); if (EN) beginRecording(); },
     'rec-play': () => {
       if (!EN || !st.draft.real) { toast('미리듣기 · 시뮬레이션 녹음이라 소리가 없어요', 'play'); return; }
-      EN.preview().then(ok => toast(ok ? '들어보는 중 · 원래 볼륨으로 재생해요' : '들을 녹음이 없어요', ok ? 'play' : 'info'), () => toast('재생하지 못했어요', 'info'));
+      (st.pendingWishId ? EN.playWish(st.pendingWishId, 0, false) : EN.preview(st.draft.draftKey)).then(ok => toast(ok ? '들어보는 중 · 원래 볼륨으로 재생해요' : '들을 녹음이 없어요', ok ? 'play' : 'info'), () => toast('재생하지 못했어요', 'info'));
     },
     send: () => addWish(),   // 결제 연동 전까지 슬롯 제한 없이 무료 개방
     listen: (el) => {                                        // 무가청 소원도 확인용으로 한 번은 들리게
       const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return;
-      if (!EN || !w.audio) { toast('녹음이 없는 소원이에요 · 다시 녹음하면 들을 수 있어요', 'mic'); return; }
-      EN.playWish(w.id, 0, false).catch(() => toast('재생하지 못했어요', 'info'));
+      if (!EN) { toast('녹음이 없는 소원이에요 · 다시 녹음하면 들을 수 있어요', 'mic'); return; }
+      EN.playWish(w.id, 0, false).then(ok => { if (ok && !w.audio) { w.audio = true; saveNow(); } if (!ok) toast('녹음 파일을 찾지 못했어요 · 다시 녹음해 주세요', 'mic'); }).catch(() => toast('재생하지 못했어요', 'info'));
       toast('"' + w.title + '" 녹음을 들려 드려요', 'play');
     },
     'wish-more': (el) => {
