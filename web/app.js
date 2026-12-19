@@ -62,12 +62,15 @@
   }
   function syncBgm() {
     if (!EN || Date.now() < bgmPreviewUntil) return;
-    const b = wantBgm();
-    if (b === 'none') EN.stopBgm(); else EN.startBgm(b);
+    /* 0.41.13 녹음마다 자기 배경음·자기 볼륨으로 따로 재생 */
+    if (!st.playing || st.route === 'homeidle' || st.route === 'splash' || !st.user.premium) { if (EN.syncBgms) EN.syncBgms([]); else EN.stopBgm(); return; }
+    const list = playingWishes().filter(w => w.bgm && w.bgm !== 'none').map(w => ({ key: 'wish:' + w.id, name: w.bgm, vol: wishVol(w) }));
+    if (!list.length && st.settings.bgm && st.settings.bgm !== 'none') list.push({ key: 'main', name: st.settings.bgm, vol: st.settings.volume });
+    if (EN.syncBgms) EN.syncBgms(list); else if (list.length) EN.startBgm(list[0].name); else EN.stopBgm();
   }
   function previewBgm(name) {
     if (!EN) return;
-    bgmPreviewUntil = Date.now() + BGM_PREVIEW_MS; EN.startBgm(name);
+    bgmPreviewUntil = Date.now() + BGM_PREVIEW_MS; EN.startBgm(name, 'preview');
     toast('미리듣기 10초 · 계속 들으려면 프리미엄 (7일 무료)', 'music');
     setTimeout(() => {
       bgmPreviewUntil = 0;
@@ -669,12 +672,17 @@
       st.pendingWishId = null; st.draft.draftKey = null; st.draft.real = false; saveNow();
       st.rec = { phase: 'ready', t: 0 }; render(); if (EN) beginRecording(); },
     'rec-play': () => {
-      if (!EN || !st.draft.real) { toast('미리듣기 · 시뮬레이션 녹음이라 소리가 없어요', 'play'); return; }
+      if (!EN) { toast('재생하지 못했어요', 'info'); return; }
       st.settings.muted = false; if (EN.setOutputMode) EN.setOutputMode('audible');
-      /* 0.41.12 들어보기: 목록 파일 확정(commit)이 끝나기 전에 눌러도 draft 파일로 먼저 들려주고,
-         draft가 이미 확정됐으면 목록 파일로 재생 — 어느 쪽이든 실제로 소리가 난다 */
-      EN.preview(st.draft.draftKey, st.settings.volume).then(ok => ok || (st.pendingWishId ? (EN.listenWish ? EN.listenWish(st.pendingWishId, st.settings.volume) : EN.playWish(st.pendingWishId, st.settings.volume, false, true)) : false))
-        .then(ok => toast(ok ? '들어보는 중 · 원래 볼륨으로 재생해요' : '들을 녹음이 없어요', ok ? 'play' : 'info'), () => toast('재생하지 못했어요', 'info'));
+      if (EN.ensureRunning) EN.ensureRunning();
+      /* 0.41.13 들어보기 무음 수정: draft → 등록된 녹음 → 최근 녹음 순으로 찾고,
+         이 녹음 볼륨으로 듣되 너무 작으면 -12까지 올려 확실히 들리게 한다. 듣기 전용 채널이라 다른 재생과 따로. */
+      const dv = Math.max(-12, (typeof st.draft.vol === 'number' ? st.draft.vol : st.settings.volume));
+      const tryListen = id => id ? (EN.listenWish ? EN.listenWish(id, dv) : EN.playWish(id, dv, false, true)) : Promise.resolve(false);
+      EN.preview(st.draft.draftKey, dv)
+        .then(ok => ok || tryListen(st.pendingWishId))
+        .then(ok => ok || tryListen(st.wishes[0] && st.wishes[0].id))
+        .then(ok => toast(ok ? '들어보는 중 · 이 녹음 볼륨으로 재생해요' : '들을 녹음이 없어요 · 다시 녹음해 주세요', ok ? 'play' : 'info'), () => toast('재생하지 못했어요', 'info'));
     },
     send: () => addWish(),   // 결제 연동 전까지 슬롯 제한 없이 무료 개방
     listen: (el) => {                                        // 0.41.12 듣기를 누르면 무가청이 해제되고 내 목소리가 들린다
@@ -683,7 +691,7 @@
       w.silent = false; st.settings.muted = false; if (EN.setOutputMode) EN.setOutputMode('audible');
       if (EN.setLiveSilent) EN.setLiveSilent(w.id, false);
       saveNow(); render();
-      (EN.listenWish ? EN.listenWish(w.id, wishVol(w)) : EN.playWish(w.id, wishVol(w), false, true)).then(ok => { if (ok && !w.audio) { w.audio = true; saveNow(); } if (!ok) toast('녹음 파일을 찾지 못했어요 · 다시 녹음해 주세요', 'mic'); }).catch(() => toast('재생하지 못했어요', 'info'));
+      (EN.listenWish ? EN.listenWish(w.id, Math.max(-12, wishVol(w))) : EN.playWish(w.id, Math.max(-12, wishVol(w)), false, true)).then(ok => { if (ok && !w.audio) { w.audio = true; saveNow(); } if (!ok) toast('녹음 파일을 찾지 못했어요 · 다시 녹음해 주세요', 'mic'); }).catch(() => toast('재생하지 못했어요', 'info'));
       toast('"' + w.title + '" 녹음을 들려 드려요', 'play');
     },
     'wish-more': (el) => {

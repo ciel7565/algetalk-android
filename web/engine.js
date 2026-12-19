@@ -193,7 +193,7 @@
       if (ab) return ab;
       const parts = key.split(':');
       if (parts[0] === 'wish' && parts.length === 3) return get('wish:' + parts[2]).then(function (old) { if (old) put(key, old); return old; });
-      if (parts[0] === 'draft' && parts.length === 2) return get('draft');
+      if (parts[0] === 'draft') return get(dk()).then(function (d) { return d || get('draft'); });   /* 0.41.13 들어보기: draft 키가 바뀌어도 파일 찾기 */
       return null;
     }).then(function (ab) { if (!ab) return null; return decode(ab).then(function (b) { cacheSet(key, b); return b; }); });
   }
@@ -258,7 +258,7 @@
   function listenGain() { const c = audioCtx(); if (!listenMaster) { listenMaster = c.createGain(); listenMaster.connect(c.destination); } readDeviceVolume(); applyMasterGain(); startVolumeWatch(); return listenMaster; }
   function play(key, vol, silent, forceAudible, channel) {
     channel = channel || 'loop'; const liveKey = key + '|' + channel;
-    return buffer(key).then(function (b) {
+    return buffer(key).then(function (b) { const c0 = audioCtx(); return (c0 && c0.state === 'suspended' ? c0.resume().catch(function(){}) : Promise.resolve()).then(function(){ return b; }); }).then(function (b) {
       if (!b) return false;
       const c = audioCtx();
       const prev = live.get(liveKey);                    // 같은 녹음·같은 채널만 끊는다 — 듣기와 루프 재생은 서로 안 겹친다
@@ -326,7 +326,7 @@
       /* 녹음마다 자기 볼륨으로 분리 재생. 듣기 채널은 무가청·동시재생 보정과 따로 그 녹음 볼륨 그대로 */
       try { cur.g.gain.value = cur.channel !== 'loop' ? gainFor(cur.vol, false) : ((silentOut || cur.silent) ? 0 : gainFor(cur.vol, false) * scale); } catch (e) { }
     });
-    if (bgm) { try { bgm.g.gain.setTargetAtTime(silentOut ? 0 : BGM.GAIN, audioCtx().currentTime, 0.05); } catch (e) { } }
+    bgms.forEach(function (b) { try { b.g.gain.setTargetAtTime(silentOut ? 0 : BGM.GAIN * (typeof b.vol === 'number' ? gainFor(b.vol, false) : 1) / Math.sqrt(Math.max(1, bgms.size)), audioCtx().currentTime, 0.05); } catch (e) { } });
   }
   function setOutputMode(mode) { OUTPUT_MODE = (mode === 'silent') ? 'silent' : 'audible'; if (OUTPUT_MODE === 'audible') live.forEach(function (cur) { cur.silent = false; }); /* 0.41.9 무가청 해제하면 재생 중인 내 목소리 바로 들림 */ applyLiveGain(); return OUTPUT_MODE; }
   function setLiveSilent(id, silent) { const cur = live.get(wk(id) + '|loop'); if (cur) { cur.silent = !!silent; applyLiveGain(); } }
@@ -337,32 +337,41 @@
      (mp3 디코더가 앞에 넣는 수십 ms 지연이 있어도 그 구간은 정확히 한 주기). 목소리와 별도 GainNode 로 섞고,
      켤 때·끌 때 서서히 커지고 작아진다. 목소리 stop() 과는 따로 움직인다. */
   const BGM = { names: ['rain', 'waves', 'cosmos'], PAD: 0.5, LOOP: 24, GAIN: 0.7 };
-  let bgm = null, pendingBgm = null;
+  const bgms = new Map(); let pendingBgm = {};   /* 0.41.13 배경음도 녹음마다 따로 */
   function bgmBuffer(name) {
     const key = 'bgm:' + name;
     if (cache.has(key)) return Promise.resolve(cache.get(key));
     return fetch('sounds/' + name + '.mp3').then(function (r) { if (!r.ok) throw new Error('bgm-' + r.status); return r.arrayBuffer(); })
       .then(decode).then(function (b) { cacheSet(key, b); return b; });
   }
-  function startBgm(name) {
-    if (BGM.names.indexOf(name) < 0) { stopBgm(); return Promise.resolve(false); }
-    if (bgm && bgm.name === name) return Promise.resolve(true);
-    pendingBgm = name;
+  function startBgm(name, key, vol) {
+    key = key || 'main';
+    if (BGM.names.indexOf(name) < 0) { stopBgm(key); return Promise.resolve(false); }
+    const cur = bgms.get(key); if (cur && cur.name === name) return Promise.resolve(true);
+    pendingBgm[key] = name;
     return bgmBuffer(name).then(function (b) {
-      if (pendingBgm !== name) return false;                 // 받는 사이 다른 배경음이나 끄기를 골랐다
-      const c = audioCtx(); stopBgm(true);
-      const g = c.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(OUTPUT_MODE === 'silent' ? 0 : BGM.GAIN, c.currentTime, 0.35);
-      const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = BGM.PAD; s.loopEnd = BGM.PAD + BGM.LOOP;
-      s.connect(g); g.connect(masterGain()); s.start(0, BGM.PAD);   // 배경음도 기기 볼륨과 분리
-      bgm = { name: name, s: s, g: g };
+      if (pendingBgm[key] !== name) return false;
+      const c = audioCtx(); stopBgm(key, true);
+      const g = c.createGain(); g.gain.value = 0;
+      const target = OUTPUT_MODE === 'silent' ? 0 : BGM.GAIN * (typeof vol === 'number' ? gainFor(vol, false) : 1) / Math.sqrt(Math.max(1, bgms.size + 1));
+      g.gain.setTargetAtTime(target, c.currentTime, 0.35);
+      const src = c.createBufferSource(); src.buffer = b; src.loop = true; src.loopStart = BGM.PAD; src.loopEnd = BGM.PAD + BGM.LOOP;
+      src.connect(g); g.connect(masterGain()); src.start(0, BGM.PAD);
+      bgms.set(key, { name: name, s: src, g: g, vol: vol });
       return true;
     }).catch(function () { return false; });
   }
-  function stopBgm(keepPending) {
-    if (!keepPending) pendingBgm = null;
-    if (!bgm) return;
-    const b = bgm; bgm = null;
+  function stopBgm(key, keepPending) {
+    if (!key) { Array.from(bgms.keys()).forEach(function (k) { stopBgm(k, keepPending); }); if (!keepPending) pendingBgm = {}; return; }
+    if (!keepPending) delete pendingBgm[key];
+    const b = bgms.get(key); if (!b) return;
+    bgms.delete(key);
     try { const c = audioCtx(); b.g.gain.setTargetAtTime(0, c.currentTime, 0.12); b.s.stop(c.currentTime + 0.5); } catch (e) { }
+  }
+  function syncBgms(list) {   /* list: [{key,name,vol}] 녹음마다 자기 배경음·볼륨으로 분리 */
+    const want = {};
+    (list || []).forEach(function (x) { if (x && x.name && x.name !== 'none') { want[x.key] = x; startBgm(x.name, x.key, x.vol); } });
+    Array.from(bgms.keys()).forEach(function (k) { if (!want[k] && k !== 'preview') stopBgm(k); });
   }
 
   /* ---------- 소원 단위 API ---------- */
@@ -415,8 +424,8 @@
     stop: stop, stopAll: stopAll, stopWish: stopWish, gainFor: gainFor, setOutputMode: setOutputMode, getOutputMode: getOutputMode, setLiveSilent: setLiveSilent,
     isPlaying: function () { return live.size > 0; }, liveCount: function () { return live.size; }, liveInfo: function () { return Array.from(live.values()).map(function(c){return {key:c.key,gain:c.g.gain.value,silent:c.silent,vol:c.vol,channel:c.channel};}); }, MAX_SIMUL: CFG.MAX_SIMUL, ctxState: function () { return ctx ? ctx.state : 'none'; },
     deviceVolume: function () { return readDeviceVolume(); }, deviceComp: deviceComp, COMP_MAX: COMP_MAX,
-    BGM: BGM, startBgm: startBgm, stopBgm: function () { stopBgm(); },
-    bgm: function () { return bgm ? { name: bgm.name, loopStart: bgm.s.loopStart, loopEnd: bgm.s.loopEnd } : null; },
+    BGM: BGM, startBgm: startBgm, stopBgm: stopBgm, syncBgms: syncBgms, bgmCount: function () { return bgms.size; },
+    bgm: function () { const b = bgms.values().next().value; return b ? { name: b.name, loopStart: b.s.loopStart, loopEnd: b.s.loopEnd, count: bgms.size } : null; },
     commitDraft: commitDraft, removeWish: removeWish, hasWish: hasWish, reset: reset,
     _encodeWav: encodeWav, _trim: trim
   };
