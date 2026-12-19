@@ -263,10 +263,18 @@
     return get(key).then(function (ab) {
       if (ab) return ab;
       const parts = key.split(':');
-      if (parts[0] === 'wish' && parts.length === 3) return get('wish:' + parts[2]).then(function (old) { if (old) put(key, old); return old; });
+      if (parts[0] === 'wish' && parts.length === 3) return get('wish:' + parts[2]).then(function (old) {
+        if (old) { put(key, old); return old; }
+        /* 0.41.21 계정이 바뀌어(게스트↔관리자↔회원) 파일 키가 달라져도 같은 녹음을 찾아 전부 재생 */
+        return tx('readonly', function (st2) { return st2.getAllKeys(); }).then(function (keys) {
+          const hit = (keys || []).map(String).filter(function (k) { return k !== key && (k === 'wish:' + parts[2] || (k.indexOf('wish:') === 0 && k.slice(k.lastIndexOf(':') + 1) === parts[2])); })[0];
+          if (!hit) return null;
+          return get(hit).then(function (ab2) { if (ab2) put(key, ab2); return ab2; });
+        }).catch(function () { return null; });
+      });
       if (parts[0] === 'draft') return get(dk()).then(function (d) { return d || get('draft'); });   /* 0.41.13 들어보기: draft 키가 바뀌어도 파일 찾기 */
       return null;
-    }).then(function (ab) { if (!ab) return null; return decode(ab).then(function (b) { cacheSet(key, b); return b; }); });
+    }).then(function (ab) { if (!ab) return null; return decode(ab).catch(function () { return decode(ab); }).then(function (b) { cacheSet(key, b); return b; }).catch(function () { return null; }); }); /* 0.41.21 디코딩 실패 시 한 번 더 시도, 실패해도 다른 녹음 재생은 계속 */
   }
   function gainFor(vol, silent) {
     if (silent) return 0;   /* 0.41.7 무가청: 볼륨을 낮추는 게 아니라 실제 출력 게인 0 */
@@ -358,7 +366,7 @@
       /* 소리 없이 재생: 녹음 버퍼를 실제로 재생하되 출력 게인을 0으로 둔다.
          스피커로는 아무 소리도 나가지 않고, 오디오 포커스도 요청하지 않아
          다른 앱(유튜브·음악)의 소리를 덕킹/중단시키지 않는다. */
-      g.gain.value = channel === 'listen' ? Math.max(0.5, gainFor(vol, false)) : (otherAppMute ? 0 : ((silentOut || silent || externalMute || listenActive()) ? 0 : gainFor(vol, false) / Math.sqrt(loopCount() + 1))); /* 0.41.17 자동 무가청은 다른 앱 실행 시 루프만 */ /* 0.41.16 다른 앱 재생 중엔 자동 무가청 */
+      g.gain.value = channel === 'listen' ? Math.max(0.5, gainFor(vol, false)) : ((silentOut || silent) ? 0 : Math.max(0.15, gainFor(vol, false) / Math.sqrt(loopCount() + 1))); /* 0.41.21 겹쳐 들려도 전부 각각 재생 — 자동 음소거(다른 앱·다른 기능·듣기)가 녹음 루프를 무음으로 만들지 않는다. 무가청을 직접 켠 경우만 소리 0 */
       const s = c.createBufferSource(); s.buffer = b;
       s.connect(g); g.connect(channel === 'loop' ? masterGain() : listenGain());
       if (c.state === 'suspended') c.resume().catch(function () { });
@@ -416,7 +424,7 @@
     const scale = 1 / Math.sqrt(Math.max(1, loopCount()));
     live.forEach(function (cur) {
       /* 녹음마다 자기 볼륨으로 분리 재생. 듣기 채널은 무가청·동시재생 보정과 따로 그 녹음 볼륨 그대로 */
-      try { cur.g.gain.value = cur.channel !== 'loop' ? Math.max(0.5, gainFor(cur.vol, false)) : (otherAppMute ? 0 : ((silentOut || cur.silent || externalMute || listenActive()) ? 0 : Math.max(0.15, gainFor(cur.vol, false) * scale))); } catch (e) { } /* 0.41.20 무가청 꺼짐이면 최소 들리는 크기 보장 */
+      try { cur.g.gain.value = cur.channel !== 'loop' ? Math.max(0.5, gainFor(cur.vol, false)) : ((silentOut || cur.silent) ? 0 : Math.max(0.15, gainFor(cur.vol, false) * scale)); } catch (e) { } /* 0.41.21 무가청 직접 설정 외에는 전부 들리게, 최소 크기 보장 */
     });
     bgms.forEach(function (b) { try { b.g.gain.setTargetAtTime((silentOut || externalMute || otherAppMute || listenActive()) ? 0 : BGM.GAIN * (typeof b.vol === 'number' ? gainFor(b.vol, false) : 1) / Math.sqrt(Math.max(1, bgms.size)), audioCtx().currentTime, 0.05); } catch (e) { } });
   }
@@ -514,6 +522,8 @@
     listenWish: function (id, vol) { return play(wk(id), vol, false, true, 'listen'); }, setLiveVolume: setLiveVolume,
     setAccount: function (a) { acct = String(a || 'guest').replace(/[^a-zA-Z0-9_-]/g, '') || 'guest'; cache.clear(); },
     stop: stop, stopAll: stopAll, stopWish: stopWish, gainFor: gainFor, setOutputMode: setOutputMode, getOutputMode: getOutputMode, setLiveSilent: setLiveSilent, setExternalMute: function(v, src){ src = src || 'default'; if (v) externalMuteSrc.add(src); else externalMuteSrc.delete(src); externalMute = externalMuteSrc.size > 0; applyLiveGain(); return externalMute; }, clearExternalMute: function(){ externalMuteSrc.clear(); externalMute = false; applyLiveGain(); }, externalMuteInfo: function(){ return Array.from(externalMuteSrc); }, listenActive: listenActive, otherAppMute: function(){ return checkOtherApp(); }, setOtherAppMute: function(v){ otherAppMute=!!v; applyLiveGain(); return otherAppMute; },
+    /* 0.41.21 워치독: 재생 중이어야 할 녹음 중 빠진 것만 골라 다시 시작한다(전부 동시 재생 보장, 이미 도는 건 건드리지 않아 최적화) */
+    ensureWishes: function (list) { let started = 0; (list || []).slice(0, 100).forEach(function (w) { const k = wk(w.id) + '|loop', cur = live.get(k); if (cur) { cur.vol = w.vol; cur.silent = !!w.silent; } else { started++; play(wk(w.id), w.vol, !!w.silent, false, 'loop').catch(function () {}); } }); if (list && list.length) { const c = audioCtx(); if (c && c.state !== 'running') c.resume().catch(function () {}); applyLiveGain(); } return started; },
     isPlaying: function () { return live.size > 0; }, liveCount: function () { return live.size; }, liveInfo: function () { return Array.from(live.values()).map(function(c){return {key:c.key,gain:c.g.gain.value,silent:c.silent,vol:c.vol,channel:c.channel};}); }, MAX_SIMUL: CFG.MAX_SIMUL, ctxState: function () { return ctx ? ctx.state : 'none'; },
     deviceVolume: function () { return readDeviceVolume(); }, deviceComp: deviceComp, COMP_MAX: COMP_MAX,
     BGM: BGM, startBgm: startBgm, stopBgm: stopBgm, syncBgms: syncBgms, bgmCount: function () { return bgms.size; },

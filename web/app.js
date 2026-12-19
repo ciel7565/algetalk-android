@@ -156,7 +156,6 @@
     if (st.rerecordId && ['record3', 'playsetup', 'volume', 'faq', 'unlock'].indexOf(route) < 0) st.rerecordId = null;   // 다시 녹음 흐름을 벗어남
     if (route === 'reader' && st.route !== 'reader' && extra && extra.bookId && extra.bookId !== st.lastBook) { st.chapter = 0; st.lastBook = extra.bookId; }
     stopRecTimer();
-    if (route === 'home') playAllSent();   /* 0.41.19 홈에서는 우주로 보내기 한 목록 전부 재생 */
     render();
     if (changed && contentEl()) contentEl().scrollTop = 0;
     /* 0.41.8: 15초 뒤 시작(arm)이면 카운트다운, 그 밖에는 진입 즉시 녹음 시작 */
@@ -408,24 +407,11 @@
       EN.playWish(w.id, v, !!(st.settings.muted || w.silent))   /* 무가청을 누른 녹음만 소리 0·공명 주파수 재생 */.then(ok => { if (ok && !w.audio) { w.audio = true; save(); } }).catch(() => { });
     });
   }
-  /* 0.41.19 무가청 시에도 소리만 0이고 재생은 무한히 계속된다 — 정지 상태였어도 다시 켜서 돌린다 */
-  function playAllSilent() {
-    st.settings.muted = true; st.settings.silent = true;
-    if (EN && EN.setOutputMode) EN.setOutputMode('silent');
-    st.wishes.forEach(w => { if (w.status !== 'done') w.status = 'playing'; });
-    st.playing = true; if (!nextPlayAt) nextPlayAt = Date.now() + 8000;
-    playAllPlaying(); syncKeepAlive(); syncBgm();
-  }
-  /* 0.41.19 홈에서는 목록 중 우주로 보내기 한 건 전부 재생 (이루어짐 제외, 최대 100개) */
-  function playAllSent() {
-    if (!st.wishes.length) return;
-    st.wishes.forEach(w => { if (w.status !== 'done') w.status = 'playing'; });
-    st.playing = true; if (!nextPlayAt) nextPlayAt = Date.now() + 8000;
-    playAllPlaying(); syncKeepAlive(); syncBgm();
-  }
   function wishVol(w) { return (w && typeof w.vol === 'number') ? w.vol : st.settings.volume; }
   /* 0.41.18 내 소원 목록에서 무가청 해제하고 재생하면 모든 녹음본이 각각 자기 볼륨으로 재생된다 */
   function playAllAudible() {
+    if (EN && EN.clearExternalMute) EN.clearExternalMute(); /* 0.41.20 명시적 해제 시 쌓인 외부 음소거 전부 해제 */
+    if (EN && EN.ensureRunning) EN.ensureRunning();
     st.settings.muted = false; st.settings.silent = false; if (st.draft) st.draft.silent = false;
     if (EN && EN.setOutputMode) EN.setOutputMode('audible');
     st.wishes.forEach(w => { if (w.status !== 'done') { w.status = 'playing'; w.silent = false; } });
@@ -658,9 +644,10 @@
       toast('재생을 멈췄어요 · 실제 앱에서는 바로 닫혀요', 'moon');
     },
     'output-mode': () => { if (!EN) { toast('이 기기에서는 설정할 수 없어요', 'info'); return; }
+      if (!st.settings.muted && playingWishes().length && playingWishes().every(w => w.silent)) { playAllAudible(); render(); save(); toast('무가청 꺼짐 · 모든 녹음 목소리가 들려요', 'waves'); return; } /* 0.41.20 꺼짐인데 개별 무가청으로 무음이던 케이스 */
       const next = (EN.getOutputMode && EN.getOutputMode() === 'silent') ? 'audible' : 'silent';
       EN.setOutputMode(next); st.settings.muted = (next === 'silent');
-      if (next === 'audible') playAllAudible(); else playAllSilent();   /* 0.41.19 무가청이어도 재생은 무한히 계속 */
+      if (next === 'audible') playAllAudible();   /* 0.41.18 무가청 해제 시 모든 녹음 각각 재생 */
       render();
       save(); toast(next === 'silent' ? '무가청 켜짐 · 소리 0으로 재생, 전달 카운트는 계속 쌓여요' : '무가청 꺼짐 · 내 녹음 목소리가 들려요', next === 'silent' ? 'moon' : 'waves'); },
     'faq-toggle': (el) => { const i = +el.dataset.i; st.faqOpen = st.faqOpen === i ? -1 : i; render(); },
@@ -861,8 +848,9 @@
     st.sleepUntil = m > 0 ? Date.now() + m * 60000 : 0;
   }
   function endSleep() {
-    const was = false;   /* 0.41.19 수면 타이머가 끝나도 멈추지 않는다 — 소비자가 일시정지를 누를 때만 멈춤 */
+    const was = st.playing;
     st.sleepUntil = 0; st.settings.sleep = false;
+    if (was) { st.playing = false; st.genieState = 'sleep'; if (EN) EN.stop(); }
     save();
     if (canRedraw()) render(); else syncBgm();
     if (was) toast('수면 타이머가 끝나 재생을 멈췄어요', 'moon');
@@ -921,6 +909,7 @@
     }
     /* 0.41.18 시간대·10,800번 목표와 상관없이 쉬지 않고 계속 전달한다 (목표는 표시일 뿐 멈춤 조건이 아님) */
     const now = Date.now();
+    if (tickN % 8 === 0 && EN && EN.ensureWishes) EN.ensureWishes(playingWishes().slice(0, 100).map(w => ({ id: w.id, vol: (typeof w.vol === 'number' ? w.vol : st.settings.volume), silent: !!(st.settings.muted || w.silent) }))); /* 0.41.21 2초마다 빠진 녹음만 다시 시작해 전부 동시 재생 보장 */
     if (!nextPlayAt) nextPlayAt = now + 8000;
     if (now >= nextPlayAt) {
       const cycles = Math.floor((now - nextPlayAt) / 8000) + 1;
@@ -955,7 +944,7 @@
       if (C && C.Plugins && C.Plugins.App && C.Plugins.App.exitApp) { C.Plugins.App.exitApp(); return true; }
       return false;
     },
-    pause: function () { if (st.playing) { syncKeepAlive(); playAllPlaying(); } },   /* 0.41.19 백그라운드로 가도 멈추지 않음 — 일시정지 버튼으로만 멈춤 */
+    pause: function () { if (st.playing && (!st.settings || st.settings.backgroundPlay !== false)) { syncKeepAlive(); return; } if (EN) { EN.stop(); EN.stopBgm(); } },
     stopFromNotification: function () { st.playing = false; st.genieState = 'sleep'; if (EN) { EN.stopAll(); EN.stopBgm(); } releaseWakeLock(); syncKeepAlive(); save(); if (canRedraw()) render(); },
     // 다른 앱이 소리를 내서 오디오 포커스를 잃었을 때 — 재생을 멈춘 상태로 둔다
     onFocusLost: function () { /* 다른 앱 소리와 연동하지 않는다 — 포커스를 잃어도 재생 유지 */ }

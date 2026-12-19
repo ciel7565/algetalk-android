@@ -634,7 +634,7 @@
           const gn = ac.createGain(); gn.gain.value = 0.0;
           gn.gain.linearRampToValueAtTime(0.075, ac.currentTime + 0.8);
           srcN.connect(flt); flt.connect(gn); gn.connect(ac.destination); srcN.start();
-          crackle = { ac: ac, gn: gn }; if (window.ATEngine && ATEngine.setExternalMute) ATEngine.setExternalMute(true); /* 0.41.14 부적 소리 분리 */
+          crackle = { ac: ac, gn: gn }; if (window.ATEngine && ATEngine.setExternalMute) ATEngine.setExternalMute(true, 'talisman'); /* 0.41.14 부적 소리 분리 */
         }
       } catch (e) { crackle = null; }
       let phase = -1, burst = false;
@@ -688,7 +688,7 @@
         else {
           fx.clearRect(0, 0, FW, FH);
           if (stageEl) { stageEl.classList.remove('is-shaking'); stageEl.style.transform = ''; }
-          if (crackle) { try { crackle.gn.gain.linearRampToValueAtTime(0.0001, crackle.ac.currentTime + 0.6); setTimeout(() => { if (window.ATEngine && ATEngine.setExternalMute) ATEngine.setExternalMute(false); try { crackle.ac.close(); } catch (e) { /* 이미 닫힘 */ } }, 800); } catch (e) { /* 무시 */ } }
+          if (crackle) { try { crackle.gn.gain.linearRampToValueAtTime(0.0001, crackle.ac.currentTime + 0.6); setTimeout(() => { if (window.ATEngine && ATEngine.setExternalMute) ATEngine.setExternalMute(false, 'talisman'); try { crackle.ac.close(); } catch (e) { /* 이미 닫힘 */ } }, 800); } catch (e) { /* 무시 */ } }
           finish();
         }
       }

@@ -909,6 +909,7 @@
     }
     /* 0.41.18 시간대·10,800번 목표와 상관없이 쉬지 않고 계속 전달한다 (목표는 표시일 뿐 멈춤 조건이 아님) */
     const now = Date.now();
+    if (tickN % 8 === 0 && EN && EN.ensureWishes) EN.ensureWishes(playingWishes().slice(0, 100).map(w => ({ id: w.id, vol: (typeof w.vol === 'number' ? w.vol : st.settings.volume), silent: !!(st.settings.muted || w.silent) }))); /* 0.41.21 2초마다 빠진 녹음만 다시 시작해 전부 동시 재생 보장 */
     if (!nextPlayAt) nextPlayAt = now + 8000;
     if (now >= nextPlayAt) {
       const cycles = Math.floor((now - nextPlayAt) / 8000) + 1;

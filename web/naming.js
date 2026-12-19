@@ -349,7 +349,7 @@
   }
   function speakText(v, lang){
     v=String(v||'').trim(); if(!v) return;
-    if(window.ATEngine && ATEngine.setExternalMute){ ATEngine.setExternalMute(true); setTimeout(function(){ATEngine.setExternalMute(false);}, Math.max(1500, v.length*450)); } /* 0.41.14 발음 소리 분리 */
+    if(window.ATEngine && ATEngine.setExternalMute){ ATEngine.setExternalMute(true, 'naming'); setTimeout(function(){ATEngine.setExternalMute(false, 'naming');}, Math.max(1500, v.length*450)); } /* 0.41.14 발음 소리 분리 */
     try{ const b=window.ATNativeAudio;
       if(b && b.speak){ if(b.speak(v, lang||'ko-KR')) return; A().toast('음성 데이터가 없어요 · 기기 설정에서 음성 데이터를 설치해 주세요','info'); return; }
     }catch(e){}

@@ -76,7 +76,7 @@ public class MainActivity extends Activity {
     private final AudioManager.OnAudioFocusChangeListener focusListener =
         new AudioManager.OnAudioFocusChangeListener() {
             @Override public void onAudioFocusChange(int change) {
-                if (keepPlaying) {   /* 0.41.16 다른 앱과 겹치면 자동 무가청, 포커스 돌아오면 복원 */
+                if (true) {   /* 0.41.21 포커스를 잃어도 재생을 멈추지 않는다 — 겹쳐 들려도 전부 각각 재생 보장 */
                     final boolean lost = change == AudioManager.AUDIOFOCUS_LOSS
                         || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
                         || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK;
