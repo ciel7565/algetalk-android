@@ -1429,7 +1429,7 @@
     game.itemsGot++;
     if (G === game) { itemBanner(it); float(got.r, got.c, it.badge + ' ' + it.name + '!', 'is-item'); itemPop(got.r, got.c, it); fxRing(got.r, got.c, it.color); setTimeout(() => fxRing(got.r, got.c, '#fff'), 110); fxBurst(got.r, got.c, it.color, 30, 2.0); fxBurst(got.r, got.c, '#FFD27A', 16, 1.5); fxBurst(got.r, got.c, '#FF9DE2', 12, 1.8); /* 0.33.3 중복 폭발 통합 */ sndItem(got.item); luxItemFx(game, got, it); }
     if (got.item === 'life') {
-      /* 0.41.2 무한 스테이지만: 소비자 아이템 목숨은 한 판 누적 +1까지만 늘어난다(부활로 써도 다시 늘지 않음, 입장 하트도 더 쌓이지 않음). 관리자만 무제한. 일반 스테이지 1~999는 기존대로 한도 없이 누적. */
+      /* 0.41.3 무한 스테이지만: 소비자 아이템 목숨은 한 판 누적 +1까지만 늘어난다(부활로 써도 다시 늘지 않음, 입장 하트도 더 쌓이지 않음). 관리자만 무제한. 일반 스테이지 1~999는 기존대로 한도 없이 누적. */
       const infCap = game.mode === 'inf' && !game.admin && (game.lifeBonus || 0) >= 1;
       if (infCap) {
         if (G === game) banner('♥ 목숨 상한 (' + lifeLabel(game) + ')', '무한모드에서는 아이템 목숨이 1개까지만 늘어나요 · 관리자만 무제한이에요', 'is-life');

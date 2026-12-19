@@ -392,42 +392,76 @@
     return (await adminHash(pw, rec.salt || '')) === rec.hash;
   }
   function adminSheet(mode) {
-    const bd = document.createElement('div'); bd.className = 'sheet-backdrop';
+    if (mode !== 'change' && st.admin) { toast('이미 로그인되어 있어요', 'shield'); return; }
+    const oldSheet = phone.querySelector('.sheet-backdrop[data-login-sheet]'); if (oldSheet) oldSheet.remove();
+    const bd = document.createElement('div'); bd.className = 'sheet-backdrop'; bd.dataset.loginSheet = '1';
     const isChange = mode === 'change';
     if (isChange && !st.admin) { toast('로그인 후 이용할 수 있어요', 'info'); return; }
     bd.innerHTML = '<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>' +
       '<h2 class="h2">' + (isChange ? '비밀번호 변경' : '로그인') + '</h2>' +
       '<p class="cap" style="margin:0">' + (isChange ? '현재 비밀번호를 확인한 뒤 새 비밀번호로 바꿔요. 새 비밀번호는 해시로만 이 기기에 저장돼요.' : '아이디와 비밀번호를 입력해 주세요. 지금은 로그인 없이도 모든 기능을 무료로 쓸 수 있어요.') + '</p>' +
-      (isChange ? '' : '<div class="field"><label>아이디</label><input class="input" id="admId" autocomplete="username" placeholder="아이디"></div>') +
+      (isChange ? '' : '<div class="field"><label>아이디</label><input class="input" id="admId" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="아이디"></div>') +
       '<div class="field"><label>' + (isChange ? '현재 비밀번호' : '비밀번호') + '</label><input class="input" id="admPw" type="password" autocomplete="current-password"></div>' +
       (isChange ? '<div class="field"><label>새 비밀번호 (4자 이상)</label><input class="input" id="admPw2" type="password" autocomplete="new-password"></div>' : '') +
       '<button class="btn btn--primary" id="admOk">' + (isChange ? '비밀번호 변경' : '로그인') + '</button>' +
       '<button class="btn btn--ghost" data-sheet="cancel">취소</button></div>';
-    bd.addEventListener('click', async e => {
-      if (e.target === bd || e.target.closest('[data-sheet]')) { bd.remove(); return; }
-      if (e.target.closest('#admOk')) {
-        const pw = bd.querySelector('#admPw').value;
+    let busy = false;
+    async function submit() {
+      if (busy) return;
+      const okBtn = bd.querySelector('#admOk');
+      const pwEl = bd.querySelector('#admPw'), pw = pwEl ? pwEl.value : '';
+      busy = true; if (okBtn) { okBtn.disabled = true; okBtn.textContent = '확인 중…'; }
+      try {
         if (isChange) {
           const pw2 = bd.querySelector('#admPw2').value;
           if (!(await adminVerify(pw))) { toast('현재 비밀번호가 맞지 않아요', 'info'); return; }
           if (pw2.length < 4) { toast('새 비밀번호는 4자 이상으로 정해 주세요', 'info'); return; }
           const salt = Math.random().toString(36).slice(2, 10);
-          try { localStorage.setItem(ADMIN_KEY, JSON.stringify({ salt: salt, hash: await adminHash(pw2, salt) })); } catch (err) { }
+          const rec = JSON.stringify({ salt: salt, hash: await adminHash(pw2, salt) });
+          localStorage.setItem(ADMIN_KEY, rec);
+          if (localStorage.getItem(ADMIN_KEY) !== rec) { toast('비밀번호를 저장하지 못했어요', 'info'); return; }
           bd.remove(); toast('비밀번호를 바꿨어요', 'check'); return;
         }
-        const id = bd.querySelector('#admId').value.trim();
-        if (!id || !pw) { toast('아이디와 비밀번호를 입력해 주세요', 'info'); return; }
+        const idEl = bd.querySelector('#admId');
+        const id = idEl ? idEl.value.trim().toLowerCase() : '';
+        if (!id || !pw) { toast('아이디와 비밀번호를 입력해 주세요', 'info'); if (!id && idEl) idEl.focus(); else if (pwEl) pwEl.focus(); return; }
         if (id === 'admin') {
-          if (!(await adminVerify(pw))) { toast('아이디 또는 비밀번호가 맞지 않아요', 'info'); return; }
-          st.admin = true; st.user.premium = true; save(); bd.remove(); render();
+          if (!(await adminVerify(pw))) { toast('아이디 또는 비밀번호가 맞지 않아요', 'info'); if (pwEl) { pwEl.value = ''; pwEl.focus(); } return; }
+          st.admin = true; st.user.premium = true; saveNow(); bd.remove(); render();
           toast('관리자 모드로 로그인했어요 · 모든 기능 무제한 무료', 'shield');
           return;
         }
+        if (pwEl) pwEl.value = '';
         toast('로그인 기능은 준비 중입니다 · 지금은 로그인 없이 모든 기능을 무료로 쓸 수 있어요', 'info');
+      } catch (err) {
+        toast('로그인 중 오류가 생겼어요 · 다시 시도해 주세요', 'info');
+      } finally {
+        busy = false;
+        if (okBtn && bd.isConnected) { okBtn.disabled = false; okBtn.textContent = isChange ? '비밀번호 변경' : '로그인'; }
       }
+    }
+    bd.addEventListener('click', e => {
+      if (e.target === bd || e.target.closest('[data-sheet]')) { if (!busy) bd.remove(); return; }
+      if (e.target.closest('#admOk')) submit();
+    });
+    bd.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      if (e.target.id === 'admId') { const pwEl = bd.querySelector('#admPw'); if (pwEl) pwEl.focus(); return; }
+      if (e.target.id === 'admPw' && isChange) { const pw2 = bd.querySelector('#admPw2'); if (pw2) { pw2.focus(); return; } }
+      submit();
     });
     phone.appendChild(bd);
     const first = bd.querySelector(isChange ? '#admPw' : '#admId'); if (first) first.focus();
+  }
+  function adminLogout() {
+    if (!st.admin) { toast('로그인되어 있지 않아요', 'info'); return; }
+    st.admin = false; st.user.premium = false;
+    st.history = (st.history || []).filter(r => r !== 'adminpage');
+    const open = phone.querySelector('.sheet-backdrop[data-login-sheet]'); if (open) open.remove();
+    saveNow();
+    if (st.route === 'adminpage') { st.route = 'mypage'; navDir = 'back'; }
+    render(); toast('로그아웃했어요', 'user');
   }
   if (st.admin) st.user.premium = true;   // 관리자 모드 유지 (앱 재시작 시에도)
 
@@ -435,7 +469,7 @@
     back, noop: () => toast('이 동작은 실제 앱에서 이어져요', 'info'),
     'login-id': () => adminSheet('login'),
     'admin-change': () => adminSheet('change'),
-    'admin-logout': () => { st.admin = false; st.user.premium = false; save(); render(); toast('로그아웃했어요', 'user'); },
+    'admin-logout': adminLogout,
     login: () => toast('로그인 기능은 준비 중입니다 · 지금은 로그인 없이 모든 기능을 무료로 쓸 수 있어요', 'info'),
     'guest-start': () => { st.onboarded = true; toast('환영해요, 주인님', 'sparkle'); go('reminder'); },
     verify: () => toast('본인인증 기능은 준비 중입니다 · 인증 없이도 모든 기능을 무료로 쓸 수 있어요', 'info'),
@@ -603,6 +637,37 @@
   function dotDate(addDays) { const d = new Date(); d.setDate(d.getDate() + (addDays || 0)); return AT.dayKey(d).replace(/-/g, '.'); }   // 결제 기록용 오늘(+n일) 날짜
   function rotate(d) { const p = playingWishes(); if (p.length < 2) { toast('순환할 다른 소원이 없어요', 'info'); return; } let i = p.findIndex(w => w.id === st.currentWish); i = (i + d + p.length) % p.length; st.currentWish = p[i].id; st.loopPct = 0; render(); }
 
+  /* ---------- 첫 화면·탭 스와이프 ----------
+     온보딩 1→2→로그인, 홈 등 주요 탭 좌우 이동. 입력·버튼·칩·탭바·시트·알지팡 판 위와
+     세로 스크롤에서는 동작하지 않는다. */
+  const SWIPE_TABS = ['home', 'tal', 'naming', 'pang', 'fortune', 'sns'];
+  function swipeTarget(route, dir) {           // dir: -1 왼쪽으로 밀기(다음), +1 오른쪽으로 밀기(이전)
+    const flow = { onboarding1: [null, 'onboarding2'], onboarding2: ['onboarding1', 'signin'], signin: ['onboarding2', null], reminder: ['signin', null] };
+    if (flow[route]) return dir < 0 ? flow[route][1] : flow[route][0];
+    const i = SWIPE_TABS.indexOf(route);
+    if (i < 0 || route === 'pang') return null;   // 알지팡은 판 조작과 겹쳐 제외
+    const j = i + (dir < 0 ? 1 : -1);
+    return (j >= 0 && j < SWIPE_TABS.length) ? SWIPE_TABS[j] : null;
+  }
+  let swipeStart = null;
+  phone.addEventListener('touchstart', e => {
+    if (!e.touches || e.touches.length !== 1) { swipeStart = null; return; }
+    if (e.target.closest('input,textarea,select,button,.tabbar,.subnav,.chips,.sheet-backdrop,.pang-board,[data-no-swipe]')) { swipeStart = null; return; }
+    const t = e.touches[0];
+    swipeStart = { x: t.clientX, y: t.clientY, at: Date.now(), route: st.route };
+  }, { passive: true });
+  phone.addEventListener('touchend', e => {
+    if (!swipeStart || !e.changedTouches || !e.changedTouches.length) { swipeStart = null; return; }
+    const t = e.changedTouches[0], dx = t.clientX - swipeStart.x, dy = t.clientY - swipeStart.y;
+    const dt = Date.now() - swipeStart.at, route = swipeStart.route;
+    swipeStart = null;
+    if (route !== st.route || dt > 700) return;
+    if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const target = swipeTarget(route, dx < 0 ? -1 : 1);
+    if (target) go(target, null, SWIPE_TABS.indexOf(target) >= 0 && SWIPE_TABS.indexOf(route) >= 0 ? 'tab' : null);
+  }, { passive: true });
+  phone.addEventListener('touchcancel', () => { swipeStart = null; }, { passive: true });
+
   /* ---------- 이벤트 ---------- */
   phone.addEventListener('click', e => {
     const t = e.target.closest('[data-go],[data-act],[data-tpl],[data-set]'); if (!t || !phone.contains(t)) return;
@@ -697,7 +762,7 @@
   /* ---------- 네이티브 셸 훅 (android-lite MainActivity, Capacitor backButton) ---------- */
   window.ATApp = {
     go: go, back: back, state: () => st, save: saveNow, toast: toast,
-    sheet: sheet, choiceSheet: choiceSheet, render: render, cheerBurst: cheerBurst, showAd: showAd, openUrl: openUrl, canRedraw: canRedraw, phone: phone,
+    sheet: sheet, choiceSheet: choiceSheet, _swipeTarget: swipeTarget, _adminLogout: adminLogout, render: render, cheerBurst: cheerBurst, showAd: showAd, openUrl: openUrl, canRedraw: canRedraw, phone: phone,
     refresh: function () { if (canRedraw()) render(); },   // 서버 동기화(sync.js)가 새 값을 받은 뒤 다시 그린다
     handleBack: function () {
       if (phone.querySelector('.ov-hold')) return true;      // 부적을 태우는 중에는 뒤로가기를 받지 않는다
