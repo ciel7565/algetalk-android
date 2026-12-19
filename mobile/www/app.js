@@ -688,6 +688,9 @@
     'setup-play': () => { acts['rec-play'](); if (st.route==='playsetup') render(); },
     'rec-play': () => {
       if (!EN) { toast('재생하지 못했어요', 'info'); return; }
+      /* 0.41.23 들어보기 중복 클릭 방지 — 재생 중 재클릭·폴백으로 두 번 들리지 않게 한 번만 재생 */
+      if (st._recPlayBusy && EN.listenActive && EN.listenActive()) return;
+      st._recPlayBusy = true; setTimeout(() => { st._recPlayBusy = false; }, 1200);
       st.draft.silent = false; st.settings.muted = false; if (EN.setOutputMode) EN.setOutputMode('audible'); save();
       if (EN.ensureRunning) EN.ensureRunning();
       /* 0.41.13 들어보기 무음 수정: draft → 등록된 녹음 → 최근 녹음 순으로 찾고,
@@ -703,6 +706,9 @@
     listen: (el) => {                                        // 0.41.12 듣기를 누르면 무가청이 해제되고 내 목소리가 들린다
       const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return;
       if (!EN) { toast('녹음이 없는 소원이에요 · 다시 녹음하면 들을 수 있어요', 'mic'); return; }
+      /* 0.41.23 녹음 상세 듣기 버튼도 클릭 한 번에 재생 한 번만 — 재생 중 재클릭 무시 */
+      if (st._listenBusyId === w.id && EN.listenActive && EN.listenActive()) return;
+      st._listenBusyId = w.id; setTimeout(() => { if (st._listenBusyId === w.id) st._listenBusyId = null; }, 1200);
       w.silent = false; st.settings.muted = false; if (EN.setOutputMode) EN.setOutputMode('audible');
       if (EN.setLiveSilent) EN.setLiveSilent(w.id, false);
       saveNow(); render();

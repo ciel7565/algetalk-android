@@ -158,7 +158,7 @@
     if (bgmMaster) bgmMaster.gain.setTargetAtTime((sndSet.mute || bgmOtherActive) ? 0 : volGain(sndSet.bgmVol, 0.55) * bgmDuck * bgmFeverGain, t, 0.08);
   }
   function audio() {
-    try { if (window.ATEngine && ATEngine.setExternalMute) ATEngine.setExternalMute(true, 'pang'); /* 0.41.14 알지팡 소리와 녹음 재생이 합쳐 들리지 않게 */
+    try { /* 0.41.23 알지팡 볼륨과 녹음 볼륨 완전 분리 — 알지팡 소리가 녹음 재생 볼륨을 건드리지 않는다 */
       if (!AC) {
         AC = new (window.AudioContext || window.webkitAudioContext)();
         master = AC.createGain(); master.gain.value = volGain(sndSet.sfxVol, 0.95);
@@ -703,7 +703,7 @@
     return p;
   }
   const premium = st => !!st.admin || !!(st.user && st.user.premium); /* 0.41.22 관리자 전 해금 */
-  const infUnlocked = st => !!P(st).cleared999;   /* 0.37.1 999 클리어시에만 무한모드 입장 가능(관리자도 동일) */
+  const infUnlocked = st => !!st.admin || !!P(st).cleared999;   /* 0.41.23 관리자만 999 클리어 없이 무한모드 입장 해금, 소비자는 999 클리어 필요 */
   const scoreText = score => Number.isFinite(+score) && +score > 0 ? String(Math.floor(+score)) : '0';
   const fmtScore = score => { const t = String(score == null ? '0' : score).replace(/[^0-9]/g, '') || '0'; return t.replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
   /* 0.36.2 랭킹 등록은 회원 등록 시에만 가능 — 회원 등록 = 광장 이름 등록(서버 회원 이름).
@@ -2075,7 +2075,7 @@ game.freezeUntil = game.mode === 'inf' ? Math.max(game.freezeUntil, Date.now() +
       if (p.h > 0) { clearInterval(nextIv); if (A().canRedraw()) A().render(); } else el.textContent = nextHeart(p);
     }, 1000);
   };
-  X.leave.pang = function () { clearInterval(nextIv); stopGame(); if (window.ATEngine && ATEngine.setExternalMute) ATEngine.setExternalMute(false, 'pang'); };
+  X.leave.pang = function () { clearInterval(nextIv); stopGame(); /* 0.41.23 알지팡을 나가도 녹음 볼륨·재생은 그대로 */ };
   X.back.push(function (st) {
     if (st.route !== 'pang' || !playing()) return false;
     X.acts['pg-quit'](); return true;

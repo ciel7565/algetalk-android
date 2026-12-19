@@ -356,6 +356,8 @@
       const prev = live.get(liveKey);
       /* 0.41.18 루프 채널은 쉬지 않고 계속 돈다 — 이미 재생 중이면 끊고 다시 시작하지 않고 볼륨·무가청만 갱신 */
       if (prev && channel === 'loop') { prev.vol = vol; prev.silent = forceAudible ? false : !!silent; applyLiveGain(); return true; }
+      /* 0.41.23 들어보기·듣기는 클릭 한 번에 딱 한 번만 — 같은 녹음이 이미 듣기 채널에서 재생 중이면 다시 시작하지 않는다 */
+      if (prev && channel === 'listen') return true;
       if (prev) { try { prev.s.stop(); } catch (e) { } live.delete(liveKey); }
       /* 0.41.14 듣기는 한 번에 하나만 — 이전 듣기를 끊고, 듣는 동안 루프·배경음은 무음이라 합쳐 들리지 않는다 */
       if (channel === 'listen') live.forEach(function (v, k) { if (v.channel === 'listen') { try { v.s.stop(); } catch (e) {} live.delete(k); } });
@@ -372,8 +374,8 @@
       if (c.state === 'suspended') c.resume().catch(function () { });
       /* 0.41.18 루프 재생은 파일 전체를 쉬지 않고 반복(백그라운드 틱이 늦어도 끊기지 않음),
          들어보기·듣기는 반복 없이 딱 한 번만 온전히 재생 */
-      s.loop = channel === 'loop'; let listenTimer = null;
-      s.start();
+      s.loop = channel === 'loop'; if (channel !== 'loop') { s.loopStart = 0; s.loopEnd = 0; } let listenTimer = null;
+      s.start(); if (channel === 'listen') { try { s.stop(c.currentTime + Math.max(0.05, b.duration) + 0.05); } catch (e) {} } /* 0.41.23 한 번 재생 후 확실히 종료, 반복 없음 */
       /* 오디오 포커스를 요청하지 않는다 — 다른 앱 소리를 끊거나 덕킹하지 않는다 */
       const cur = { s: s, g: g, key: key, vol: vol, silent: forceAudible ? false : !!silent, channel: channel, dur: b.duration, timer: listenTimer };
       live.set(liveKey, cur); if (channel === 'loop') current = cur; applyLiveGain();
