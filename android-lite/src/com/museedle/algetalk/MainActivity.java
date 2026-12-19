@@ -231,7 +231,7 @@ public class MainActivity extends Activity {
                         }
                         return false;
                     } catch (Exception ignored2) {
-                        return cfgs.size() > (ownPlaying ? 1 : 0);
+                        return false; /* 0.41.20 자기 재생 구성이 여러 개면 다른 앱으로 오인해 영구 무음되던 버그 — UID를 못 읽으면 포커스 콜백만 믿는다 */
                     }
                 }
             } catch (Exception ignored) { }

@@ -286,7 +286,7 @@
            그러면 소리는 스피커로 나가지 않고 재생·전달 카운트만 쌓인다(무가청 재생). */
   let OUTPUT_MODE = 'audible';          // 'audible' = 앱 볼륨으로 재생 / 'silent' = 소리 없이 카운트만
   let master = null, listenMaster = null, bgmMaster = null;   /* 0.41.16 기능마다 출력 분리: 녹음 루프/듣기/배경음 */
-  let externalMute = false, externalMuteCount = 0; /* 다른 기능 소리와 합쳐 들리지 않게 — 겹친 요청은 개수 세어 해제 */
+  let externalMute = false; const externalMuteSrc = new Set(); /* 0.41.20 기능별 토큰 — 같은 기능이 여러 번 켜도 한 번만, 끄면 확실히 풀린다(카운터 누적 무음 버그 수정) */
   let otherAppMute = false; /* 0.41.16 다른 앱 소리 감지 시 자동 무가청(게인 0, 재생·전달 계속), 끝나면 복원 */
   function listenActive() { let n=0; live.forEach(function(c){ if(c.channel==='listen') n++; }); return n>0; }
   /* ---------- 기기(스마트폰) 볼륨과 분리 ----------
@@ -307,9 +307,8 @@
     return Math.min(COMP_MAX, 1 / devVol);
   }
   function applyMasterGain() {
-    if (!master || !ctx) return;
-    try { master.gain.setTargetAtTime(deviceComp(), ctx.currentTime, 0.03); }
-    catch (e) { master.gain.value = deviceComp(); }
+    if (!ctx) return;
+    if (master) { try { master.gain.setTargetAtTime(deviceComp(), ctx.currentTime, 0.03); } catch (e) { master.gain.value = deviceComp(); } }
     if (listenMaster) { try { listenMaster.gain.setTargetAtTime(deviceComp(), ctx.currentTime, 0.03); } catch (e) { listenMaster.gain.value = deviceComp(); } }
     if (bgmMaster) { try { bgmMaster.gain.setTargetAtTime(deviceComp(), ctx.currentTime, 0.03); } catch (e) { bgmMaster.gain.value = deviceComp(); } }
   }
@@ -320,6 +319,7 @@
       const before = devVol; readDeviceVolume();
       if (before !== devVol) applyMasterGain();
       checkOtherApp();   /* 0.41.16 다른 앱 소리와 겹치지 않게 자동 무가청/복원 */
+      if (ctx && ctx.state !== 'running' && live.size > 0) ctx.resume().catch(function(){}); /* 0.41.20 컨텍스트 잠들면 재생 중인데 무음이던 것 자가 복구 */
     }, 300);
   }
   function stopVolumeWatch() { if (compTimer) { clearInterval(compTimer); compTimer = null; } }
@@ -416,7 +416,7 @@
     const scale = 1 / Math.sqrt(Math.max(1, loopCount()));
     live.forEach(function (cur) {
       /* 녹음마다 자기 볼륨으로 분리 재생. 듣기 채널은 무가청·동시재생 보정과 따로 그 녹음 볼륨 그대로 */
-      try { cur.g.gain.value = cur.channel !== 'loop' ? Math.max(0.5, gainFor(cur.vol, false)) : (otherAppMute ? 0 : ((silentOut || cur.silent || externalMute || listenActive()) ? 0 : gainFor(cur.vol, false) * scale)); } catch (e) { }
+      try { cur.g.gain.value = cur.channel !== 'loop' ? Math.max(0.5, gainFor(cur.vol, false)) : (otherAppMute ? 0 : ((silentOut || cur.silent || externalMute || listenActive()) ? 0 : Math.max(0.15, gainFor(cur.vol, false) * scale))); } catch (e) { } /* 0.41.20 무가청 꺼짐이면 최소 들리는 크기 보장 */
     });
     bgms.forEach(function (b) { try { b.g.gain.setTargetAtTime((silentOut || externalMute || otherAppMute || listenActive()) ? 0 : BGM.GAIN * (typeof b.vol === 'number' ? gainFor(b.vol, false) : 1) / Math.sqrt(Math.max(1, bgms.size)), audioCtx().currentTime, 0.05); } catch (e) { } });
   }
@@ -513,7 +513,7 @@
     playWish: function (id, vol, silent, forceAudible, channel) { return play(wk(id), vol, silent, forceAudible, channel); },
     listenWish: function (id, vol) { return play(wk(id), vol, false, true, 'listen'); }, setLiveVolume: setLiveVolume,
     setAccount: function (a) { acct = String(a || 'guest').replace(/[^a-zA-Z0-9_-]/g, '') || 'guest'; cache.clear(); },
-    stop: stop, stopAll: stopAll, stopWish: stopWish, gainFor: gainFor, setOutputMode: setOutputMode, getOutputMode: getOutputMode, setLiveSilent: setLiveSilent, setExternalMute: function(v){ externalMuteCount = Math.max(0, externalMuteCount + (v ? 1 : -1)); externalMute = externalMuteCount > 0; applyLiveGain(); return externalMute; }, listenActive: listenActive, otherAppMute: function(){ return checkOtherApp(); }, setOtherAppMute: function(v){ otherAppMute=!!v; applyLiveGain(); return otherAppMute; },
+    stop: stop, stopAll: stopAll, stopWish: stopWish, gainFor: gainFor, setOutputMode: setOutputMode, getOutputMode: getOutputMode, setLiveSilent: setLiveSilent, setExternalMute: function(v, src){ src = src || 'default'; if (v) externalMuteSrc.add(src); else externalMuteSrc.delete(src); externalMute = externalMuteSrc.size > 0; applyLiveGain(); return externalMute; }, clearExternalMute: function(){ externalMuteSrc.clear(); externalMute = false; applyLiveGain(); }, externalMuteInfo: function(){ return Array.from(externalMuteSrc); }, listenActive: listenActive, otherAppMute: function(){ return checkOtherApp(); }, setOtherAppMute: function(v){ otherAppMute=!!v; applyLiveGain(); return otherAppMute; },
     isPlaying: function () { return live.size > 0; }, liveCount: function () { return live.size; }, liveInfo: function () { return Array.from(live.values()).map(function(c){return {key:c.key,gain:c.g.gain.value,silent:c.silent,vol:c.vol,channel:c.channel};}); }, MAX_SIMUL: CFG.MAX_SIMUL, ctxState: function () { return ctx ? ctx.state : 'none'; },
     deviceVolume: function () { return readDeviceVolume(); }, deviceComp: deviceComp, COMP_MAX: COMP_MAX,
     BGM: BGM, startBgm: startBgm, stopBgm: stopBgm, syncBgms: syncBgms, bgmCount: function () { return bgms.size; },

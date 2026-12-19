@@ -410,6 +410,8 @@
   function wishVol(w) { return (w && typeof w.vol === 'number') ? w.vol : st.settings.volume; }
   /* 0.41.18 내 소원 목록에서 무가청 해제하고 재생하면 모든 녹음본이 각각 자기 볼륨으로 재생된다 */
   function playAllAudible() {
+    if (EN && EN.clearExternalMute) EN.clearExternalMute(); /* 0.41.20 명시적 해제 시 쌓인 외부 음소거 전부 해제 */
+    if (EN && EN.ensureRunning) EN.ensureRunning();
     st.settings.muted = false; st.settings.silent = false; if (st.draft) st.draft.silent = false;
     if (EN && EN.setOutputMode) EN.setOutputMode('audible');
     st.wishes.forEach(w => { if (w.status !== 'done') { w.status = 'playing'; w.silent = false; } });
@@ -642,6 +644,7 @@
       toast('재생을 멈췄어요 · 실제 앱에서는 바로 닫혀요', 'moon');
     },
     'output-mode': () => { if (!EN) { toast('이 기기에서는 설정할 수 없어요', 'info'); return; }
+      if (!st.settings.muted && playingWishes().length && playingWishes().every(w => w.silent)) { playAllAudible(); render(); save(); toast('무가청 꺼짐 · 모든 녹음 목소리가 들려요', 'waves'); return; } /* 0.41.20 꺼짐인데 개별 무가청으로 무음이던 케이스 */
       const next = (EN.getOutputMode && EN.getOutputMode() === 'silent') ? 'audible' : 'silent';
       EN.setOutputMode(next); st.settings.muted = (next === 'silent');
       if (next === 'audible') playAllAudible();   /* 0.41.18 무가청 해제 시 모든 녹음 각각 재생 */
