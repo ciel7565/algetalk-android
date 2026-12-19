@@ -17,11 +17,8 @@
   });
   /* 앱이 백그라운드로 갈 때도 소리를 끊는다 — 화면이 꺼져도 재생이 이어지는 것을 막는다 */
   /* 웹뷰가 가려지면(다른 앱 전환·화면 꺼짐) 소리를 끊는다 — 유튜브와 겹쳐 흐르지 않게 */
-  function backgroundPlayOff() {
-    try { var s = JSON.parse(localStorage.getItem('algetalk-proto-v5') || 'null'); return !!(s && s.settings && s.settings.backgroundPlay === false); } catch (e) { return false; }
-  }
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden && backgroundPlayOff()) {
+    if (document.hidden) {
       try { if (window.ATApp && window.ATApp.pause) window.ATApp.pause(); } catch (e) { }
       try { if (window.ATEngine && window.ATEngine.stopAll) window.ATEngine.stopAll(); } catch (e) { }
       try { if (window.ATEngine && window.ATEngine.stopBgm) window.ATEngine.stopBgm(); } catch (e) { }
@@ -29,13 +26,13 @@
   });
 
   if (App.addListener) {
-    App.addListener('pause', function () { if (!backgroundPlayOff()) return;
+    App.addListener('pause', function () {
       try { if (window.ATApp && window.ATApp.pause) window.ATApp.pause(); } catch (e) { }
       try { if (window.ATEngine && window.ATEngine.stopAll) window.ATEngine.stopAll(); } catch (e) { }
       try { if (window.ATEngine && window.ATEngine.stopBgm) window.ATEngine.stopBgm(); } catch (e) { }
     });
     App.addListener('appStateChange', function (state) {
-      if (state && state.isActive === false && backgroundPlayOff()) {
+      if (state && state.isActive === false) {
         try { if (window.ATApp && window.ATApp.pause) window.ATApp.pause(); } catch (e) { }
         try { if (window.ATEngine && window.ATEngine.stopAll) window.ATEngine.stopAll(); } catch (e) { }
         try { if (window.ATEngine && window.ATEngine.stopBgm) window.ATEngine.stopBgm(); } catch (e) { }

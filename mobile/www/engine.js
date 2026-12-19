@@ -101,7 +101,7 @@
     const all = new Float32Array(total); let o = 0;
     for (let i = 0; i < r.chunks.length && o < total; i++) { const a = r.chunks[i], k = Math.min(a.length, total - o); all.set(a.subarray(0, k), o); o += k; }
     const raw = total / r.rate;
-    const cut = trimSilence ? trim(all, r.rate) : (all.length >= CFG.MIN_VOICE_SEC * r.rate ? all : null);
+    const cut = trim(all, r.rate);
     if (!cut) return Promise.reject(new Error('no-voice'));
     const shaped = shape(cut, r.rate);
     const ds = downsample(shaped, r.rate);
@@ -286,11 +286,6 @@
      잠깐 멈추는 것으로 끝내지 않고 '재생 정지' 상태로 두어야, 다음 8초 틱이 다시
      포커스를 뺏어 유튜브를 덕킹시키는 일이 없다. 사용자가 재생 버튼을 누르면 다시 시작한다. */
   window.ATNativeAudioLost = function () {
-    /* 0.41.5 한번 재생을 누르면 멈추지 않는다 — 백그라운드 재생이 켜져 있으면
-       다른 앱이 소리를 내도 우리 재생은 그대로 이어 간다. */
-    var bgOn = true;
-    try { var st0 = JSON.parse(localStorage.getItem('algetalk-proto-v5') || 'null'); bgOn = !(st0 && st0.settings && st0.settings.backgroundPlay === false); } catch (e) { }
-    if (bgOn) { try { var c = audioCtx(); if (c.state === 'suspended') c.resume().catch(function () { }); } catch (e) { } return; }
     try { stopAll(); stopBgm(); } catch (e) { }
     try { if (window.ATApp && window.ATApp.onFocusLost) window.ATApp.onFocusLost(); } catch (e) { }
   };
@@ -345,14 +340,7 @@
   ['pointerdown', 'touchend', 'keydown'].forEach(function (ev) {
     document.addEventListener(ev, function () { const c = audioCtx(); if (c && c.state === 'suspended') c.resume().catch(function () { }); }, { passive: true, capture: true });
   });
-  let trimSilence = true;
-  document.addEventListener('visibilitychange', function () {
-    if (!document.hidden || !rec) return;
-    /* 녹음 중 화면이 꺼지거나 다른 앱으로 가도 녹음을 버리지 않고 저장한다 */
-    stopRecording().then(function (r) {
-      document.dispatchEvent(new CustomEvent('algetalk-rec-saved', { detail: r }));
-    }, function () { document.dispatchEvent(new CustomEvent('algetalk-rec-failed')); });
-  });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && rec) cancelRecording(); });
 
   window.ATEngine = {
     CFG: CFG, supported: supported,
@@ -373,7 +361,6 @@
     BGM: BGM, startBgm: startBgm, stopBgm: function () { stopBgm(); },
     bgm: function () { return bgm ? { name: bgm.name, loopStart: bgm.s.loopStart, loopEnd: bgm.s.loopEnd } : null; },
     commitDraft: commitDraft, removeWish: removeWish, hasWish: hasWish, reset: reset,
-    setTrimSilence: function (v) { trimSilence = v !== false; return trimSilence; },
     _encodeWav: encodeWav, _trim: trim
   };
 })();
