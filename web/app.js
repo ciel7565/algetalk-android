@@ -677,7 +677,7 @@
       if (EN.ensureRunning) EN.ensureRunning();
       /* 0.41.13 들어보기 무음 수정: draft → 등록된 녹음 → 최근 녹음 순으로 찾고,
          이 녹음 볼륨으로 듣되 너무 작으면 -12까지 올려 확실히 들리게 한다. 듣기 전용 채널이라 다른 재생과 따로. */
-      const dv = Math.max(-12, (typeof st.draft.vol === 'number' ? st.draft.vol : st.settings.volume));
+      const dv = Math.max(-6, (typeof st.draft.vol === 'number' ? st.draft.vol : st.settings.volume)); /* 0.41.14 들어보기 확실히 들리게 */
       const tryListen = id => id ? (EN.listenWish ? EN.listenWish(id, dv) : EN.playWish(id, dv, false, true)) : Promise.resolve(false);
       EN.preview(st.draft.draftKey, dv)
         .then(ok => ok || tryListen(st.pendingWishId))
@@ -691,7 +691,7 @@
       w.silent = false; st.settings.muted = false; if (EN.setOutputMode) EN.setOutputMode('audible');
       if (EN.setLiveSilent) EN.setLiveSilent(w.id, false);
       saveNow(); render();
-      (EN.listenWish ? EN.listenWish(w.id, Math.max(-12, wishVol(w))) : EN.playWish(w.id, Math.max(-12, wishVol(w)), false, true)).then(ok => { if (ok && !w.audio) { w.audio = true; saveNow(); } if (!ok) toast('녹음 파일을 찾지 못했어요 · 다시 녹음해 주세요', 'mic'); }).catch(() => toast('재생하지 못했어요', 'info'));
+      (EN.listenWish ? EN.listenWish(w.id, Math.max(-6, wishVol(w))) : EN.playWish(w.id, Math.max(-6, wishVol(w)), false, true)).then(ok => { if (ok && !w.audio) { w.audio = true; saveNow(); } if (!ok) toast('녹음 파일을 찾지 못했어요 · 다시 녹음해 주세요', 'mic'); }).catch(() => toast('재생하지 못했어요', 'info'));
       toast('"' + w.title + '" 녹음을 들려 드려요', 'play');
     },
     'wish-more': (el) => {

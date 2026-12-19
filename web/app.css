@@ -583,3 +583,6 @@ img{content-visibility:auto}
 .section-head{flex-wrap:wrap}.section-head>*{min-width:0}
 .stepper-val{min-width:0}
 .card,.list--card{min-width:0;max-width:100%}
+
+/* 0.41.14 토스트가 들어보기 등 버튼을 덮지 않게 상단 표시 */
+.toast{top:calc(12px + env(safe-area-inset-top,0px));bottom:auto}

@@ -158,7 +158,7 @@
     if (bgmMaster) bgmMaster.gain.setTargetAtTime(sndSet.mute ? 0 : volGain(sndSet.bgmVol, 0.55) * bgmDuck * bgmFeverGain, t, 0.08);
   }
   function audio() {
-    try {
+    try { if (window.ATEngine && ATEngine.setExternalMute) ATEngine.setExternalMute(true); /* 0.41.14 알지팡 소리와 녹음 재생이 합쳐 들리지 않게 */
       if (!AC) {
         AC = new (window.AudioContext || window.webkitAudioContext)();
         master = AC.createGain(); master.gain.value = volGain(sndSet.sfxVol, 0.95);
@@ -2076,7 +2076,7 @@ game.freezeUntil = game.mode === 'inf' ? Math.max(game.freezeUntil, Date.now() +
       if (p.h > 0) { clearInterval(nextIv); if (A().canRedraw()) A().render(); } else el.textContent = nextHeart(p);
     }, 1000);
   };
-  X.leave.pang = function () { clearInterval(nextIv); stopGame(); };
+  X.leave.pang = function () { clearInterval(nextIv); stopGame(); if (window.ATEngine && ATEngine.setExternalMute) ATEngine.setExternalMute(false); };
   X.back.push(function (st) {
     if (st.route !== 'pang' || !playing()) return false;
     X.acts['pg-quit'](); return true;
