@@ -141,7 +141,8 @@
     clearTimeout(splashTimer);
     Object.assign(st, extra || {});
     st.route = route;
-    if (route === 'record3' && st.rec.phase !== 'done') st.rec = { phase: 'ready', t: 0 };
+    if (route === 'record1') { st.rerecordId = null; st.rec = { phase: 'ready', t: 0 }; st.draft.dur = 0; st.draft.real = false; if (EN) EN.cancelRecording(); }
+    if (route === 'record3' && (st.history[st.history.length - 1] === 'record2' || st.rec.phase !== 'done')) { st.rec = { phase: 'ready', t: 0 }; st.draft.dur = 0; st.draft.real = false; }
     // 녹음 화면을 벗어나면 준비 카운트다운·마이크를 반드시 정리한다
     if (route !== 'record3' && recTimer) { stopRecTimer(); if (EN) EN.cancelRecording(); }
     if (route !== 'record3' && (st.rec.phase === 'arm' || st.rec.phase === 'rec')) st.rec = { phase: 'ready', t: 0 };
@@ -152,6 +153,8 @@
     stopRecTimer();
     render();
     if (changed && contentEl()) contentEl().scrollTop = 0;
+    /* 0.41.6: 녹음 화면 진입 즉시 녹음 시작(준비 카운트다운 없음) */
+    if (route === 'record3' && st.rec.phase === 'ready' && EN) setTimeout(() => { if (st.route === 'record3' && st.rec.phase === 'ready') beginRecording(); }, 30);
   }
   function back() {
     stopRecTimer(); st.route = st.history.pop() || 'home'; navDir = 'back'; render();
@@ -227,6 +230,10 @@
     if (path === 'user.autoLang' && st.user.autoLang) st.user.lang = 'ko';
   }
   function playingWishes() { return st.wishes.filter(w => w.status === 'playing'); }
+  function syncKeepAlive() {
+    const want = !!(st.playing && (!st.settings || st.settings.backgroundPlay !== false) && playingWishes().length);
+    try { const b = window.ATNativeAudio; if (b && b.setKeepAlive) b.setKeepAlive(want); } catch (e) { }
+  }
   function ensureCurrent() {                                 // 지금 소원이 없어지거나 꺼지면 다른 재생 중 소원으로 — 하나도 없으면 재생을 멈춘다
     const cur = st.wishes.find(w => w.id === st.currentWish);
     if (!cur || cur.status !== 'playing') { const p = playingWishes()[0]; st.currentWish = p ? p.id : (st.wishes[0] ? st.wishes[0].id : null); }
@@ -239,6 +246,13 @@
     st.draft = { cat: w.cat, text: w.text, dur: 0, silent: w.silent, bgm: w.bgm || 'none', sleep: false, window: w.window || 'all' };
     st.rec = { phase: 'ready', t: 0 };
     go('record3');
+  }
+  function startDuplicate(w) {
+    const blockMsg = recLimitBlock(); if (blockMsg) { toast(blockMsg, 'lock'); return; }
+    st.rerecordId = null;
+    st.draft = { cat: w.cat, text: w.text, dur: 0, real: false, silent: w.silent, bgm: w.bgm || 'none', sleep: false, window: w.window || 'all', vol: w.vol };
+    st.rec = { phase: 'ready', t: 0 };
+    go('record3'); toast('같은 소원을 새로 녹음해요 · 기존 녹음은 그대로 남아요', 'mic');
   }
   function replaceVoice() {
     const w = st.wishes.find(x => x.id === st.rerecordId); st.rerecordId = null;
@@ -266,6 +280,24 @@
     bd.addEventListener('click', e => { const u = e.target.closest('[data-url]'); if (u) { openUrl(u.dataset.url); return; } if (e.target.closest('[data-sheet]') || e.target === bd) bd.remove(); });
     phone.appendChild(bd);
   }
+  /* 0.41.6 회원별 녹음 갯수 한도 — 관리자 페이지에서 회원마다 설정(0=무제한). 관리자 본인은 항상 무제한 */
+  function recLimitFor(acct) {
+    const L = (st.recLimits && typeof st.recLimits === 'object') ? st.recLimits : {};
+    const v = (acct in L) ? +L[acct] : +L.default;
+    return (isFinite(v) && v > 0) ? Math.floor(v) : 0;
+  }
+  function recCountFor(acct) {
+    if ((st.account || 'guest') === acct) return (st.wishes || []).length;
+    const b = st.memberData && st.memberData[acct];
+    return (b && Array.isArray(b.wishes)) ? b.wishes.length : 0;
+  }
+  function recLimitBlock() {   // 막히면 안내 문구, 아니면 ''
+    if (st.admin || st.rerecordId) return '';
+    const lim = recLimitFor(st.account || 'guest');
+    if (lim && (st.wishes || []).length >= lim) return '녹음 한도 ' + lim + '개를 다 채웠어요 · 관리자가 갯수를 늘려주면 더 녹음할 수 있어요';
+    return '';
+  }
+  window.ATRecLimit = { for: recLimitFor, count: recCountFor };
   const ARM_SEC = 15;                                       // 녹음 전 준비 시간(초)
   function paintArm(t) {
     const el = phone.querySelector('#recArm'); if (el) el.textContent = Math.ceil(t);
@@ -273,24 +305,34 @@
     const left = phone.querySelector('#recLeft'); if (left) left.textContent = '준비 ' + Math.ceil(t) + '초 · 숨 고르고 시작해요';
   }
   function beginRecording() {
+    const blockMsg = recLimitBlock(); if (blockMsg) { toast(blockMsg, 'lock'); st.rec = { phase: 'ready', t: 0 }; render(); return; }
     if (!EN) return;
+    if (st.rec.phase === 'rec' || st.rec.phase === 'saving' || st.rec.phase === 'starting') return;
+    const clickAt = Date.now(); st.rec = { phase: 'starting', t: 0, wall0: clickAt, pausedMs: 0 }; render(); paintRec(0);
     EN.stop();
     EN.startRecording().then(() => {
       if (st.route !== 'record3') { EN.cancelRecording(); return; }
       st.micOk = true;                                     // 권한 허용됨 — 첫 녹음 안내는 이제 보이지 않는다
-      st.rec = { phase: 'rec', t: 0, real: true, paused: false }; render();
+      st.rec = { phase: 'rec', t: Math.max(0, (Date.now() - clickAt) / 1000), real: true, paused: false, wall0: clickAt, pausedMs: 0 }; render(); paintRec(EN.level());
       stopRecTimer();
+      let stallTicks = 0;
       recTimer = setInterval(() => {
+        if (st.route !== 'record3' || st.rec.phase !== 'rec') { stopRecTimer(); return; }
         if (!EN.isRecording()) { stopRec(); return; }
-        st.rec.t = +EN.elapsed().toFixed(1);               // 길이 상한 없음
+        if (EN.ensureRunning) EN.ensureRunning();          // 0.41.6: 컨텍스트가 잠들면 깨운다(타이머 멈춤 방지)
+        const before = st.rec.t || 0;
+        const wallT = st.rec.wall0 ? Math.max(0, (Date.now() - st.rec.wall0 - (st.rec.pausedMs || 0) - (st.rec.paused && st.rec.pauseAt ? Date.now() - st.rec.pauseAt : 0)) / 1000) : 0;
+        st.rec.t = +Math.max(EN.elapsed(), wallT).toFixed(1);   // 길이 상한 없음 · 벽시계 기준이라 멈추지 않는다
+        if (!st.rec.paused && st.rec.t <= before) { if (++stallTicks > 20) { st.rec.t = +(before + 0.1).toFixed(1); } } else stallTicks = 0;
         st.rec.paused = EN.isPaused ? EN.isPaused() : false;
         paintRec(EN.level());
       }, 100);
     }, err => {
       const denied = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
-      if (APP && denied) { if (st.route === 'record3') { st.rec = { phase: 'denied', t: 0 }; render(); } return; }   // 녹음 화면에 이유·허용 방법·다시 시도
-      toast(denied ? '마이크 권한이 필요해요 · 설정에서 허용해 주세요' : '마이크를 열 수 없어요', 'mic');
-      if (!APP) simRecStart();
+      if (st.route !== 'record3') return;
+      if (denied || (err && err.name === 'NotSupportedError') || APP) { st.rec = { phase: 'denied', t: 0 }; render(); return; }
+      st.rec = { phase: 'ready', t: 0 }; render();
+      toast('마이크를 열 수 없어요 · 다시 눌러 주세요', 'mic');
     });
   }
   function stopRecTimer() { if (recTimer) { clearInterval(recTimer); recTimer = null; } }
@@ -299,11 +341,13 @@
     stopRecTimer();
     if (st.rec.real) {
       if (!EN.isRecording()) { st.rec = { phase: 'ready', t: 0 }; render(); toast('녹음이 중단됐어요 · 다시 눌러 주세요', 'mic'); return; }
-      st.rec.phase = 'saving';
-      EN.stopRecording().then(r => {
+      st.rec.phase = 'saving'; render();
+      let settled = false;
+      const saveTimeout = setTimeout(() => { if (!settled && st.rec.phase === 'saving') { settled = true; st.rec = { phase: 'ready', t: 0 }; render(); toast('저장이 오래 걸려요 · 다시 녹음해 주세요', 'mic'); } }, 10000);
+      EN.stopRecording().then(r => { if (settled) return; settled = true; clearTimeout(saveTimeout);
         st.rec = { phase: 'done', t: r.raw, trim: r.trimmed }; st.draft.dur = r.dur; st.draft.real = true; render();
         toast('녹음 완료 · 앞뒤 무음 ' + r.trimmed.toFixed(1) + '초를 제거했어요', 'check');
-      }, err => {
+      }, err => { if (settled) return; settled = true; clearTimeout(saveTimeout);
         const quiet = err && err.message === 'no-voice';     // 무음: 녹음 화면 안내(말풍선)로 알려 준다
         st.rec = quiet ? { phase: 'ready', t: 0, hint: 'no-voice' } : { phase: 'ready', t: 0 }; render();
         if (!quiet) toast('녹음을 저장하지 못했어요', 'info');
@@ -351,9 +395,12 @@
   }
   function addWish() {
     if (st.rerecordId) { replaceVoice(); return; }
-    const id = st.wishes.reduce((m, w) => Math.max(m, w.id), 0) + 1;   // 소원이 하나도 없으면 1번부터
+    const blockMsg = recLimitBlock(); if (blockMsg) { toast(blockMsg, 'lock'); return; }
+    const id = Math.max(Date.now(), st.wishes.reduce((m, w) => Math.max(m, w.id), 0) + 1);   // 중복 녹음·삭제 후에도 오디오 키가 겹치지 않게   // 소원이 하나도 없으면 1번부터
     const cat = st.draft.cat === 'free' ? 'etc' : st.draft.cat;
-    const title = st.draft.text.replace(/^나는\s*/, '').replace(/[^가-힣a-zA-Z0-9]/g, '').slice(0, 3) || '새소원';   // 녹음 이름은 앞 3글자만
+    let title = st.draft.text.replace(/^나는\s*/, '').replace(/[^가-힣a-zA-Z0-9]/g, '').slice(0, 3) || '새소원';
+    const dupN = st.wishes.filter(w => w.text === st.draft.text).length;
+    if (dupN) title = title + ' ' + (dupN + 1);   // 같은 소원 중복 녹음 구분
     st.wishes.unshift({ id, title, text: st.draft.text, cat, status: 'playing', total: 0, days: 1, today: 0, dur: st.draft.dur || 6.4, started: AT.dayKey().replace(/-/g, '.'), silent: st.draft.silent, bgm: st.draft.bgm, window: st.draft.window === 'day' ? 'day' : 'all', week: [0, 0, 0, 0, 0, 0, 0], vol: (typeof st.draft.vol === 'number' ? st.draft.vol : undefined) });
     if (st.draft.sleep && st.user.premium) startSleep(30);   // 재생 설정의 "수면 재생" = 지금부터 30분 뒤 자동 종료
     if (!st.user.premium) st.slots.used++;
@@ -365,7 +412,7 @@
     }).catch(() => { });
     st.currentWish = id; st.rec = { phase: 'ready', t: 0 };
     st.draft = freshDraft();
-    st.playing = true; st.loopPct = 0;
+    st.playing = true; st.loopPct = 0; syncKeepAlive();
     go('home'); st.history = []; toast('우주로 보냈어요 · 지금부터 8초마다 전달돼요', 'sparkle'); cheerBurst(2200);
   }
 
@@ -531,36 +578,31 @@
       toast(next === 'silent' ? '소리 없이 전달만 해요 · 기기 볼륨과 무관' : '앱 볼륨으로 재생해요', next === 'silent' ? 'moon' : 'waves'); },
     'faq-toggle': (el) => { const i = +el.dataset.i; st.faqOpen = st.faqOpen === i ? -1 : i; render(); },
     'mgr-apply': () => toast('알지 매니저 신청은 준비 중입니다', 'info'),
-    'toggle-play': () => { st.playing = !st.playing; st.genieState = st.playing ? 'idle' : 'sleep'; if (st.playing) { nextPlayAt = Date.now() + 8000; st.loopPct = 0; playCurrent(); acquireWakeLock(); } else { if (EN) EN.stopAll(); releaseWakeLock(); } save(); render(); toast(st.playing ? (st.settings.muted ? '소리 없이 8초마다 전달해요' : '재생을 이어가요') : '일시정지 · 스트릭은 오늘 자정까지 유지돼요', st.playing ? 'play' : 'pause'); },
+    'toggle-play': () => { st.playing = !st.playing; st.genieState = st.playing ? 'idle' : 'sleep'; if (st.playing) { nextPlayAt = Date.now() + 8000; st.loopPct = 0; playCurrent(); acquireWakeLock(); } else { if (EN) EN.stopAll(); releaseWakeLock(); } syncKeepAlive(); save(); render(); toast(st.playing ? (st.settings.muted ? '소리 없이 8초마다 전달해요' : '재생을 이어가요') : '일시정지 · 스트릭은 오늘 자정까지 유지돼요', st.playing ? 'play' : 'pause'); },
     'genie-tap': () => { st.genieMsg = (st.genieMsg + 1) % 5; cheerBurst(1400); },
-    'rec-start': () => {
+    'rec-start': () => { const bm = recLimitBlock(); if (bm) { toast(bm, 'lock'); return; }
       if (!EN) { if (APP) { toast('이 기기에서는 녹음을 쓸 수 없어요', 'mic'); return; } simRecStart(); return; }
-      // 15초 준비 시간: 숨 고르고, 문장을 마음속으로 한 번 읽고 시작한다.
-      // 준비 시간은 '지금 바로' 버튼으로 건너뛸 수 있고, 앱을 벗어나면 자동으로 취소된다.
-      st.rec = { phase: 'arm', t: ARM_SEC, real: true };
-      render();
-      stopRecTimer();
-      recTimer = setInterval(() => {
-        if (st.rec.phase !== 'arm') { stopRecTimer(); return; }
-        st.rec.t = +(st.rec.t - 0.1).toFixed(1);
-        if (st.rec.t <= 0) { stopRecTimer(); beginRecording(); }
-        else paintArm(st.rec.t);
-      }, 100);
+      beginRecording();   // 0.41.6: 버튼 즉시 녹음 시작, 타이머 즉시 진행
     },
     'rec-arm-skip': () => { stopRecTimer(); beginRecording(); },
     'rec-arm-cancel': () => { stopRecTimer(); if (EN) EN.cancelRecording(); st.rec = { phase: 'ready', t: 0 }; render(); toast('녹음을 취소했어요', 'info'); },
     'rec-pause': () => {
       if (!EN || st.rec.phase !== 'rec') return;
-      EN.pauseRecording(); st.rec.paused = true; render();
+      EN.pauseRecording(); st.rec.paused = true; st.rec.pauseAt = Date.now(); render();
       toast('잠시 멈췄어요 · 준비되면 이어서 녹음해요', 'pause');
     },
     'rec-resume': () => {
       if (!EN || st.rec.phase !== 'rec') return;
-      EN.resumeRecording(); st.rec.paused = false; render();
+      EN.resumeRecording(); if (st.rec.pauseAt) st.rec.pausedMs = (st.rec.pausedMs || 0) + (Date.now() - st.rec.pauseAt); st.rec.pauseAt = 0; st.rec.paused = false; render();
       toast('이어서 녹음해요 · 길이 제한 없어요', 'mic');
     },
     'rec-stop': stopRec,
-    'rec-redo': () => { if (EN) EN.stop(); if (EN) EN.cancelRecording(); st.rec = { phase: 'ready', t: 0 }; render(); },
+    'rec-next': () => {   // 0.41.6: 녹음 중에도 '다음' 가능 — 끝내고 저장되면 재생 설정으로
+      if (st.rec.phase === 'done') { go('playsetup'); return; }
+      if (st.rec.phase === 'rec') { stopRec(); const iv = setInterval(() => { if (st.rec.phase === 'done') { clearInterval(iv); go('playsetup'); } else if (st.rec.phase !== 'saving') clearInterval(iv); }, 150); setTimeout(() => clearInterval(iv), 11000); return; }
+      toast('먼저 녹음을 끝내 주세요', 'mic');
+    },
+    'rec-redo': () => { if (EN) EN.stop(); if (EN) EN.cancelRecording(); st.rec = { phase: 'ready', t: 0 }; render(); if (EN) beginRecording(); },
     'rec-play': () => {
       if (!EN || !st.draft.real) { toast('미리듣기 · 시뮬레이션 녹음이라 소리가 없어요', 'play'); return; }
       EN.preview().then(ok => toast(ok ? '들어보는 중 · 원래 볼륨으로 재생해요' : '들을 녹음이 없어요', ok ? 'play' : 'info'), () => toast('재생하지 못했어요', 'info'));
@@ -574,8 +616,8 @@
     },
     'wish-more': (el) => {
       const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return;
-      const opts = [['rerecord', '다시 녹음하기', '같은 문장으로 목소리만 바꿔요 · 기록은 그대로'], ['delete', '소원 삭제', '녹음과 기록이 함께 지워져요']];
-      choiceSheet('"' + w.title + '"', opts, null, v => { if (v === 'rerecord') startRerecord(w); else askDelete(w); });
+      const opts = [['duplicate', '같은 소원 또 녹음', '새 녹음이 하나 더 생기고 기존 녹음도 남아요'], ['rerecord', '다시 녹음하기', '같은 문장으로 목소리만 바꿔요 · 기록은 그대로'], ['delete', '소원 삭제', '녹음과 기록이 함께 지워져요']];
+      choiceSheet('"' + w.title + '"', opts, null, v => { if (v === 'duplicate') startDuplicate(w); else if (v === 'rerecord') startRerecord(w); else askDelete(w); });
     },
     'wish-silent': (el) => {
       const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return;
@@ -597,6 +639,8 @@
       }, '우주 플레이어의 이전·다음이 이 순서로 돌아요');
     },
     rerecord: (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); if (w) startRerecord(w); },
+    duplicate: (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); if (w) startDuplicate(w); },
+    'notif-settings': () => { try { const b = window.ATNativeAudio; if (b && b.openNotificationSettings) { b.openNotificationSettings(); return; } } catch (e) { } toast('알림을 꺼도 백그라운드 재생은 계속돼요', 'bell'); },
     'set-window': () => choiceSheet('재생 시간대', [['all', '하루 종일', '앱이 켜져 있으면 언제나 전달'], ['day', '07–23시', '밤 11시부터 아침 7시까지는 쉬어요']], st.settings.window === 'day' ? 'day' : 'all',
       v => { st.settings.window = v; st.draft.window = v; render(); }, '새로 보내는 소원의 기본값이에요. 이미 보낸 소원은 그대로예요.'),
     'set-bgm': () => choiceSheet('배경음', BGM_OPTS(), st.settings.bgm || 'none', v => { setPath('settings.bgm', v); render(); }, '소원마다 따로 고르지 않으면 이 소리가 흘러요'),
@@ -744,6 +788,8 @@
     }
     const w = st.wishes.find(x => x.id === st.currentWish); if (w) { w.today++; w.total++; w.week[6]++; }
     playCurrent();
+    const pw = playingWishes();   // 무한 재생: 켜진 녹음을 8초마다 돌아가며 끝없이 전달
+    if (pw.length > 1) { const i = pw.findIndex(x => x.id === st.currentWish); st.currentWish = pw[(i + 1) % pw.length].id; }
     st.week.values[6]++;
     const c = phone.querySelector('#countNum'); if (c) c.textContent = AT.fmt(st.todayPlays);
     const cc = phone.querySelector('#cosmosCount'); if (cc) cc.textContent = AT.fmt(st.todayPlays);
@@ -798,14 +844,10 @@
       if (C && C.Plugins && C.Plugins.App && C.Plugins.App.exitApp) { C.Plugins.App.exitApp(); return true; }
       return false;
     },
-    pause: function () { if (EN) { EN.stop(); EN.stopBgm(); } },
+    pause: function () { if (st.playing && (!st.settings || st.settings.backgroundPlay !== false)) { syncKeepAlive(); return; } if (EN) { EN.stop(); EN.stopBgm(); } },
+    stopFromNotification: function () { st.playing = false; st.genieState = 'sleep'; if (EN) { EN.stopAll(); EN.stopBgm(); } releaseWakeLock(); syncKeepAlive(); save(); if (canRedraw()) render(); },
     // 다른 앱이 소리를 내서 오디오 포커스를 잃었을 때 — 재생을 멈춘 상태로 둔다
-    onFocusLost: function () {
-      if (!st.playing) return;
-      st.playing = false; save();
-      if (canRedraw()) render();
-      toast('다른 앱이 소리를 내고 있어 재생을 멈췄어요', 'pause');
-    }
+    onFocusLost: function () { /* 다른 앱 소리와 연동하지 않는다 — 포커스를 잃어도 재생 유지 */ }
   };
 
   rollover();

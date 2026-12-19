@@ -707,14 +707,15 @@ window.AT = (function () {
   S.record3 = function (st) {
     const p = st.rec.phase, t = st.rec.t, text = st.draft.text, denied = p === 'denied';
     const bubble = denied ? '마이크가 꺼져 있으면 주인님 목소리를 들을 수 없어요.' :
-      p === 'ready' ? (st.rec.hint === 'no-voice' ? '목소리가 작게 들렸어요. 휴대폰을 입 가까이 대고 다시 말해 볼까요?' : '준비되면 버튼을 눌러요. 15초 뒤에 녹음이 시작돼요.') :
-      p === 'arm' ? '15초 동안 숨 고르세요. 그다음 제가 듣기 시작해요.' :
+      p === 'ready' ? (st.rec.hint === 'no-voice' ? '목소리가 작게 들렸어요. 휴대폰을 입 가까이 대고 다시 말해 볼까요?' : '바로 녹음이 시작돼요. 천천히 말해 주세요.') :
+      p === 'starting' ? '마이크를 여는 중이에요…' :
+      p === 'arm' ? '바로 듣기 시작해요.' :
       p === 'rec' ? (st.rec.paused ? '잠시 쉬는 중이에요. 준비되면 이어서 말해요.' : '듣고 있어요… 천천히, 또렷하게.') : '완벽해요! 한번 들어볼까요?';
     const tt = t.toFixed(1).split('.');
     const notice = denied ? '<div class="card card--soft" style="width:100%;text-align:left;flex-direction:row;align-items:flex-start;gap:12px" role="alert"><span class="row-ic" style="background:var(--red-soft,#FDECEC);color:var(--red)">' + ic('mic') + '</span><div class="row-main"><div class="row-title">마이크가 꺼져 있어요</div><div class="row-sub">녹음하려면 마이크 권한이 필요해요. 휴대폰 설정에서 알지톡 › 권한 › 마이크를 허용한 뒤 다시 시도해 주세요.</div></div></div>' :
       p === 'ready' && !st.micOk ? '<p class="cap" style="display:flex;gap:6px;align-items:center;justify-content:center;margin:0">' + ic('lock', 'ic--xs') + ' 처음 누르면 마이크 권한을 물어요 · 녹음은 이 기기에만 저장돼요</p>' : '';
     const ctrl = denied ? '<button class="btn btn--primary" style="width:100%" data-act="rec-start">' + ic('refresh', 'ic--s') + ' 다시 시도</button>' :
-      p === 'ready' ? '<button class="btn" style="width:84px;height:84px;border-radius:50%;background:var(--red);color:#fff" data-act="rec-start" aria-label="녹음 시작">' + ic('mic') + '</button>' :
+      (p === 'ready' || p === 'starting' || p === 'saving') ? '<button class="btn" style="width:84px;height:84px;border-radius:50%;background:var(--red);color:#fff" data-act="rec-start" aria-label="녹음 시작"' + (p === 'ready' ? '' : ' disabled') + '>' + ic('mic') + '</button>' :
       p === 'arm' ? '<div style="display:flex;flex-direction:column;align-items:center;gap:10px"><div style="width:84px;height:84px;border-radius:50%;background:var(--red-soft);color:var(--red-ink);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700" id="recArm">' + Math.ceil(t) + '</div><div class="btn-row" style="width:100%"><button class="btn btn--outline" data-act="rec-arm-cancel">취소</button><button class="btn btn--primary" data-act="rec-arm-skip">지금 바로</button></div></div>' :
       p === 'rec' ? '<div style="display:flex;flex-direction:column;align-items:center;gap:10px">' +
         (st.rec.paused ? '<button class="btn" style="width:84px;height:84px;border-radius:50%;background:var(--red);color:#fff" data-act="rec-resume" aria-label="녹음 재개">' + ic('play') + '</button>' :
@@ -736,7 +737,7 @@ window.AT = (function () {
             st.rec.paused ? '일시정지 · 여기까지 담았어요' : '녹음 중 · 길이 제한 없어요') + '</span></div>' +
         '<div class="bar" style="width:100%"><i id="recBar" style="width:' + (p === 'arm' ? (15 - t) / 15 * 100 : Math.min(100, (t % 60) / 60 * 100)) + '%"></i></div>') + notice + ctrl +
       (denied ? '' : '<div class="row" style="width:100%;border:0;padding:6px 0 0"><div class="row-main" style="text-align:left"><div class="row-title">앞뒤 무음 자동 제거</div><div class="row-sub">쉬었다 이어도 이어 담겨요 · 길이 제한 없음</div></div>' + toggle(true, '', '무음 자동 제거') + '</div>') + '</main>' +
-      '<div class="cta"><button class="btn btn--primary" data-go="playsetup"' + (p !== 'done' ? ' disabled' : '') + '>다음 · 재생 설정</button></div></div>';
+      '<div class="cta"><button class="btn btn--primary" data-act="rec-next">다음 · 재생 설정</button></div></div>';
   };
 
   S.playsetup = function (st) {

@@ -68,26 +68,34 @@
     if (!supported()) return Promise.reject(Object.assign(new Error('unsupported'), { name: 'NotSupportedError' }));
     if (rec) cancelRecording();
     const c = audioCtx();
-    return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }).then(function (stream) {
+    const gum = function (cons) { return navigator.mediaDevices.getUserMedia(cons); };
+    const resume = (c && c.state === 'suspended') ? c.resume().catch(function () { }) : Promise.resolve();
+    return resume.then(function () {
+      return gum({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } })
+        .catch(function (e) { if (e && (e.name === 'OverconstrainedError' || e.name === 'NotFoundError')) return gum({ audio: true }); throw e; });
+    }).then(function (stream) {
       const src = c.createMediaStreamSource(stream);
       const proc = c.createScriptProcessor(4096, 1, 1);
       const mute = c.createGain(); mute.gain.value = 0;      // 출력은 무음(하울링 방지). 연결은 해야 onaudioprocess가 돈다
-      const r = { stream: stream, src: src, proc: proc, mute: mute, chunks: [], n: 0, t0: c.currentTime,
-                  level: 0, rate: c.sampleRate, paused: false, pausedSec: 0, pauseAt: 0 };
+      const r = { stream: stream, src: src, proc: proc, mute: mute, chunks: [], n: 0, t0: c.currentTime, wall0: Date.now(),
+                  level: 0, rate: c.sampleRate, paused: false, pausedSec: 0, pauseAt: 0, pausedWallSec: 0, pauseWallAt: 0, lastChunkAt: Date.now() };
       proc.onaudioprocess = function (e) {
         const d = e.inputBuffer.getChannelData(0);
+        r.lastChunkAt = Date.now();
         if (!r.paused && r.n < CFG.REC_MAX_SEC * r.rate) { r.chunks.push(new Float32Array(d)); r.n += d.length; }
         let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] * d[i];
         r.level = r.paused ? 0 : Math.min(1, Math.sqrt(s / (d.length / 4)) * 5);
       };
       src.connect(proc); proc.connect(mute); mute.connect(c.destination);
       rec = r;
+      /* 0.41.6: 권한 창 뒤에서 AudioContext가 suspended로 남아 타이머가 0.1초에 멈추던 문제 — 재개를 기다리고, 그래도 안 되면 벽시계 타이머로 진행한다 */
+      if (c.state === 'suspended') return Promise.race([c.resume().catch(function () {}), new Promise(function (res) { setTimeout(res, 900); })]).then(function () { return true; });
       return true;
     });
   }
-  function pauseRecording() { if (rec && !rec.paused) { rec.paused = true; rec.pauseAt = ctx ? ctx.currentTime : 0; rec.level = 0; } return !!(rec && rec.paused); }
+  function pauseRecording() { if (rec && !rec.paused) { rec.paused = true; rec.pauseAt = ctx ? ctx.currentTime : 0; rec.pauseWallAt = Date.now(); rec.level = 0; } return !!(rec && rec.paused); }
   function resumeRecording() {
-    if (rec && rec.paused) { rec.paused = false; if (ctx && rec.pauseAt) rec.pausedSec += Math.max(0, ctx.currentTime - rec.pauseAt); rec.pauseAt = 0; }
+    if (rec && rec.paused) { rec.paused = false; if (ctx && rec.pauseAt) rec.pausedSec += Math.max(0, ctx.currentTime - rec.pauseAt); rec.pauseAt = 0; if (rec.pauseWallAt) rec.pausedWallSec += Math.max(0, (Date.now() - rec.pauseWallAt) / 1000); rec.pauseWallAt = 0; if (ctx && ctx.state === 'suspended') ctx.resume().catch(function () {}); }
     return !!(rec && !rec.paused);
   }
   function isPaused() { return !!(rec && rec.paused); }
@@ -217,8 +225,9 @@
     return Math.min(COMP_MAX, 1 / devVol);
   }
   function applyMasterGain() {
-    if (!master) return;
-    master.gain.value = deviceComp();
+    if (!master || !ctx) return;
+    try { master.gain.setTargetAtTime(deviceComp(), ctx.currentTime, 0.03); }
+    catch (e) { master.gain.value = deviceComp(); }
   }
   function startVolumeWatch() {
     if (compTimer) return;
@@ -226,7 +235,7 @@
     compTimer = setInterval(function () {     // 재생 중 폰 볼륨이 바뀌어도 따라가지 않게 계속 보정
       const before = devVol; readDeviceVolume();
       if (before !== devVol) applyMasterGain();
-    }, 1200);
+    }, 300);
   }
   function stopVolumeWatch() { if (compTimer) { clearInterval(compTimer); compTimer = null; } }
   function masterGain() {
@@ -254,7 +263,7 @@
       s.connect(g); g.connect(silentOut ? c.destination : masterGain());
       if (c.state === 'suspended') c.resume().catch(function () { });
       s.start();
-      if (!silentOut) requestNativeFocus();
+      /* 오디오 포커스를 요청하지 않는다 — 다른 앱 소리를 끊거나 덕킹하지 않는다 */
       const cur = { s: s, g: g, key: key };
       live.set(key, cur); current = cur;
       s.onended = function () {
@@ -294,10 +303,7 @@
   /* 다른 앱(유튜브 등)이 소리를 내기 시작해 포커스를 잃으면, 우리 쪽 재생도 완전히 멈춘다.
      잠깐 멈추는 것으로 끝내지 않고 '재생 정지' 상태로 두어야, 다음 8초 틱이 다시
      포커스를 뺏어 유튜브를 덕킹시키는 일이 없다. 사용자가 재생 버튼을 누르면 다시 시작한다. */
-  window.ATNativeAudioLost = function () {
-    try { stopAll(); stopBgm(); } catch (e) { }
-    try { if (window.ATApp && window.ATApp.onFocusLost) window.ATApp.onFocusLost(); } catch (e) { }
-  };
+  window.ATNativeAudioLost = function () { /* 다른 앱과 연동하지 않는다 — 재생 유지 */ };
   function setOutputMode(mode) { OUTPUT_MODE = (mode === 'silent') ? 'silent' : 'audible'; return OUTPUT_MODE; }
   function getOutputMode() { return OUTPUT_MODE; }
 
@@ -322,7 +328,7 @@
       const c = audioCtx(); stopBgm(true);
       const g = c.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(BGM.GAIN, c.currentTime, 0.35);
       const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = BGM.PAD; s.loopEnd = BGM.PAD + BGM.LOOP;
-      s.connect(g); g.connect(c.destination); s.start(0, BGM.PAD);
+      s.connect(g); g.connect(masterGain()); s.start(0, BGM.PAD);   // 배경음도 기기 볼륨과 분리
       bgm = { name: name, s: s, g: g };
       return true;
     }).catch(function () { return false; });
@@ -349,7 +355,7 @@
   ['pointerdown', 'touchend', 'keydown'].forEach(function (ev) {
     document.addEventListener(ev, function () { const c = audioCtx(); if (c && c.state === 'suspended') c.resume().catch(function () { }); }, { passive: true, capture: true });
   });
-  document.addEventListener('visibilitychange', function () { if (document.hidden && rec) cancelRecording(); });
+  /* 권한 창·화면 전환으로 가려져도 녹음을 취소하지 않는다 */
 
   window.ATEngine = {
     CFG: CFG, supported: supported,
@@ -358,10 +364,17 @@
     isRecording: function () { return !!rec; },
     level: function () { return rec ? rec.level : 0; },
     elapsed: function () {
-      if (!rec || !ctx) return 0;
-      const pauseNow = rec.paused && rec.pauseAt ? Math.max(0, ctx.currentTime - rec.pauseAt) : 0;
-      return Math.max(0, ctx.currentTime - rec.t0 - rec.pausedSec - pauseNow);
+      if (!rec) return 0;
+      /* 0.41.6: AudioContext 시계가 멈춰도 타이머가 멈추지 않게 벽시계·샘플 수와 함께 본다 */
+      const pauseNow = rec.paused && rec.pauseAt && ctx ? Math.max(0, ctx.currentTime - rec.pauseAt) : 0;
+      const ctxT = ctx ? Math.max(0, ctx.currentTime - rec.t0 - rec.pausedSec - pauseNow) : 0;
+      const pauseWallNow = rec.paused && rec.pauseWallAt ? Math.max(0, (Date.now() - rec.pauseWallAt) / 1000) : 0;
+      const wallT = Math.max(0, (Date.now() - (rec.wall0 || Date.now())) / 1000 - (rec.pausedWallSec || 0) - pauseWallNow);
+      const sampleT = rec.rate ? rec.n / rec.rate : 0;
+      return Math.max(ctxT, wallT, sampleT);
     },
+    ensureRunning: function () { const c = audioCtx(); if (c && c.state === 'suspended') c.resume().catch(function () {}); return c ? c.state : 'none'; },
+    recSamples: function () { return rec ? rec.n : 0; },
     preview: function () { return play(dk(), 0, false); },
     playWish: function (id, vol, silent) { return play(wk(id), vol, silent); },
     setAccount: function (a) { acct = String(a || 'guest').replace(/[^a-zA-Z0-9_-]/g, '') || 'guest'; cache.clear(); },

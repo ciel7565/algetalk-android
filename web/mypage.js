@@ -126,6 +126,7 @@
         row('flame', '부적 · 기도', '100일 전체 날짜 해금 · 하루 제한 없음 · 황금부적 15종', '<span class="pill pill--accent">해제</span>') +
         row('trophy', '알지팡', '스테이지 999단계 전부 해금 · 목숨 무제한 · 랭킹 삭제·닉네임 수정 관리자 전용', '<span class="pill pill--accent">해제</span>') +
         row('mic', '녹음 · 재생', '길이 제한 없음 · 소리 없이 재생', '<span class="pill pill--accent">해제</span>')) +
+      sec('회원별 녹음 갯수 설정 (관리자 전용)', recLimitRows(st)) +
       sec('랭킹 관리 (관리자 전용)',
         row('trophy', '무한모드 랭킹 삭제 · 닉네임 수정', '관리자만 가능 · 일반 회원에게는 버튼이 보이지 않아요', chev, ' data-go="pangrank"')) +
       sec('앱 상태',
@@ -142,6 +143,58 @@
       '<div style="height:8px"></div></main>' + tabbar(st.route) + '</div>';
   };
 
+  /* 0.41.6 회원별 녹음 갯수 — 0이면 무제한, +버튼으로 갯수를 채워 늘릴 수 있다 */
+  function recLimitRows(st) {
+    const L = (st.recLimits && typeof st.recLimits === 'object') ? st.recLimits : {};
+    const known = new Set(['guest', 'admin']);
+    Object.keys(st.memberData || {}).forEach(k => known.add(k));
+    Object.keys(L).forEach(k => { if (k !== 'default') known.add(k); });
+    const cnt = a => (window.ATRecLimit ? window.ATRecLimit.count(a) : 0);
+    const limOf = a => (a in L) ? (+L[a] || 0) : (+L.default || 0);
+    const label = a => a === 'guest' ? '일반 회원(게스트)' : a === 'admin' ? '관리자(항상 무제한)' : esc(a);
+    let html = '<div class="row"><div class="row-main"><div class="row-title">기본 한도 (새 회원)</div><div class="row-sub">0이면 무제한 · 현재 ' + ((+L.default || 0) ? (+L.default) + '개' : '무제한') + '</div></div>' +
+      '<input class="input" style="width:84px;text-align:center" type="number" min="0" max="9999" data-reclimit="default" value="' + (+L.default || 0) + '" aria-label="기본 녹음 한도"></div>';
+    known.forEach(a => {
+      const lim = limOf(a);
+      html += '<div class="row"><div class="row-main"><div class="row-title">' + label(a) + '</div><div class="row-sub">녹음 ' + cnt(a) + '개 · 한도 ' + (lim ? lim + '개' : '무제한') + (lim && cnt(a) >= lim ? ' · 한도 도달' : '') + '</div>' +
+        '<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn btn--xs btn--secondary" data-act="reclimit-add" data-acct="' + esc(a) + '" data-n="1">+1 채우기</button>' +
+        '<button class="btn btn--xs btn--secondary" data-act="reclimit-add" data-acct="' + esc(a) + '" data-n="5">+5</button>' +
+        '<button class="btn btn--xs btn--secondary" data-act="reclimit-add" data-acct="' + esc(a) + '" data-n="10">+10</button>' +
+        '<button class="btn btn--xs btn--ghost" data-act="reclimit-unlim" data-acct="' + esc(a) + '">무제한</button></div></div>' +
+        '<input class="input" style="width:84px;text-align:center" type="number" min="0" max="9999" data-reclimit="' + esc(a) + '" value="' + lim + '" aria-label="' + label(a) + ' 녹음 한도"></div>';
+    });
+    html += '<div class="row"><div class="row-main"><div class="row-title">회원 아이디 추가</div><div class="row-sub">아이디와 갯수를 넣고 추가하면 그 회원 한도가 생겨요</div>' +
+      '<div style="display:flex;gap:6px;margin-top:6px"><input class="input" id="reclimitNewId" placeholder="회원 아이디" style="flex:1"><input class="input" id="reclimitNewN" type="number" min="0" max="9999" placeholder="갯수" style="width:84px;text-align:center">' +
+      '<button class="btn btn--sm btn--primary" data-act="reclimit-new">추가</button></div></div></div>';
+    return html;
+  }
+  X.after.adminpage = function (st, phone) {
+    phone.querySelectorAll('[data-reclimit]').forEach(inp => inp.addEventListener('change', () => {
+      const A = window.ATApp; if (!A || !st.admin) return;
+      st.recLimits = (st.recLimits && typeof st.recLimits === 'object') ? st.recLimits : {};
+      const v = Math.max(0, Math.min(9999, Math.floor(+inp.value || 0)));
+      st.recLimits[inp.dataset.reclimit] = v; A.save(); A.render();
+      A.toast('녹음 한도를 ' + (v ? v + '개' : '무제한') + '로 설정했어요', 'check');
+    }));
+  };
+  Object.assign(X.acts, {
+    'reclimit-add': el => { const A = window.ATApp, st = A.state(); if (!st.admin) return;
+      st.recLimits = (st.recLimits && typeof st.recLimits === 'object') ? st.recLimits : {};
+      const a = el.dataset.acct, cur = (a in st.recLimits) ? (+st.recLimits[a] || 0) : (+st.recLimits.default || 0);
+      const base = cur || (window.ATRecLimit ? window.ATRecLimit.count(a) : 0);
+      st.recLimits[a] = Math.min(9999, base + (+el.dataset.n || 1)); A.save(); A.render();
+      A.toast(label2(a) + ' 녹음 한도 ' + st.recLimits[a] + '개로 채웠어요', 'check');
+      function label2(x) { return x === 'guest' ? '일반 회원' : x === 'admin' ? '관리자' : x; } },
+    'reclimit-unlim': el => { const A = window.ATApp, st = A.state(); if (!st.admin) return;
+      st.recLimits = (st.recLimits && typeof st.recLimits === 'object') ? st.recLimits : {};
+      st.recLimits[el.dataset.acct] = 0; A.save(); A.render(); A.toast('무제한으로 설정했어요', 'check'); },
+    'reclimit-new': () => { const A = window.ATApp, st = A.state(); if (!st.admin) return;
+      const idEl = document.querySelector('#reclimitNewId'), nEl = document.querySelector('#reclimitNewN');
+      const id = idEl ? idEl.value.trim() : ''; if (!id) { A.toast('회원 아이디를 넣어 주세요', 'info'); return; }
+      st.recLimits = (st.recLimits && typeof st.recLimits === 'object') ? st.recLimits : {};
+      st.recLimits[id] = Math.max(0, Math.min(9999, Math.floor(+(nEl && nEl.value) || 0)));
+      A.save(); A.render(); A.toast(id + ' 녹음 한도 ' + (st.recLimits[id] ? st.recLimits[id] + '개' : '무제한') + '로 설정했어요', 'check'); }
+  });
   /* ---------- 관리자 주문 관리 (쇼핑몰 관리자페이지) ---------- */
   const OST = ['접수', '확인중', '제작중', '발송완료', '완료', '취소'];
   const ordersOf = st => Array.isArray(st.cardInquiries) ? st.cardInquiries : (st.cardInquiries = []);
