@@ -99,7 +99,7 @@
     if (X.after[st.route]) X.after[st.route](st, phone);
     if (st.route === 'splash') {
       clearTimeout(splashTimer);
-      splashTimer = setTimeout(() => { if (st.route === 'splash') go(st.onboarded ? 'home' : 'onboarding1'); }, 700);
+      splashTimer = setTimeout(() => { if (st.route === 'splash') go(st.loggedOut ? 'signin' : (st.onboarded ? 'home' : 'onboarding1')); }, 700);
     }
     if (st.route === 'record1') {
       const ta = phone.querySelector('#wishText'), len = phone.querySelector('#wishLen'), btn = phone.querySelector('[data-go="record2"]');
@@ -385,6 +385,24 @@
     for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
     return 'fnv' + h.toString(16);
   }
+  /* 회원별 녹음 보관: 소원·기록을 계정별로 나눠 저장해 로그아웃/재로그인해도 유지되고 다른 회원과 섞이지 않는다 */
+  const BUCKET_FIELDS = ['wishes', 'currentWish', 'todayPlays', 'totalPlays', 'streak', 'bestStreak', 'achievedCount', 'playing', 'slots'];
+  function bucketSnapshot() { const o = {}; BUCKET_FIELDS.forEach(k => { o[k] = st[k]; }); return JSON.parse(JSON.stringify(o)); }
+  function bucketFresh() { return { wishes: [], currentWish: null, todayPlays: 0, totalPlays: 0, streak: 0, bestStreak: 0, achievedCount: 0, playing: false, slots: { owned: 1, used: 0 } }; }
+  function bucketApply(o) { const b = Object.assign(bucketFresh(), o || {}); BUCKET_FIELDS.forEach(k => { st[k] = b[k]; }); if (!Array.isArray(st.wishes)) st.wishes = []; }
+  function switchAccount(next) {
+    st.memberData = (st.memberData && typeof st.memberData === 'object') ? st.memberData : {};
+    const cur = st.account || 'guest';
+    st.memberData[cur] = bucketSnapshot();
+    if (next !== cur) {
+      if (st.memberData[next]) bucketApply(st.memberData[next]);
+      else if (next !== 'guest' && st.memberData.guest && st.memberData.guest.wishes && st.memberData.guest.wishes.length) {
+        bucketApply(st.memberData.guest); st.memberData.guest = bucketFresh();   // 로그인 전 녹음은 회원 기록으로 이어받는다(삭제 안 됨)
+      } else bucketApply(bucketFresh());
+    }
+    st.account = next;
+    if (EN && EN.setAccount) EN.setAccount(next);
+  }
   function adminStored() { try { return JSON.parse(localStorage.getItem(ADMIN_KEY) || 'null'); } catch (e) { return null; } }
   async function adminVerify(pw) {
     const rec = adminStored();
@@ -427,7 +445,7 @@
         if (!id || !pw) { toast('아이디와 비밀번호를 입력해 주세요', 'info'); if (!id && idEl) idEl.focus(); else if (pwEl) pwEl.focus(); return; }
         if (id === 'admin') {
           if (!(await adminVerify(pw))) { toast('아이디 또는 비밀번호가 맞지 않아요', 'info'); if (pwEl) { pwEl.value = ''; pwEl.focus(); } return; }
-          st.admin = true; st.user.premium = true; saveNow(); bd.remove(); render();
+          switchAccount('admin'); st.admin = true; st.user.premium = true; st.loggedOut = false; st.onboarded = true; bd.remove(); go('home'); st.history = []; saveNow();
           toast('관리자 모드로 로그인했어요 · 모든 기능 무제한 무료', 'shield');
           return;
         }
@@ -456,14 +474,13 @@
   }
   function adminLogout() {
     if (!st.admin) { toast('로그인되어 있지 않아요', 'info'); return; }
-    st.admin = false; st.user.premium = false;
-    st.history = (st.history || []).filter(r => r !== 'adminpage');
+    switchAccount('guest'); st.admin = false; st.user.premium = false; st.loggedOut = true; st.onboarded = false; st.playing = false;
     const open = phone.querySelector('.sheet-backdrop[data-login-sheet]'); if (open) open.remove();
-    saveNow();
-    if (st.route === 'adminpage') { st.route = 'mypage'; navDir = 'back'; }
-    render(); toast('로그아웃했어요', 'user');
+    go('signin'); st.history = []; saveNow();
+    toast('로그아웃했어요', 'user');
   }
   if (st.admin) st.user.premium = true;   // 관리자 모드 유지 (앱 재시작 시에도)
+  st.account = st.admin ? 'admin' : 'guest'; if (EN && EN.setAccount) EN.setAccount(st.account);
 
   const acts = {
     back, noop: () => toast('이 동작은 실제 앱에서 이어져요', 'info'),
@@ -471,9 +488,9 @@
     'admin-change': () => adminSheet('change'),
     'admin-logout': adminLogout,
     login: () => toast('로그인 기능은 준비 중입니다 · 지금은 로그인 없이 모든 기능을 무료로 쓸 수 있어요', 'info'),
-    'guest-start': () => { st.onboarded = true; toast('환영해요, 주인님', 'sparkle'); go('reminder'); },
+    'guest-start': () => { const returning = st.loggedOut || (st.wishes && st.wishes.length) || st.totalPlays > 0; st.onboarded = true; st.loggedOut = false; toast('환영해요, 주인님', 'sparkle'); go(returning ? 'home' : 'reminder'); if (returning) { st.history = []; saveNow(); } },
     verify: () => toast('본인인증 기능은 준비 중입니다 · 인증 없이도 모든 기능을 무료로 쓸 수 있어요', 'info'),
-    'splash-skip': () => go(st.onboarded ? 'home' : 'onboarding1'),
+    'splash-skip': () => go(st.loggedOut ? 'signin' : (st.onboarded ? 'home' : 'onboarding1')),
     relight: () => { st.idleDays = 0; st.playing = true; st.genieState = 'idle'; st.history = st.history.filter(r => r !== 'homeidle'); st.route = 'home'; render();
       toast(st.lostStreak > 0 && st.challenge.restoreLeft > 0 ? '램프를 켰어요 · 오늘 ' + AT.fmt(RESTORE_GOAL) + '번을 넘기면 ' + st.lostStreak + '일 스트릭이 복구돼요' : '램프를 켰어요 · 다시 8초마다 전달해요', 'lamp'); cheerBurst(2000); },
     campaign: (el) => { const c = AT.CAMPAIGNS[el.dataset.key || st.campaign]; if (!c) return; st.draft.cat = c.cat; st.draft.text = AT.TEMPLATES[c.cat]; go('record1'); toast(c.eyebrow + ' 템플릿을 가져왔어요', 'sparkle'); },
@@ -762,7 +779,7 @@
   /* ---------- 네이티브 셸 훅 (android-lite MainActivity, Capacitor backButton) ---------- */
   window.ATApp = {
     go: go, back: back, state: () => st, save: saveNow, toast: toast,
-    sheet: sheet, choiceSheet: choiceSheet, _swipeTarget: swipeTarget, _adminLogout: adminLogout, render: render, cheerBurst: cheerBurst, showAd: showAd, openUrl: openUrl, canRedraw: canRedraw, phone: phone,
+    sheet: sheet, choiceSheet: choiceSheet, _swipeTarget: swipeTarget, _adminLogout: adminLogout, _switchAccount: switchAccount, render: render, cheerBurst: cheerBurst, showAd: showAd, openUrl: openUrl, canRedraw: canRedraw, phone: phone,
     refresh: function () { if (canRedraw()) render(); },   // 서버 동기화(sync.js)가 새 값을 받은 뒤 다시 그린다
     handleBack: function () {
       if (phone.querySelector('.ov-hold')) return true;      // 부적을 태우는 중에는 뒤로가기를 받지 않는다

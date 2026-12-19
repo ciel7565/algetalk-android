@@ -29,7 +29,8 @@
     const library = st.library || [], orders = st.orders || [];
     const savedNames = (st.naming && st.naming.saved) || st.savedNames || [];
     st.user = st.user || {};
-    const badge = st.admin ? '<span class="pill pill--accent">관리자 · 무제한 무료</span>'
+    const loggedOut = !!st.loggedOut && !st.admin;
+    const badge = loggedOut ? '<span class="pill pill--muted">로그아웃 상태</span>' : st.admin ? '<span class="pill pill--accent">관리자 · 무제한 무료</span>'
       : st.user.premium ? '<span class="pill pill--accent">프리미엄</span>' : '<span class="pill pill--muted">무료 이용 중</span>';
     const goldThumbs = list => Array.from(new Set((Array.isArray(list) ? list : []).filter(n => Number.isInteger(n) && n >= 1 && n <= 15))).slice(0, 8).map(n =>
       '<button class="mp-thumb" data-act="gold-open" data-n="' + n + '"><img src="' + gimg(n) + '" alt="" loading="lazy" decoding="async" decoding="async" draggable="false"><span>' + esc(GOLD[n - 1] || '') + '</span></button>').join('');
@@ -39,8 +40,8 @@
 
       /* 프로필 */
       '<div class="card mp-profile"><span class="mp-avatar">' + ic('user') + '</span>' +
-      '<div class="row-main"><div class="row-title" style="font-size:18px">' + esc(nick || st.user.name || '주인님') + '</div>' +
-      '<div class="row-sub">' + (nick ? '광장 이름 · ' : '광장 이름을 정하면 글·댓글·랭킹에 보여요 · ') + esc(st.user.joined || '') + ' 가입</div>' +
+      '<div class="row-main"><div class="row-title" style="font-size:18px">' + esc(loggedOut ? '로그인해 주세요' : (nick || st.user.name || '주인님')) + '</div>' +
+      '<div class="row-sub">' + (loggedOut ? '로그아웃했어요 · 다시 로그인하면 이어서 쓸 수 있어요' : (nick ? '광장 이름 · ' : '광장 이름을 정하면 글·댓글·랭킹에 보여요 · ') + esc(st.user.joined || '') + ' 가입') + '</div>' +
       '<div style="margin-top:6px">' + badge + '</div></div>' +
       '<button class="btn btn--xs btn--secondary" data-act="sn-nick">이름 바꾸기</button></div>' +
 
@@ -53,7 +54,7 @@
         : row('user', '로그인', '아이디로 로그인 · 지금은 로그인 없이도 전 기능 무료', chev, ' data-act="login-id"')) +
 
       sec('본인인증', row('shield', '본인인증 상태', '본인인증 연동 준비 중 · 인증 후 실명은 가려서 표시돼요 (예: 전*웅)', '<span class="row-val">준비 중</span>', ' data-act="verify"') +
-        row('user', '광장 표시 이름', esc(window.ATMaskName ? window.ATMaskName(nick || st.user.name || '주인님') : (nick || '주인님')) + ' 로 표시돼요', '')) +
+        row('user', '광장 표시 이름', loggedOut ? '로그아웃 상태예요' : esc(window.ATMaskName ? window.ATMaskName(nick || st.user.name || '주인님') : (nick || '주인님')) + ' 로 표시돼요', '')) +
       /* 내 활동 요약 */
       '<div class="mp-stats">' + stat(fmt(st.todayPlays | 0), '오늘 전달') + stat((st.streak | 0) + '일', '연속 기록') +
       stat(wishes.length + '개', '내 소원') + stat(seen.length + '/15', '황금부적') + '</div>' +

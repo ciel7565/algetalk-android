@@ -52,6 +52,9 @@
       });
     });
   }
+  let acct = 'guest';
+  const wk = function (id) { return 'wish:' + acct + ':' + id; };
+  const dk = function () { return 'draft:' + acct; };
   const put = function (k, v) { return tx('readwrite', function (s) { return s.put(v, k); }); };
   const get = function (k) { return tx('readonly', function (s) { return s.get(k); }); };
   const del = function (k) { return tx('readwrite', function (s) { return s.delete(k); }); };
@@ -105,9 +108,9 @@
     if (!cut) return Promise.reject(new Error('no-voice'));
     const shaped = shape(cut, r.rate);
     const ds = downsample(shaped, r.rate);
-    cache.delete('draft');
+    cache.delete(dk());
     const dur = shaped.length / r.rate;
-    return put('draft', encodeWav(ds.data, ds.rate)).then(function () {
+    return put(dk(), encodeWav(ds.data, ds.rate)).then(function () {
       return { raw: +raw.toFixed(2), dur: +dur.toFixed(2), trimmed: +Math.max(0, raw - dur).toFixed(2), rate: ds.rate };
     });
   }
@@ -170,7 +173,13 @@
   }
   function buffer(key) {
     if (cache.has(key)) return Promise.resolve(cache.get(key));
-    return get(key).then(function (ab) { if (!ab) return null; return decode(ab).then(function (b) { cacheSet(key, b); return b; }); });
+    return get(key).then(function (ab) {
+      if (ab) return ab;
+      const parts = key.split(':');
+      if (parts[0] === 'wish' && parts.length === 3) return get('wish:' + parts[2]).then(function (old) { if (old) put(key, old); return old; });
+      if (parts[0] === 'draft' && parts.length === 2) return get('draft');
+      return null;
+    }).then(function (ab) { if (!ab) return null; return decode(ab).then(function (b) { cacheSet(key, b); return b; }); });
   }
   function gainFor(vol, silent) {
     let v = Math.max(-20, Math.min(0, +vol || 0));
@@ -327,13 +336,13 @@
 
   /* ---------- 소원 단위 API ---------- */
   function commitDraft(id) {
-    return get('draft').then(function (ab) {
+    return get(dk()).then(function (ab) { return ab || get('draft'); }).then(function (ab) {
       if (!ab) return false;
-      return put('wish:' + id, ab).then(function () { return del('draft'); }).then(function () { cache.delete('draft'); cache.delete('wish:' + id); return true; });   // 다시 녹음이면 예전 목소리 캐시도 비운다
+      return put(wk(id), ab).then(function () { return del(dk()); }).then(function () { return del('draft'); }).then(function () { cache.delete(dk()); cache.delete('draft'); cache.delete(wk(id)); cache.delete('wish:' + id); return true; });
     });
   }
-  function removeWish(id) { cache.delete('wish:' + id); return del('wish:' + id); }
-  function hasWish(id) { return get('wish:' + id).then(function (ab) { return !!ab; }); }
+  function removeWish(id) { cache.delete(wk(id)); cache.delete('wish:' + id); return del(wk(id)).then(function () { return del('wish:' + id); }); }
+  function hasWish(id) { return get(wk(id)).then(function (ab) { return ab || get('wish:' + id); }).then(function (ab) { return !!ab; }); }
   function reset() { cache.clear(); stop(); stopBgm(); return tx('readwrite', function (s) { return s.clear(); }); }
 
   /* 첫 터치에서 오디오 잠금 해제 (iOS/Chrome 자동재생 정책) */
@@ -353,8 +362,9 @@
       const pauseNow = rec.paused && rec.pauseAt ? Math.max(0, ctx.currentTime - rec.pauseAt) : 0;
       return Math.max(0, ctx.currentTime - rec.t0 - rec.pausedSec - pauseNow);
     },
-    preview: function () { return play('draft', 0, false); },
-    playWish: function (id, vol, silent) { return play('wish:' + id, vol, silent); },
+    preview: function () { return play(dk(), 0, false); },
+    playWish: function (id, vol, silent) { return play(wk(id), vol, silent); },
+    setAccount: function (a) { acct = String(a || 'guest').replace(/[^a-zA-Z0-9_-]/g, '') || 'guest'; cache.clear(); },
     stop: stop, stopAll: stopAll, gainFor: gainFor, setOutputMode: setOutputMode, getOutputMode: getOutputMode,
     isPlaying: function () { return !!current; }, ctxState: function () { return ctx ? ctx.state : 'none'; },
     deviceVolume: function () { return readDeviceVolume(); }, deviceComp: deviceComp, COMP_MAX: COMP_MAX,
