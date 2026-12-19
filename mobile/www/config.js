@@ -5,7 +5,7 @@
    안드로이드 앱은 https 서버에만 연결된다 (http 는 혼합 콘텐츠로 막힘). */
 (function () {
   'use strict';
-  window.AT_VERSION = '0.41.16';
+  window.AT_VERSION = '0.41.17';
   var DEFAULT_SERVER = 'https://aladintalk.com/algetalk';
   var srv = DEFAULT_SERVER;
   if (/^https?:$/.test(location.protocol) && location.hostname !== 'app.algetalk.local') {

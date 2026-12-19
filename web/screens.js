@@ -747,7 +747,7 @@ window.AT = (function () {
       '<div class="card card--green" style="flex-direction:row;align-items:center;gap:12px"><span class="row-ic" style="background:#fff;color:var(--green-ink)">' + ic('check') + '</span><div class="row-main"><div class="row-title">' + '슬롯 제한 없이 무료 이용 중' + '</div><div class="row-sub" style="color:var(--green-ink)">보내면 바로 재생이 시작돼요</div></div></div>';
     return '<div class="screen">' + appbar({ back: true, title: '재생 설정', right: closeBtn }) +
       '<main class="content" style="gap:12px">' +
-      '<div class="card card--accent"><div class="card-head"><div class="label" style="color:var(--accent-soft-ink)">녹음 완료 · ' + (d.dur || 6.4).toFixed(1) + '초</div><span class="pill pill--accent">' + ic('loop', 'ic--xs') + ' 8초 루프</span></div><p class="quote">"' + d.text + '"</p>' + wave(28, 3, '', 32) + '</div>' +
+      '<div class="card card--accent"><div class="card-head"><div class="label" style="color:var(--accent-soft-ink)">녹음 완료 · ' + (d.dur || 6.4).toFixed(1) + '초</div><span class="pill pill--accent">' + ic('loop', 'ic--xs') + ' 8초 루프</span></div><p class="quote">"' + d.text + '"</p>' + wave(28, 3, '', 32) + '<button class="btn btn--primary" style="width:100%;margin-top:10px" data-act="setup-play">' + ic('play', 'ic--s') + ' 재생 · 한 번만 듣기</button></div>' +
       '<div class="list list--card">' +
       (function () {
         const dv = (typeof d.vol === 'number') ? d.vol : st.settings.volume, di = volInfo(dv);

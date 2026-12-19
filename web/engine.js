@@ -356,7 +356,7 @@
       /* 소리 없이 재생: 녹음 버퍼를 실제로 재생하되 출력 게인을 0으로 둔다.
          스피커로는 아무 소리도 나가지 않고, 오디오 포커스도 요청하지 않아
          다른 앱(유튜브·음악)의 소리를 덕킹/중단시키지 않는다. */
-      g.gain.value = otherAppMute ? 0 : (channel === 'listen' ? Math.max(0.5, gainFor(vol, false)) : ((silentOut || silent || externalMute || listenActive()) ? 0 : gainFor(vol, false) / Math.sqrt(loopCount() + 1))); /* 0.41.16 다른 앱 재생 중엔 자동 무가청 */
+      g.gain.value = channel === 'listen' ? Math.max(0.5, gainFor(vol, false)) : (otherAppMute ? 0 : ((silentOut || silent || externalMute || listenActive()) ? 0 : gainFor(vol, false) / Math.sqrt(loopCount() + 1))); /* 0.41.17 자동 무가청은 다른 앱 실행 시 루프만 */ /* 0.41.16 다른 앱 재생 중엔 자동 무가청 */
       const s = c.createBufferSource(); s.buffer = b;
       s.connect(g); g.connect(channel === 'loop' ? masterGain() : listenGain());
       if (c.state === 'suspended') c.resume().catch(function () { });
@@ -413,7 +413,7 @@
     const scale = 1 / Math.sqrt(Math.max(1, loopCount()));
     live.forEach(function (cur) {
       /* 녹음마다 자기 볼륨으로 분리 재생. 듣기 채널은 무가청·동시재생 보정과 따로 그 녹음 볼륨 그대로 */
-      try { cur.g.gain.value = otherAppMute ? 0 : (cur.channel !== 'loop' ? Math.max(0.5, gainFor(cur.vol, false)) : ((silentOut || cur.silent || externalMute || listenActive()) ? 0 : gainFor(cur.vol, false) * scale)); } catch (e) { }
+      try { cur.g.gain.value = cur.channel !== 'loop' ? Math.max(0.5, gainFor(cur.vol, false)) : (otherAppMute ? 0 : ((silentOut || cur.silent || externalMute || listenActive()) ? 0 : gainFor(cur.vol, false) * scale)); } catch (e) { }
     });
     bgms.forEach(function (b) { try { b.g.gain.setTargetAtTime((silentOut || externalMute || otherAppMute || listenActive()) ? 0 : BGM.GAIN * (typeof b.vol === 'number' ? gainFor(b.vol, false) : 1) / Math.sqrt(Math.max(1, bgms.size)), audioCtx().currentTime, 0.05); } catch (e) { } });
   }

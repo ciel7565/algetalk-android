@@ -673,9 +673,10 @@
       if (st.pendingWishId && !st.rerecordId) { const pid = st.pendingWishId; st.wishes = st.wishes.filter(x => x.id !== pid); if (!st.user.premium) st.slots.used = Math.max(0, st.slots.used - 1); if (EN) EN.removeWish(pid).catch(() => { }); ensureCurrent(); }
       st.pendingWishId = null; st.draft.draftKey = null; st.draft.real = false; saveNow();
       st.rec = { phase: 'ready', t: 0 }; render(); if (EN) beginRecording(); },
+    'setup-play': () => { acts['rec-play'](); if (st.route==='playsetup') render(); },
     'rec-play': () => {
       if (!EN) { toast('재생하지 못했어요', 'info'); return; }
-      st.settings.muted = false; if (EN.setOutputMode) EN.setOutputMode('audible');
+      st.draft.silent = false; st.settings.muted = false; if (EN.setOutputMode) EN.setOutputMode('audible'); save();
       if (EN.ensureRunning) EN.ensureRunning();
       /* 0.41.13 들어보기 무음 수정: draft → 등록된 녹음 → 최근 녹음 순으로 찾고,
          이 녹음 볼륨으로 듣되 너무 작으면 -12까지 올려 확실히 들리게 한다. 듣기 전용 채널이라 다른 재생과 따로. */
@@ -684,7 +685,7 @@
       EN.preview(st.draft.draftKey, dv)
         .then(ok => ok || tryListen(st.pendingWishId))
         .then(ok => ok || tryListen(st.wishes[0] && st.wishes[0].id))
-        .then(ok => toast(ok ? '들어보는 중 · 이 녹음 볼륨으로 재생해요' : '들을 녹음이 없어요 · 다시 녹음해 주세요', ok ? 'play' : 'info'), () => toast('재생하지 못했어요', 'info'));
+        .then(ok => toast(ok ? '재생 중 · 무가청 해제, 한 번만 들려요' : '들을 녹음이 없어요 · 다시 녹음해 주세요', ok ? 'play' : 'info'), () => toast('재생하지 못했어요', 'info'));
     },
     send: () => addWish(),   // 결제 연동 전까지 슬롯 제한 없이 무료 개방
     listen: (el) => {                                        // 0.41.12 듣기를 누르면 무가청이 해제되고 내 목소리가 들린다

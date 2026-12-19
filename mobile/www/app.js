@@ -62,12 +62,15 @@
   }
   function syncBgm() {
     if (!EN || Date.now() < bgmPreviewUntil) return;
-    const b = wantBgm();
-    if (b === 'none') EN.stopBgm(); else EN.startBgm(b);
+    /* 0.41.13 녹음마다 자기 배경음·자기 볼륨으로 따로 재생 */
+    if (!st.playing || st.route === 'homeidle' || st.route === 'splash' || !st.user.premium) { if (EN.syncBgms) EN.syncBgms([]); else EN.stopBgm(); return; }
+    const list = playingWishes().filter(w => w.bgm && w.bgm !== 'none').map(w => ({ key: 'wish:' + w.id, name: w.bgm, vol: wishVol(w) }));
+    if (!list.length && st.settings.bgm && st.settings.bgm !== 'none') list.push({ key: 'main', name: st.settings.bgm, vol: st.settings.volume });
+    if (EN.syncBgms) EN.syncBgms(list); else if (list.length) EN.startBgm(list[0].name); else EN.stopBgm();
   }
   function previewBgm(name) {
     if (!EN) return;
-    bgmPreviewUntil = Date.now() + BGM_PREVIEW_MS; EN.startBgm(name);
+    bgmPreviewUntil = Date.now() + BGM_PREVIEW_MS; EN.startBgm(name, 'preview');
     toast('미리듣기 10초 · 계속 들으려면 프리미엄 (7일 무료)', 'music');
     setTimeout(() => {
       bgmPreviewUntil = 0;
@@ -141,7 +144,7 @@
     clearTimeout(splashTimer);
     Object.assign(st, extra || {});
     st.route = route;
-    if (route === 'record1') { st.pendingWishId = null; st.rerecordId = null; st.rec = { phase: 'ready', t: 0 }; st.draft.dur = 0; st.draft.real = false; if (EN) EN.cancelRecording(); }
+    if (route === 'record1') { st.pendingWishId = null; st.pendingDraftKey = null; st.rerecordId = null; st.rec = { phase: 'ready', t: 0 }; st.draft.dur = 0; st.draft.real = false; if (EN) EN.cancelRecording(); }
     if (route === 'record3' && st.rec.phase !== 'arm' && (st.history[st.history.length - 1] === 'record2' || st.rec.phase !== 'done')) { st.rec = { phase: 'ready', t: 0 }; st.draft.dur = 0; st.draft.real = false; }
     if (route === 'record3' && st.rec.phase === 'arm') { st.draft.dur = 0; st.draft.real = false; }
     // 녹음 화면을 벗어나면 마이크를 반드시 정리한다
@@ -242,9 +245,10 @@
     if (!cur || cur.status !== 'playing') { const p = playingWishes()[0]; st.currentWish = p ? p.id : (st.wishes[0] ? st.wishes[0].id : null); }
     if (!st.wishes.length) st.playing = false;
   }
-  const freshDraft = () => ({ cat: 'money', text: AT.TEMPLATES.money, dur: 0, silent: st.settings.silent, bgm: 'none', sleep: false, window: st.settings.window || 'all' });
+  const freshDraft = () => ({ cat: 'money', text: AT.TEMPLATES.money, dur: 0, silent: false,   /* 0.41.12 무가청은 눌렀을 때만 */ bgm: 'none', sleep: false, window: st.settings.window || 'all' });
   /* 다시 녹음: 그 소원 문장으로 녹음 → 보내면 새 소원 대신 그 소원의 목소리만 바꾼다 (누적 기록 유지) */
   function startRerecord(w) {
+    st.pendingWishId = null; st.pendingDraftKey = null;
     st.rerecordId = w.id;
     st.draft = { cat: w.cat, text: w.text, dur: 0, silent: w.silent, bgm: w.bgm || 'none', sleep: false, window: w.window || 'all' };
     st.rec = { phase: 'ready', t: 0 };
@@ -252,7 +256,7 @@
   }
   function startDuplicate(w) {
     const blockMsg = recLimitBlock(); if (blockMsg) { toast(blockMsg, 'lock'); return; }
-    st.rerecordId = null;
+    st.rerecordId = null; st.pendingWishId = null; st.pendingDraftKey = null;
     st.draft = { cat: w.cat, text: w.text, dur: 0, real: false, silent: w.silent, bgm: w.bgm || 'none', sleep: false, window: w.window || 'all', vol: w.vol };
     st.rec = { phase: 'ready', t: 0 };
     go('record3'); toast('같은 소원을 새로 녹음해요 · 기존 녹음은 그대로 남아요', 'mic');
@@ -356,6 +360,8 @@
   function stopRecTimer() { if (recTimer) { clearInterval(recTimer); recTimer = null; } }
   function stopRec() {
     if (st.rec.phase !== 'rec') return;
+    /* 0.41.15 시작 직후 같은 자리 버튼 연타로 0.0초 녹음이 저장되지 않게 최소 0.7초는 담는다 */
+    if (!st.rec.paused && (st.rec.t || 0) < 0.7) { toast('조금 더 말씀해 주세요 · 녹음 중이에요', 'mic'); return; }
     stopRecTimer();
     if (st.rec.real) {
       if (!EN.isRecording()) { st.rec = { phase: 'ready', t: 0 }; render(); toast('녹음이 중단됐어요 · 다시 눌러 주세요', 'mic'); return; }
@@ -368,7 +374,7 @@
         render();
         toast('녹음 완료 · 목록에 저장했어요', 'check');
       }, err => { if (settled) return; settled = true; clearTimeout(saveTimeout);
-        const quiet = err && err.message === 'no-voice';     // 무음: 녹음 화면 안내(말풍선)로 알려 준다
+        const quiet = err && (err.message === 'no-voice' || err.name === 'NoSamplesError'); if (quiet) toast('녹음이 담기지 않았어요 · 마이크 가까이서 다시 눌러 주세요', 'mic');     // 무음: 녹음 화면 안내(말풍선)로 알려 준다
         st.rec = quiet ? { phase: 'ready', t: 0, hint: 'no-voice' } : { phase: 'ready', t: 0 }; render();
         if (!quiet) toast('녹음을 저장하지 못했어요', 'info');
       });
@@ -398,7 +404,7 @@
     if (!EN || EN.isRecording()) return;
     playingWishes().slice(0, 100).forEach(w => {   /* 0.41.10: audio 플래그만 믿지 않는다 — 파일이 있으면 재생하고 플래그 복원 */
       const v = (typeof w.vol === 'number') ? w.vol : st.settings.volume;
-      EN.playWish(w.id, v, !!st.settings.muted).then(ok => { if (ok && !w.audio) { w.audio = true; save(); } }).catch(() => { });
+      EN.playWish(w.id, v, !!(st.settings.muted || w.silent))   /* 무가청을 누른 녹음만 소리 0·공명 주파수 재생 */.then(ok => { if (ok && !w.audio) { w.audio = true; save(); } }).catch(() => { });
     });
   }
   function wishVol(w) { return (w && typeof w.vol === 'number') ? w.vol : st.settings.volume; }
@@ -407,17 +413,20 @@
   function previewWishVol(w) {
     const vi = AT.volInfo(wishVol(w));
     if (!EN || !w.audio) { toast('"' + w.title + '" ' + vi.v + ' (' + vi.hzText + ' Hz)', 'waves'); return; }
-    if (st.playing) { st.playing = false; EN.stopAll(); }
-    EN.playWish(w.id, wishVol(w), false).catch(() => { });
+    /* 0.41.13 볼륨 미리듣기는 듣기 전용 채널 — 다른 녹음 재생을 끊지 않고 이 녹음 볼륨만 따로 들려준다 */
+    if (EN.listenWish) EN.listenWish(w.id, wishVol(w)).catch(() => { }); else EN.playWish(w.id, wishVol(w), false, true).catch(() => { });
     toast('"' + w.title + '" ' + vi.v + ' · ' + vi.hzText + ' Hz 로 들려드려요', 'waves');
     clearTimeout(volPreviewTimer);
-    volPreviewTimer = setTimeout(() => { if (EN) EN.stopAll(); if (canRedraw()) render(); }, 3000);
+    volPreviewTimer = setTimeout(() => { if (canRedraw()) render(); }, 3000);
   }
   function registerPendingWish() {
-    if (st.pendingWishId) return;
+    /* 0.41.12: 이전 녹음의 pendingWishId가 남아 있으면 새 녹음이 목록에 안 들어가던 버그 —
+       같은 draft일 때만 건너뛰고, 새 녹음이면 반드시 새로 등록한다(최대 100개). */
+    if (st.pendingWishId && st.pendingDraftKey && st.pendingDraftKey === st.draft.draftKey) return;
+    st.pendingWishId = null;
     if (st.rerecordId) {
       const w = st.wishes.find(x => x.id === st.rerecordId); if (!w) return;
-      w.dur = st.draft.dur || w.dur; w.audio = true; st.pendingWishId = w.id;
+      w.dur = st.draft.dur || w.dur; w.audio = true; st.pendingWishId = w.id; st.pendingDraftKey = st.draft.draftKey || null;
       if (EN) EN.commitDraft(w.id, st.draft.draftKey).then(ok => { if (!ok) w.audio = false; saveNow(); }).catch(() => { });
       saveNow(); return;
     }
@@ -428,7 +437,7 @@
     if (dupN) title = title + ' ' + (dupN + 1);
     st.wishes.unshift({ id, title, text: st.draft.text, cat, status: 'playing', total: 0, days: 1, today: 0, dur: st.draft.dur || 6.4, started: AT.dayKey().replace(/-/g, '.'), silent: st.draft.silent, bgm: st.draft.bgm, window: st.draft.window === 'day' ? 'day' : 'all', week: [0,0,0,0,0,0,0], vol: (typeof st.draft.vol === 'number' ? st.draft.vol : undefined), audio: !!(EN && st.draft.real) });
     if (!st.user.premium) st.slots.used++;
-    st.pendingWishId = id; st.currentWish = id;
+    st.pendingWishId = id; st.pendingDraftKey = st.draft.draftKey || null; st.currentWish = id;
     if (EN && st.draft.real) EN.commitDraft(id, st.draft.draftKey).then(ok => {
       const w = st.wishes.find(x => x.id === id); if (w) w.audio = !!ok;
       saveNow(); if (ok && st.playing) playAllPlaying();
@@ -605,12 +614,12 @@
     // 소원 하나의 볼륨만 올리고 내린다 (다른 소원은 그대로). 조절하면 그 소리를 그 볼륨으로 바로 들려준다.
     'wish-vol-dec': (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return;
       w.vol = Math.max(-20, wishVol(w) - 1);
-      render(); previewWishVol(w); },
+      render(); if (EN && EN.setLiveVolume) EN.setLiveVolume(w.id, wishVol(w)); previewWishVol(w); },
     'wish-vol-inc': (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return;
       w.vol = Math.min(0, wishVol(w) + 1);
-      render(); previewWishVol(w); },
+      render(); if (EN && EN.setLiveVolume) EN.setLiveVolume(w.id, wishVol(w)); previewWishVol(w); },
     'wish-vol-reset': (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return;
-      delete w.vol; render(); toast('기본 볼륨을 따르게 했어요', 'check'); },
+      delete w.vol; render(); if (EN && EN.setLiveVolume) EN.setLiveVolume(w.id, wishVol(w)); toast('기본 볼륨을 따르게 했어요', 'check'); },
     'draft-vol-dec': () => { st.draft.vol = Math.max(-20, ((typeof st.draft.vol === 'number') ? st.draft.vol : st.settings.volume) - 1); render(); },
     'draft-vol-inc': () => { st.draft.vol = Math.min(0, ((typeof st.draft.vol === 'number') ? st.draft.vol : st.settings.volume) + 1); render(); },
     'draft-vol-reset': () => { delete st.draft.vol; render(); toast('기본 볼륨을 따르게 했어요', 'check'); },
@@ -664,15 +673,28 @@
       if (st.pendingWishId && !st.rerecordId) { const pid = st.pendingWishId; st.wishes = st.wishes.filter(x => x.id !== pid); if (!st.user.premium) st.slots.used = Math.max(0, st.slots.used - 1); if (EN) EN.removeWish(pid).catch(() => { }); ensureCurrent(); }
       st.pendingWishId = null; st.draft.draftKey = null; st.draft.real = false; saveNow();
       st.rec = { phase: 'ready', t: 0 }; render(); if (EN) beginRecording(); },
+    'setup-play': () => { acts['rec-play'](); if (st.route==='playsetup') render(); },
     'rec-play': () => {
-      if (!EN || !st.draft.real) { toast('미리듣기 · 시뮬레이션 녹음이라 소리가 없어요', 'play'); return; }
-      (st.pendingWishId ? EN.playWish(st.pendingWishId, 0, false) : EN.preview(st.draft.draftKey)).then(ok => toast(ok ? '들어보는 중 · 원래 볼륨으로 재생해요' : '들을 녹음이 없어요', ok ? 'play' : 'info'), () => toast('재생하지 못했어요', 'info'));
+      if (!EN) { toast('재생하지 못했어요', 'info'); return; }
+      st.draft.silent = false; st.settings.muted = false; if (EN.setOutputMode) EN.setOutputMode('audible'); save();
+      if (EN.ensureRunning) EN.ensureRunning();
+      /* 0.41.13 들어보기 무음 수정: draft → 등록된 녹음 → 최근 녹음 순으로 찾고,
+         이 녹음 볼륨으로 듣되 너무 작으면 -12까지 올려 확실히 들리게 한다. 듣기 전용 채널이라 다른 재생과 따로. */
+      const dv = Math.max(-6, (typeof st.draft.vol === 'number' ? st.draft.vol : st.settings.volume)); /* 0.41.14 들어보기 확실히 들리게 */
+      const tryListen = id => id ? (EN.listenWish ? EN.listenWish(id, dv) : EN.playWish(id, dv, false, true)) : Promise.resolve(false);
+      EN.preview(st.draft.draftKey, dv)
+        .then(ok => ok || tryListen(st.pendingWishId))
+        .then(ok => ok || tryListen(st.wishes[0] && st.wishes[0].id))
+        .then(ok => toast(ok ? '재생 중 · 무가청 해제, 한 번만 들려요' : '들을 녹음이 없어요 · 다시 녹음해 주세요', ok ? 'play' : 'info'), () => toast('재생하지 못했어요', 'info'));
     },
     send: () => addWish(),   // 결제 연동 전까지 슬롯 제한 없이 무료 개방
-    listen: (el) => {                                        // 무가청 소원도 확인용으로 한 번은 들리게
+    listen: (el) => {                                        // 0.41.12 듣기를 누르면 무가청이 해제되고 내 목소리가 들린다
       const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return;
       if (!EN) { toast('녹음이 없는 소원이에요 · 다시 녹음하면 들을 수 있어요', 'mic'); return; }
-      EN.playWish(w.id, 0, false).then(ok => { if (ok && !w.audio) { w.audio = true; saveNow(); } if (!ok) toast('녹음 파일을 찾지 못했어요 · 다시 녹음해 주세요', 'mic'); }).catch(() => toast('재생하지 못했어요', 'info'));
+      w.silent = false; st.settings.muted = false; if (EN.setOutputMode) EN.setOutputMode('audible');
+      if (EN.setLiveSilent) EN.setLiveSilent(w.id, false);
+      saveNow(); render();
+      (EN.listenWish ? EN.listenWish(w.id, Math.max(-6, wishVol(w))) : EN.playWish(w.id, Math.max(-6, wishVol(w)), false, true)).then(ok => { if (ok && !w.audio) { w.audio = true; saveNow(); } if (!ok) toast('녹음 파일을 찾지 못했어요 · 다시 녹음해 주세요', 'mic'); }).catch(() => toast('재생하지 못했어요', 'info'));
       toast('"' + w.title + '" 녹음을 들려 드려요', 'play');
     },
     'wish-more': (el) => {
