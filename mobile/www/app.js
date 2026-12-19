@@ -9,6 +9,14 @@
   const EN = window.ATEngine && window.ATEngine.supported() ? window.ATEngine : null;
   const APP = !!window.AT_APP;
   if (EN && st.settings && st.settings.muted) EN.setOutputMode('silent');   // 저장된 '소리 없이' 설정 복원
+  /* 0.41.24 기능별 소리 설정 — 저장된 값 그대로 복원, 자동으로 풀리지 않고 사용자가 하나하나 바꾼다 */
+  const SOUND_FEATS = [['loop','녹음 재생'],['listen','듣기·들어보기'],['bgm','배경음'],['pang','알지팡'],['talisman','기도부적'],['naming','작명 발음']];
+  st.settings.sound = st.settings.sound || {};
+  SOUND_FEATS.forEach(([k]) => { const v = st.settings.sound[k] || {}; st.settings.sound[k] = { on: v.on !== false, vol: Math.max(0, Math.min(100, +v.vol == null || isNaN(+v.vol) ? 100 : +v.vol)) }; });
+  function applySoundSettings() { window.ATSoundSettings = JSON.parse(JSON.stringify(st.settings.sound));
+    if (EN && EN.setFeatureSound) ['loop','listen','bgm'].forEach(k => EN.setFeatureSound(k, st.settings.sound[k]));
+    window.__pgFeatureOff = !st.settings.sound.pang.on; window.__pgFeatureVol = st.settings.sound.pang.vol; }
+  applySoundSettings();
   /* 기능 모듈(부적·작명·알지팡·광장)이 끼워 넣은 화면 동작 — 연결점 설명은 screens.js "기능 모듈 연결점" */
   const X = window.ATX || { acts: {}, after: {}, leave: {}, cart: {}, pay: {}, hold: [], back: [], home: [] };
   const held = () => X.hold.some(f => { try { return !!f(st); } catch (e) { return false; } });
@@ -615,6 +623,8 @@
     campaign: (el) => { const c = AT.CAMPAIGNS[el.dataset.key || st.campaign]; if (!c) return; st.draft.cat = c.cat; st.draft.text = AT.TEMPLATES[c.cat]; go('record1'); toast(c.eyebrow + ' 템플릿을 가져왔어요', 'sparkle'); },
     'family-record': () => { st.draft.cat = 'cheer'; st.draft.text = AT.TEMPLATES.cheer; go('record1'); toast('응원 소원은 자녀의 플레이리스트에서 재생돼요', 'heart'); },
     'copy-code': (el) => { const v = el.dataset.val; try { navigator.clipboard.writeText(v).then(() => toast(v + ' 복사했어요', 'copy'), () => toast(v, 'copy')); } catch (e) { toast(v, 'copy'); } },
+    'snd-toggle': (el) => { const k = el.dataset.k, f = st.settings.sound[k]; if (!f) return; f.on = !f.on; applySoundSettings(); saveNow(); render(); },
+    'snd-vol': (el) => { const k = el.dataset.k, f = st.settings.sound[k]; if (!f) return; f.vol = Math.max(0, Math.min(100, f.vol + (+el.dataset.d || 0))); applySoundSettings(); saveNow(); render(); },
     'vol-dec': () => { st.settings.volume = Math.max(-20, st.settings.volume - 1); render(); },
     'vol-inc': () => { st.settings.volume = Math.min(0, st.settings.volume + 1); render(); },
     'vol-apply': () => { const vi = AT.volInfo(st.settings.volume); st.settings.silent = vi.silent; st.draft.silent = vi.silent;
@@ -721,7 +731,7 @@
     'wish-silent': (el) => {
       const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return;
       w.silent = !w.silent;
-      if (!w.silent) playAllAudible(); else if (EN && EN.setLiveSilent) EN.setLiveSilent(w.id, true);
+      if (EN && EN.setLiveSilent) EN.setLiveSilent(w.id, w.silent); if (!w.silent) playAllPlaying(); /* 0.41.24 이 녹음만 해제, 다른 설정은 그대로 */
       save(); render(); toast(w.silent ? '무가청으로 재생해요 · 소리 0, 전달 횟수는 계속 쌓여요' : '무가청 해제 · 모든 녹음이 각각 재생돼요', 'waves');
     },
     'wish-bgm': (el) => {
@@ -776,7 +786,7 @@
     /* 로드맵 → 녹음 */
     'roadmap-apply': () => { phone.querySelectorAll('.rm-ta').forEach(ta => { st.roadmap[ta.id.replace('rm-', '')] = clean(ta.value); }); const a = (st.roadmap.action || '').trim(); if (!a) { toast('4번 행동 에너지에 녹음할 문장을 적어주세요', 'edit'); const ta = phone.querySelector('#rm-action'); if (ta) ta.focus(); return; } st.draft.cat = 'free'; st.draft.text = a; st.history = st.history.filter(r => r !== 'roadmap'); go('record1'); toast('로드맵 4번 문장을 가져왔어요', 'check'); },
     pause: (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return; w.status = 'paused'; w.last = '방금'; if (EN && EN.stopWish) EN.stopWish(w.id); ensureCurrent(); save(); render(); toast('"' + w.title + '" 일시정지', 'pause'); },
-    resume: (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return; st.currentWish = w.id; playAllAudible(); save(); render(); toast('무가청 해제 · 모든 녹음이 각각 재생돼요', 'play'); },
+    resume: (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return; st.currentWish = w.id; w.status='playing'; st.playing=true; playAllPlaying(); saveNow(); render(); toast('다시 켰어요 · 다른 설정은 그대로예요', 'play'); }, /* 0.41.24 자동 해제 없음 */
     'play-all-audible': () => { playAllAudible(); save(); render(); toast('무가청 해제 · 모든 녹음이 각각 재생돼요', 'play'); },
     'toggle-wish': (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return; w.status = w.status === 'playing' ? 'paused' : 'playing'; if (w.status === 'paused') { w.last = '방금'; if (EN && EN.stopWish) EN.stopWish(w.id); } else { st.playing = true; st.currentWish = w.id; nextPlayAt = Date.now() + 8000; playAllPlaying(); } ensureCurrent(); syncKeepAlive(); save(); render(); },
     'delete-ask': (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); if (w) askDelete(w); },
