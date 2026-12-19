@@ -264,7 +264,7 @@
          다른 앱(유튜브·음악)의 소리를 덕킹/중단시키지 않는다. */
       g.gain.value = (silentOut || silent) ? 0 : gainFor(vol, false) / Math.sqrt(live.size + 1);   /* 동시 재생 찌그러짐 방지, 녹음별 볼륨 비율 유지 */
       const s = c.createBufferSource(); s.buffer = b;
-      s.connect(g); g.connect((silentOut || silent) ? c.destination : masterGain());
+      s.connect(g); g.connect(masterGain());   /* 0.41.10: 무가청(게인 0)도 앱 master 경유 — 기기·다른 앱 볼륨과 분리, 주파수 무변경 */
       if (c.state === 'suspended') c.resume().catch(function () { });
       s.start();
       /* 오디오 포커스를 요청하지 않는다 — 다른 앱 소리를 끊거나 덕킹하지 않는다 */
@@ -280,6 +280,7 @@
   function stop() {
     if (current) { try { current.s.stop(); } catch (e) { } if (current.key) live.delete(current.key); current = null; }
   }
+  function stopWish(id) { const cur = live.get(wk(id)); if (cur) { try { cur.s.stop(); } catch (e) { } live.delete(wk(id)); if (current === cur) current = null; applyLiveGain(); } }
   function stopAll() {
     live.forEach(function (v) { try { v.s.stop(); } catch (e) { } });
     live.clear(); current = null;
@@ -395,7 +396,7 @@
     preview: function () { return play(dk(), 0, false); },
     playWish: function (id, vol, silent) { return play(wk(id), vol, silent); },
     setAccount: function (a) { acct = String(a || 'guest').replace(/[^a-zA-Z0-9_-]/g, '') || 'guest'; cache.clear(); },
-    stop: stop, stopAll: stopAll, gainFor: gainFor, setOutputMode: setOutputMode, getOutputMode: getOutputMode, setLiveSilent: setLiveSilent,
+    stop: stop, stopAll: stopAll, stopWish: stopWish, gainFor: gainFor, setOutputMode: setOutputMode, getOutputMode: getOutputMode, setLiveSilent: setLiveSilent,
     isPlaying: function () { return live.size > 0; }, liveCount: function () { return live.size; }, MAX_SIMUL: CFG.MAX_SIMUL, ctxState: function () { return ctx ? ctx.state : 'none'; },
     deviceVolume: function () { return readDeviceVolume(); }, deviceComp: deviceComp, COMP_MAX: COMP_MAX,
     BGM: BGM, startBgm: startBgm, stopBgm: function () { stopBgm(); },

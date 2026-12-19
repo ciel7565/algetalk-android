@@ -292,8 +292,8 @@
     const L = (st.recLimits && typeof st.recLimits === 'object') ? st.recLimits : {};
     let base = (acct in L) ? +L[acct] : ('default' in L ? +L.default : REC_DEFAULT);
     if (!isFinite(base) || base < 0) base = REC_DEFAULT;
-    base = Math.max(REC_DEFAULT, Math.floor(base));   /* 0.41.9 기본 10개 보장 — 옛 설정값이 1로 남아 2개째가 막히지 않게 */
-    if (base === 0) return 0;                                  // 관리자가 무제한으로 설정
+    if (base === 0) return 0;                                  // 관리자가 무제한으로 설정 (0.41.10: Math.max가 0을 덮던 버그 수정)
+    base = Math.max(100, Math.floor(base));   /* 0.41.10 녹음 파일 최대 100개까지 — 옛 설정값(1·2·3 등)이 남아 3개째부터 막히지 않게 */
     const sb = subFor(acct);
     if (sb) { if (sb.plan === 'unlimited') return 0; base = Math.max(base, SUB_PLANS[sb.plan].limit); }
     return base;
@@ -394,9 +394,9 @@
   /* 0.41.9: 켜진 녹음을 최대 100개까지 동시에 재생. 녹음마다 자기 볼륨, 무가청 해면 전부 들림 */
   function playAllPlaying() {
     if (!EN || EN.isRecording()) return;
-    playingWishes().filter(w => w.audio).slice(0, 100).forEach(w => {
+    playingWishes().slice(0, 100).forEach(w => {   /* 0.41.10: audio 플래그만 믿지 않는다 — 파일이 있으면 재생하고 플래그 복원 */
       const v = (typeof w.vol === 'number') ? w.vol : st.settings.volume;
-      EN.playWish(w.id, v, !!st.settings.muted).catch(() => { });
+      EN.playWish(w.id, v, !!st.settings.muted).then(ok => { if (ok && !w.audio) { w.audio = true; save(); } }).catch(() => { });
     });
   }
   function wishVol(w) { return (w && typeof w.vol === 'number') ? w.vol : st.settings.volume; }
@@ -698,9 +698,9 @@
     'num-check': () => { const ph = phone.querySelector('#phoneIn'); const v = ph ? ph.value : ''; const r = AT.phoneSuri(v); if (!r) { toast('010-0000-0000 형식으로 넣어주세요', 'info'); return; } st.num.myPhone = clean(v); render(); toast(AT.fmtPhone(v) + ' → ' + r.key + ' ' + r.name.split('(')[0] + ' · ' + r.read[1], 'phone'); },
     /* 로드맵 → 녹음 */
     'roadmap-apply': () => { phone.querySelectorAll('.rm-ta').forEach(ta => { st.roadmap[ta.id.replace('rm-', '')] = clean(ta.value); }); const a = (st.roadmap.action || '').trim(); if (!a) { toast('4번 행동 에너지에 녹음할 문장을 적어주세요', 'edit'); const ta = phone.querySelector('#rm-action'); if (ta) ta.focus(); return; } st.draft.cat = 'free'; st.draft.text = a; st.history = st.history.filter(r => r !== 'roadmap'); go('record1'); toast('로드맵 4번 문장을 가져왔어요', 'check'); },
-    pause: (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); w.status = 'paused'; w.last = '방금'; ensureCurrent(); render(); toast('"' + w.title + '" 일시정지', 'pause'); },
-    resume: (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); w.status = 'playing'; render(); toast('"' + w.title + '" 다시 전달 중', 'play'); },
-    'toggle-wish': (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); w.status = w.status === 'playing' ? 'paused' : 'playing'; if (w.status === 'paused') w.last = '방금'; ensureCurrent(); render(); },
+    pause: (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return; w.status = 'paused'; w.last = '방금'; if (EN && EN.stopWish) EN.stopWish(w.id); ensureCurrent(); save(); render(); toast('"' + w.title + '" 일시정지', 'pause'); },
+    resume: (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return; w.status = 'playing'; st.playing = true; st.currentWish = w.id; nextPlayAt = Date.now() + 8000; playAllPlaying(); syncKeepAlive(); save(); render(); toast('"' + w.title + '" 다시 전달 중', 'play'); },
+    'toggle-wish': (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return; w.status = w.status === 'playing' ? 'paused' : 'playing'; if (w.status === 'paused') { w.last = '방금'; if (EN && EN.stopWish) EN.stopWish(w.id); } else { st.playing = true; st.currentWish = w.id; nextPlayAt = Date.now() + 8000; playAllPlaying(); } ensureCurrent(); syncKeepAlive(); save(); render(); },
     'delete-ask': (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); if (w) askDelete(w); },
     achieve: (el) => {
       const w = st.wishes.find(x => x.id === +el.dataset.id); w.status = 'done'; w.doneAt = '2026.10'; st.achievedCount++; ensureCurrent();
