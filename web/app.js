@@ -360,6 +360,8 @@
   function stopRecTimer() { if (recTimer) { clearInterval(recTimer); recTimer = null; } }
   function stopRec() {
     if (st.rec.phase !== 'rec') return;
+    /* 0.41.15 시작 직후 같은 자리 버튼 연타로 0.0초 녹음이 저장되지 않게 최소 0.7초는 담는다 */
+    if (!st.rec.paused && (st.rec.t || 0) < 0.7) { toast('조금 더 말씀해 주세요 · 녹음 중이에요', 'mic'); return; }
     stopRecTimer();
     if (st.rec.real) {
       if (!EN.isRecording()) { st.rec = { phase: 'ready', t: 0 }; render(); toast('녹음이 중단됐어요 · 다시 눌러 주세요', 'mic'); return; }
@@ -372,7 +374,7 @@
         render();
         toast('녹음 완료 · 목록에 저장했어요', 'check');
       }, err => { if (settled) return; settled = true; clearTimeout(saveTimeout);
-        const quiet = err && err.message === 'no-voice';     // 무음: 녹음 화면 안내(말풍선)로 알려 준다
+        const quiet = err && (err.message === 'no-voice' || err.name === 'NoSamplesError'); if (quiet) toast('녹음이 담기지 않았어요 · 마이크 가까이서 다시 눌러 주세요', 'mic');     // 무음: 녹음 화면 안내(말풍선)로 알려 준다
         st.rec = quiet ? { phase: 'ready', t: 0, hint: 'no-voice' } : { phase: 'ready', t: 0 }; render();
         if (!quiet) toast('녹음을 저장하지 못했어요', 'info');
       });
