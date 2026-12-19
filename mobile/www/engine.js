@@ -286,6 +286,11 @@
      잠깐 멈추는 것으로 끝내지 않고 '재생 정지' 상태로 두어야, 다음 8초 틱이 다시
      포커스를 뺏어 유튜브를 덕킹시키는 일이 없다. 사용자가 재생 버튼을 누르면 다시 시작한다. */
   window.ATNativeAudioLost = function () {
+    /* 0.41.4 한번 재생을 누르면 멈추지 않는다 — 백그라운드 재생이 켜져 있으면
+       다른 앱이 소리를 내도 우리 재생은 그대로 이어 간다. */
+    var bgOn = true;
+    try { var st0 = JSON.parse(localStorage.getItem('algetalk-proto-v5') || 'null'); bgOn = !(st0 && st0.settings && st0.settings.backgroundPlay === false); } catch (e) { }
+    if (bgOn) { try { var c = audioCtx(); if (c.state === 'suspended') c.resume().catch(function () { }); } catch (e) { } return; }
     try { stopAll(); stopBgm(); } catch (e) { }
     try { if (window.ATApp && window.ATApp.onFocusLost) window.ATApp.onFocusLost(); } catch (e) { }
   };

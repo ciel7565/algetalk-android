@@ -485,7 +485,7 @@
       toast(next === 'silent' ? '소리 없이 전달만 해요 · 기기 볼륨과 무관' : '앱 볼륨으로 재생해요', next === 'silent' ? 'moon' : 'waves'); },
     'faq-toggle': (el) => { const i = +el.dataset.i; st.faqOpen = st.faqOpen === i ? -1 : i; render(); },
     'mgr-apply': () => toast('알지 매니저 신청은 준비 중입니다', 'info'),
-    'toggle-play': () => { st.playing = !st.playing; st.genieState = st.playing ? 'idle' : 'sleep'; if (st.playing) { nextPlayAt = Date.now() + 8000; st.loopPct = 0; playCurrent(); acquireWakeLock(); } else { if (EN) EN.stopAll(); releaseWakeLock(); } save(); render(); toast(st.playing ? (st.settings.muted ? '소리 없이 8초마다 전달해요' : '재생을 이어가요') : '일시정지 · 스트릭은 오늘 자정까지 유지돼요', st.playing ? 'play' : 'pause'); },
+    'toggle-play': () => { st.playing = !st.playing; st.genieState = st.playing ? 'idle' : 'sleep'; if (st.playing) { nextPlayAt = Date.now() + 8000; st.loopPct = 0; playCurrent(); acquireWakeLock(); } else { if (EN) EN.stopAll(); releaseWakeLock(); } syncKeepAlive(); save(); render(); toast(st.playing ? (st.settings.muted ? '소리 없이 8초마다 전달해요' : '재생을 이어가요') : '일시정지 · 스트릭은 오늘 자정까지 유지돼요', st.playing ? 'play' : 'pause'); },
     'genie-tap': () => { st.genieMsg = (st.genieMsg + 1) % 5; cheerBurst(1400); },
     'rec-start': () => {
       if (!EN) { if (APP) { toast('이 기기에서는 녹음을 쓸 수 없어요', 'mic'); return; } simRecStart(); return; }
@@ -652,6 +652,16 @@
     } catch (e) { }
   }
   function releaseWakeLock() { try { if (wakeLock) wakeLock.release(); } catch (e) { } wakeLock = null; }
+  /* 0.41.4 한번 재생을 누르면 멈추지 않게 — 네이티브 포그라운드 서비스를 켜
+     화면 꺼짐·다른 앱 전환·뒤로가기에도 8초 전달이 이어진다.
+     백그라운드 재생 설정을 끈 경우에만 예전처럼 백그라운드에서 멈춘다. */
+  let keepAliveOn = null;
+  function syncKeepAlive() {
+    const want = !!(st.playing && st.settings.backgroundPlay !== false && playingWishes().length);
+    if (want === keepAliveOn) return;
+    keepAliveOn = want;
+    try { const b = window.ATNativeAudio; if (b && b.setKeepAlive) b.setKeepAlive(want); } catch (e) { }
+  }
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && st.playing) { acquireWakeLock(); if (nextPlayAt && Date.now() >= nextPlayAt) nextPlayAt = Date.now(); }
   });
@@ -678,6 +688,7 @@
     tickN++;
     /* 재생 중이 아니면 1초에 한 번만 날짜·수면 확인 (DOM 조회 생략) */
     if (!st.playing && tickN % 4 !== 0) return;
+    syncKeepAlive();
     if (rollover()) { save(); if (canRedraw()) render(); }   // 자정을 넘김
     if (st.sleepUntil && Date.now() >= st.sleepUntil) endSleep();
     const statusEl = phone.querySelector('#silentStatus');
@@ -750,16 +761,19 @@
       // 홈에서는 한 번에 나가지 않는다 — 2초 안에 한 번 더 눌러야 종료
       if (Date.now() - (window.__atBackAt || 0) > 2000) { window.__atBackAt = Date.now(); toast('한 번 더 누르면 앱이 종료돼요', 'info'); return true; }
       window.__atBackAt = 0;
+      if (st.playing && st.settings.backgroundPlay !== false) { syncKeepAlive(); toast('백그라운드에서 소원이 계속 전달돼요', 'play'); return false; }
       if (EN) { try { EN.stopAll(); EN.stopBgm(); } catch (e) { } }
-      st.playing = false; save();
+      st.playing = false; syncKeepAlive(); save();
       const C = window.Capacitor;
       if (C && C.Plugins && C.Plugins.App && C.Plugins.App.exitApp) { C.Plugins.App.exitApp(); return true; }
       return false;
     },
-    pause: function () { if (EN) { EN.stop(); EN.stopBgm(); } },
+    pause: function () { if (st.playing && st.settings.backgroundPlay !== false) { syncKeepAlive(); return; } if (EN) { EN.stop(); EN.stopBgm(); } },
+    stopFromNotification: function () { st.playing = false; st.genieState = 'sleep'; if (EN) { EN.stopAll(); EN.stopBgm(); } releaseWakeLock(); syncKeepAlive(); save(); if (canRedraw()) render(); },
     // 다른 앱이 소리를 내서 오디오 포커스를 잃었을 때 — 재생을 멈춘 상태로 둔다
     onFocusLost: function () {
       if (!st.playing) return;
+      if (st.settings.backgroundPlay !== false) { syncKeepAlive(); return; }
       st.playing = false; save();
       if (canRedraw()) render();
       toast('다른 앱이 소리를 내고 있어 재생을 멈췄어요', 'pause');

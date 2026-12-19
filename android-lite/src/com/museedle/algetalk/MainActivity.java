@@ -3,7 +3,9 @@ package com.museedle.algetalk;
 import android.Manifest;
 import android.app.Activity;
 import android.content.Context;
+import android.content.BroadcastReceiver;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.media.AudioAttributes;
@@ -59,7 +61,9 @@ public class MainActivity extends Activity {
     private Object focusRequest;                 // AudioFocusRequest (API 26+) — 이전 버전은 null
     private TextToSpeech tts;                    // 발음 듣기 — WebView에는 speechSynthesis가 없어 네이티브 TTS로 읽는다
     private boolean ttsReady = false;
-    private boolean mixWithOthers = false;   // 0.36.7 알지팡: 유튜브 등 다른 앱과 함께 듣기(포커스 미요청)
+    private boolean mixWithOthers = false;
+    private boolean keepPlaying = false;   // 0.41.4 재생 중에는 백그라운드에서도 멈추지 않는다
+    private BroadcastReceiver stopReceiver;   // 0.36.7 알지팡: 유튜브 등 다른 앱과 함께 듣기(포커스 미요청)
     private String pendingTtsText = null, pendingTtsLang = null;
 
     /* 오디오 포커스 — 유튜브·음악 앱이 소리를 내기 시작하면 우리 앱은 포커스를 잃고
@@ -68,6 +72,7 @@ public class MainActivity extends Activity {
     private final AudioManager.OnAudioFocusChangeListener focusListener =
         new AudioManager.OnAudioFocusChangeListener() {
             @Override public void onAudioFocusChange(int change) {
+                if (keepPlaying) return;   // 재생을 켠 뒤에는 다른 앱 소리가 나도 멈추지 않는다
                 if (change == AudioManager.AUDIOFOCUS_LOSS
                         || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
                         || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
@@ -108,6 +113,27 @@ public class MainActivity extends Activity {
                 @Override public void run() { grabFocus(); }
             });
         }
+        /* 0.41.4 한번 재생을 누르면 멈추지 않게: 포그라운드 서비스를 켜고
+           화면 꺼짐·다른 앱 전환에도 WebView 타이머와 오디오를 살려 둔다. */
+        @JavascriptInterface
+        public void setKeepAlive(final boolean on) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    keepPlaying = on;
+                    Intent i = new Intent(MainActivity.this, PlaybackService.class);
+                    try {
+                        if (on) {
+                            if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 8);
+                            if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
+                        } else stopService(i);
+                    } catch (Exception ignored) { }
+                }
+            });
+        }
+        @JavascriptInterface
+        public boolean isKeepAlive() { return keepPlaying; }
+
         @JavascriptInterface
         public void abandonAudioFocus() {
             runOnUiThread(new Runnable() {
@@ -216,7 +242,7 @@ public class MainActivity extends Activity {
                         .setUsage(AudioAttributes.USAGE_MEDIA)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                         .build();
-                focusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                focusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
                         .setAudioAttributes(attrs)
                         .setOnAudioFocusChangeListener(focusListener)
                         .build();
@@ -224,7 +250,7 @@ public class MainActivity extends Activity {
             audioManager.requestAudioFocus((AudioFocusRequest) focusRequest);
         } else {
             audioManager.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC,
-                    AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
+                    AudioManager.AUDIOFOCUS_GAIN);
         }
     }
 
@@ -350,6 +376,18 @@ public class MainActivity extends Activity {
 
         web.addJavascriptInterface(new NativeBridge(), "ATNativeAudio");
         initTts();   // 발음 듣기용 TTS 엔진을 미리 준비해 첫 클릭부터 바로 들리게 한다
+        stopReceiver = new BroadcastReceiver() {
+            @Override public void onReceive(Context c, Intent i) {
+                keepPlaying = false;
+                if (web != null) web.evaluateJavascript(
+                    "(function(){try{if(window.ATApp&&ATApp.stopFromNotification)ATApp.stopFromNotification();}catch(e){}})()", null);
+            }
+        };
+        try {
+            IntentFilter f = new IntentFilter(PlaybackService.ACTION_STOP);
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(stopReceiver, f, Context.RECEIVER_NOT_EXPORTED);
+            else registerReceiver(stopReceiver, f);
+        } catch (Exception ignored) { }
         setContentView(web);
         // 예측형 뒤로가기(Android 13+)도 웹 히스토리로 연동한다
         if (Build.VERSION.SDK_INT >= 33) {
@@ -388,11 +426,12 @@ public class MainActivity extends Activity {
             @Override
             public void onReceiveValue(String v) {
                 if ("\"1\"".equals(v)) return;
+                if (keepPlaying) { moveTaskToBack(true); return; }  // 재생 중 뒤로가기 = 백그라운드로, 재생은 계속
                 web.evaluateJavascript(
                     "(function(){try{if(window.ATEngine){ATEngine.stopAll&&ATEngine.stopAll();ATEngine.stopBgm&&ATEngine.stopBgm();}" +
                     "if(window.ATApp&&ATApp.pause)ATApp.pause();}catch(e){}return '1';})()", null);
-                moveTaskToBack(false);   // 홈 화면으로 내리고
-                finish();                // 액티비티 종료 → 재생 중단
+                moveTaskToBack(false);
+                finish();
             }
         });
     }
@@ -401,7 +440,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         if (tts != null) tts.stop();
-        // 앱이 화면에서 벗어나면 소리를 끊는다 — 백그라운드 재생 방지
+        if (keepPlaying) return;   // 재생 중: WebView·타이머·오디오를 그대로 살려 둔다
         dropFocus();
         if (web != null) {
             web.onPause();
@@ -433,6 +472,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        try { if (stopReceiver != null) unregisterReceiver(stopReceiver); } catch (Exception ignored) { }
         if (tts != null) { tts.stop(); tts.shutdown(); tts = null; }
         dropFocus();
         if (web != null) { web.stopLoading(); web.destroy(); }
