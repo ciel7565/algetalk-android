@@ -356,7 +356,7 @@
       const prev = live.get(liveKey);
       /* 0.41.18 루프 채널은 쉬지 않고 계속 돈다 — 이미 재생 중이면 끊고 다시 시작하지 않고 볼륨·무가청만 갱신 */
       if (prev && channel === 'loop') { prev.vol = vol; prev.silent = forceAudible ? false : !!silent; applyLiveGain(); return true; }
-      /* 0.41.23 들어보기·듣기는 클릭 한 번에 딱 한 번만 — 같은 녹음이 이미 듣기 채널에서 재생 중이면 다시 시작하지 않는다 */
+      /* 0.41.24 들어보기·듣기는 클릭 한 번에 딱 한 번만 — 같은 녹음이 이미 듣기 채널에서 재생 중이면 다시 시작하지 않는다 */
       if (prev && channel === 'listen') return true;
       if (prev) { try { prev.s.stop(); } catch (e) { } live.delete(liveKey); }
       /* 0.41.14 듣기는 한 번에 하나만 — 이전 듣기를 끊고, 듣는 동안 루프·배경음은 무음이라 합쳐 들리지 않는다 */
@@ -375,7 +375,7 @@
       /* 0.41.18 루프 재생은 파일 전체를 쉬지 않고 반복(백그라운드 틱이 늦어도 끊기지 않음),
          들어보기·듣기는 반복 없이 딱 한 번만 온전히 재생 */
       s.loop = channel === 'loop'; if (channel !== 'loop') { s.loopStart = 0; s.loopEnd = 0; } let listenTimer = null;
-      s.start(); if (channel === 'listen') { try { s.stop(c.currentTime + Math.max(0.05, b.duration) + 0.05); } catch (e) {} } /* 0.41.23 한 번 재생 후 확실히 종료, 반복 없음 */
+      s.start(); if (channel === 'listen') { try { s.stop(c.currentTime + Math.max(0.05, b.duration) + 0.05); } catch (e) {} } /* 0.41.24 한 번 재생 후 확실히 종료, 반복 없음 */
       /* 오디오 포커스를 요청하지 않는다 — 다른 앱 소리를 끊거나 덕킹하지 않는다 */
       const cur = { s: s, g: g, key: key, vol: vol, silent: forceAudible ? false : !!silent, channel: channel, dur: b.duration, timer: listenTimer };
       live.set(liveKey, cur); if (channel === 'loop') current = cur; applyLiveGain();
@@ -428,7 +428,7 @@
       /* 녹음마다 자기 볼륨으로 분리 재생. 듣기 채널은 무가청·동시재생 보정과 따로 그 녹음 볼륨 그대로 */
       try { cur.g.gain.value = cur.channel !== 'loop' ? Math.max(0.5, gainFor(cur.vol, false)) : ((silentOut || cur.silent) ? 0 : Math.max(0.15, gainFor(cur.vol, false) * scale)); } catch (e) { } /* 0.41.21 무가청 직접 설정 외에는 전부 들리게, 최소 크기 보장 */
     });
-    bgms.forEach(function (b) { try { b.g.gain.setTargetAtTime((silentOut || externalMute || otherAppMute || listenActive()) ? 0 : BGM.GAIN * (typeof b.vol === 'number' ? gainFor(b.vol, false) : 1) / Math.sqrt(Math.max(1, bgms.size)), audioCtx().currentTime, 0.05); } catch (e) { } });
+    bgms.forEach(function (b) { try { b.g.gain.setTargetAtTime((silentOut || otherAppMute) ? 0 : BGM.GAIN /* 0.41.24 배경음 볼륨은 듣기·다른 기능 소리와 분리 */ * (typeof b.vol === 'number' ? gainFor(b.vol, false) : 1) / Math.sqrt(Math.max(1, bgms.size)), audioCtx().currentTime, 0.05); } catch (e) { } });
   }
   function setOutputMode(mode) { OUTPUT_MODE = (mode === 'silent') ? 'silent' : 'audible'; if (OUTPUT_MODE === 'audible') live.forEach(function (cur) { cur.silent = false; }); /* 0.41.9 무가청 해제하면 재생 중인 내 목소리 바로 들림 */ applyLiveGain(); return OUTPUT_MODE; }
   function setLiveSilent(id, silent) { const cur = live.get(wk(id) + '|loop'); if (cur) { cur.silent = !!silent; applyLiveGain(); } }
@@ -455,7 +455,7 @@
       if (pendingBgm[key] !== name) return false;
       const c = audioCtx(); stopBgm(key, true);
       const g = c.createGain(); g.gain.value = 0;
-      const target = (OUTPUT_MODE === 'silent' || externalMute || otherAppMute || listenActive()) ? 0 : BGM.GAIN * (typeof vol === 'number' ? gainFor(vol, false) : 1) / Math.sqrt(Math.max(1, bgms.size + 1));
+      const target = (OUTPUT_MODE === 'silent' || otherAppMute) ? 0 : BGM.GAIN /* 0.41.24 기능별 볼륨 분리 */ * (typeof vol === 'number' ? gainFor(vol, false) : 1) / Math.sqrt(Math.max(1, bgms.size + 1));
       g.gain.setTargetAtTime(target, c.currentTime, 0.35);
       const src = c.createBufferSource(); src.buffer = b; src.loop = true; src.loopStart = BGM.PAD; src.loopEnd = BGM.PAD + BGM.LOOP;
       src.connect(g); g.connect(bgmGain()); src.start(0, BGM.PAD); /* 0.41.16 배경음 전용 출력 분리 */
