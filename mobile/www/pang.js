@@ -138,9 +138,10 @@
      으로 낮춰(22%) 소리가 겹쳐 시끄럽지 않게 한다. */
   let sndSet = { sfxVol: 100, bgmVol: 55, mixOther: true, mute: false };
   let bgmDuck = 1, bgmFeverGain = 1, bgmOtherActive = false, lastMixSent = null; /* 0.37.3 피버 배경음만 약간 크게 */
-  const volGain = (v, max) => Math.pow(Math.max(0, Math.min(100, +v || 0)) / 100, 1.5) * max;
+  const volGain = (v, max) => { const n = Number(v); return Math.pow(Math.max(0, Math.min(100, Number.isFinite(n) ? n : 100)) / 100, 1.5) * max; }; /* 0.41.25 NaN 볼륨이 게인을 NaN으로 만들어 무음되던 버그 차단 */
+  const pgVol = (v, def) => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : def; };
   function applyAudioSettings(pp, forceMix) {
-    if (pp) sndSet = { sfxVol: pp.sfxVol, bgmVol: pp.bgmVol, mixOther: pp.mixOther !== false, mute: !!pp.mute };
+    if (pp) sndSet = { sfxVol: pgVol(pp.sfxVol, 100), bgmVol: pgVol(pp.bgmVol, 55), mixOther: pp.mixOther !== false, mute: !!pp.mute }; /* 0.41.25 알지팡 볼륨은 알지팡 설정만 따른다 */
     window.__pgMute = !!sndSet.mute || !!window.__pgFeatureOff; /* 0.41.24 기능별 소리 설정 */
     window.__pgSfxVol = sndSet.sfxVol; window.__pgBgmVol = sndSet.bgmVol; window.__pgMixOther = sndSet.mixOther;
     try {
@@ -154,15 +155,16 @@
     } catch (e) { /* 네이티브 다리 없음(브라우저/iOS) — 앱 내부 볼륨만 분리 적용 */ }
     if (!AC) return;
     const t = AC.currentTime;
-    if (master) master.gain.setTargetAtTime((sndSet.mute || bgmOtherActive) ? 0 : volGain(sndSet.sfxVol * ((window.__pgFeatureVol==null?100:window.__pgFeatureVol)/100), 0.95), t, 0.03); /* 0.41.16 다른 앱 소리와 겹치면 자동 음소거 */
-    if (bgmMaster) bgmMaster.gain.setTargetAtTime((sndSet.mute || bgmOtherActive) ? 0 : volGain(sndSet.bgmVol * ((window.__pgFeatureVol==null?100:window.__pgFeatureVol)/100), 0.55) * bgmDuck * bgmFeverGain, t, 0.08);
+    if (master) master.gain.setTargetAtTime(sndSet.mute ? 0 : volGain(sndSet.sfxVol * (pgVol(window.__pgFeatureVol,100)/100), 0.95), t, 0.03); /* 0.41.16 다른 앱 소리와 겹치면 자동 음소거 */
+    if (bgmMaster) bgmMaster.gain.setTargetAtTime(sndSet.mute ? 0 : volGain(sndSet.bgmVol * (pgVol(window.__pgFeatureVol,100)/100), 0.55) * bgmDuck * bgmFeverGain, t, 0.08);
   }
+  window.__pgApplyAudio = () => { applyAudioSettings(); if (AC && AC.state === 'suspended') AC.resume().catch(() => {}); }; /* 0.41.25 설정 토글 즉시 반영 */
   function audio() {
     try { /* 0.41.24 알지팡 볼륨과 녹음 볼륨 완전 분리 — 알지팡 소리가 녹음 재생 볼륨을 건드리지 않는다 */
       if (!AC) {
         AC = new (window.AudioContext || window.webkitAudioContext)();
-        master = AC.createGain(); master.gain.value = volGain(sndSet.sfxVol * ((window.__pgFeatureVol==null?100:window.__pgFeatureVol)/100), 0.95);
-        bgmMaster = AC.createGain(); bgmMaster.gain.value = volGain(sndSet.bgmVol * ((window.__pgFeatureVol==null?100:window.__pgFeatureVol)/100), 0.55) * bgmDuck * bgmFeverGain;
+        master = AC.createGain(); master.gain.value = volGain(sndSet.sfxVol * (pgVol(window.__pgFeatureVol,100)/100), 0.95);
+        bgmMaster = AC.createGain(); bgmMaster.gain.value = volGain(sndSet.bgmVol * (pgVol(window.__pgFeatureVol,100)/100), 0.55) * bgmDuck * bgmFeverGain;
         try { const comp = AC.createDynamicsCompressor();
           comp.threshold.value = -13; comp.knee.value = 26; comp.ratio.value = 3.5; comp.attack.value = 0.007; comp.release.value = 0.26; /* 0.39.0 뭉개짐 방지 — 약한 압축+넓은 니, 피크만 다듬음 */
           master.connect(comp); bgmMaster.connect(comp); comp.connect(AC.destination);
@@ -186,7 +188,7 @@
           const bgmVerb = AC.createGain(); bgmVerb.gain.value = 0.45; bgmMaster.connect(bgmVerb); bgmVerb.connect(verbSend);
         } catch (e) { master.connect(AC.destination); if (bgmMaster) bgmMaster.connect(AC.destination); verbSend = echoSend = null; }
       }
-      if (AC.state === 'suspended') AC.resume();
+      if (AC.state === 'suspended') AC.resume().catch(() => {});
       return AC;
     } catch (e) { return null; }
   }
@@ -223,7 +225,7 @@
   let bgmDuckT = 0;
   function duckBgmBrief(slot) { /* 아이템이 겹칠 때만 배경음을 잠깐 낮춰 효과음이 앞으로 나오게 */
     if (!AC || !bgmMaster || slot < 1) return;
-    try { bgmMaster.gain.setTargetAtTime((sndSet.mute ? 0 : volGain(sndSet.bgmVol * ((window.__pgFeatureVol==null?100:window.__pgFeatureVol)/100), 0.55) * bgmDuck * bgmFeverGain) * 0.45, AC.currentTime, 0.04); } catch (e) {}
+    try { bgmMaster.gain.setTargetAtTime((sndSet.mute ? 0 : volGain(sndSet.bgmVol * (pgVol(window.__pgFeatureVol,100)/100), 0.55) * bgmDuck * bgmFeverGain) * 0.45, AC.currentTime, 0.04); } catch (e) {}
     clearTimeout(bgmDuckT); bgmDuckT = setTimeout(() => applyAudioSettings(), 520);
   }
   const TONE_MAX = 460; /* 0.36.7 피버(169음)+배경음+폭탄 동시 발동까지 수용 */ /* 0.36.6 화려한 레이어(종·브라스·합창·불꽃)용 상한 — 컴프레서+리버브로 클리핑 방지, 짧은 음 위주라 랙 없음 */
@@ -236,7 +238,7 @@
   /* tone(주파수, 길이, 파형, 볼륨, 지연, 끝주파수(슬라이드), 패닝) */
   function tone(freq, dur, type, vol, when, slideTo, pan) {
     if (!routeBgm && !voiceRoom()) return; if (toneLive > TONE_MAX && sfxPrio < 3) return; /* 0.39.0 클리어·피버 최우선 예약 */
-    bgmUpdateDuck(); if (window.__pgMute || bgmOtherActive || (routeBgm ? sndSet.bgmVol <= 0 : sndSet.sfxVol <= 0)) return;
+    bgmUpdateDuck(); if (window.__pgMute || (routeBgm ? sndSet.bgmVol <= 0 : sndSet.sfxVol <= 0)) return;
     const ac = audio(); if (!ac) return;
     try {
       const t = ac.currentTime + (when || 0) + (routeBgm ? 0 : sfxDelay), o = ac.createOscillator(), g = ac.createGain(); toneLive++; o.onended = () => { toneLive = Math.max(0, toneLive - 1); };
@@ -608,17 +610,10 @@
       bgmTone(mf * 5.52, 0.45, 'sine', 0.011, when + 0.02, 0, 0);
     }
   }
-  function bgmUpdateDuck() {
-    const now = Date.now();
-    if (now - bgmOtherCheckAt > 500) {   /* 0.41.16 다른 앱 감지 시 효과음·배경음 자동 음소거, 끝나면 복원 */
-      bgmOtherCheckAt = now;
-      try { const b = window.ATNativeAudio;
-        bgmOtherActive = !!(b && b.isOtherAudioActive && b.isOtherAudioActive(true));
-      } catch (e) { bgmOtherActive = false; }
-    }
+  function bgmUpdateDuck() { /* 0.41.25 알지팡 소리는 다른 앱·녹음 재생 감지로 음소거하지 않는다 — 알지팡 자체 볼륨/음소거 설정만 따른다 */
+    bgmOtherActive = false;
     const duck = ((typeof G !== 'undefined' && G && G.paused) ? 0.12 : 1)
-      * ((typeof G !== 'undefined' && G && G.clearWait) ? 0.55 : 1)
-      * (bgmOtherActive ? 0 : 1); /* 0.41.16 다른 앱 재생 시 음소거 */
+      * ((typeof G !== 'undefined' && G && G.clearWait) ? 0.55 : 1);
     if (Math.abs(duck - bgmDuck) > 0.01) { bgmDuck = duck; applyAudioSettings(); }
   }
   function startBgm() {
@@ -663,9 +658,10 @@
     p.selStage = Math.min(st.admin ? STAGE_MAX : p.unlocked, Math.max(1, p.selStage | 0 || 1));   // 관리자: 999단계 전부 해금 (저장 해금값은 안 건드림)
     if (!DIFFS[p.diff]) p.diff = 'normal';
     /* 0.36.7 소리 설정 — 배경음/효과음 분리 볼륨(기기 볼륨과 별개), 다른 앱과 함께 듣기 기본 켜짐 */
-    p.sfxVol = Number.isFinite(+p.sfxVol) ? Math.max(0, Math.min(100, Math.round(+p.sfxVol))) : 100; /* 0.37.3 효과음 기본값 상향 */
-    p.bgmVol = Number.isFinite(+p.bgmVol) ? Math.max(0, Math.min(100, Math.round(+p.bgmVol))) : 55;
+    p.sfxVol = (p.sfxVol==null || !Number.isFinite(+p.sfxVol)) ? 100 : Math.max(0, Math.min(100, Math.round(+p.sfxVol))); /* 0.41.25 null 볼륨이 0으로 굳던 버그 */ /* 0.37.3 효과음 기본값 상향 */
+    p.bgmVol = (p.bgmVol==null || !Number.isFinite(+p.bgmVol)) ? 55 : Math.max(0, Math.min(100, Math.round(+p.bgmVol)));
     p.mixOther = p.mixOther !== false; p.mute = !!p.mute;
+    if (!p.sndFix25) { p.sndFix25 = true; p.mute = false; if (!(p.sfxVol > 0)) p.sfxVol = 100; if (!(p.bgmVol > 0)) p.bgmVol = 55; } /* 0.41.25 무음 상태로 굳은 알지팡 볼륨 1회 복원, 이후는 사용자 설정 유지 */
     /* 0.36.1 무한 스테이지 — 999 클리어 시 자동 진입(옆 버튼 즉시 진입 가능).
        선택 난이도의 스테이지 999와 모든 설정이 같고 점수만 무제한. 시간 종료 시 랭킹 등록, 순위는 오로지 점수로만 정한다 */
     p.cleared999 = !!p.cleared999; p.infBest = Number.isFinite(+p.infBest) ? Math.max(0, +p.infBest) : 0; p.infPlays = p.infPlays | 0;
@@ -2248,6 +2244,6 @@ game.freezeUntil = game.mode === 'inf' ? Math.max(game.freezeUntil, Date.now() +
   window.ATPang = {
     state: P, queue: st => P(st).q.slice(), ack: (st, ref) => { const p = P(st); p.q = p.q.filter(x => x.ref !== ref); },
     infQueue: st => P(st).infQ.slice(), flushInfHold: flushInfHold, memberRegistered: memberRegistered, ackInf: (st, ref) => { const p = P(st); p.infQ = p.infQ.filter(x => x.ref !== ref); }, applySharedRank: applySharedRank,
-    _: { runs: runs, plan: plan, settle: settle, findMove: findMove, newBoard: newBoard, shuffle: shuffle, mk: mk, game: () => G, swap: (a, b) => trySwap(a, b), mount: mount, finish: finish, stageTarget: stageTarget, feverRate: feverRate, DIFFS: DIFFS, ITEMS: ITEMS, SIZE: SIZE, drain: drainItemsAndMatches, clearCells: clearCells, harvestPending: harvestPending, queueTap: queueTap, drainPending: drainPending, resolve: resolve, activateItem: activateItem, settleRemaining: settleRemaining, start: start, startInf: () => start('inf'), enterInfinite: enterInfinite, sndBomb: sndBomb, sndStageClear: sndStageClear, sndStage: sndStage, sndFever: sndFever, sndFeverTime: sndFeverTime, sndItem: sndItem, sndSpecial: sndSpecial, toneLive: () => toneLive, itemSndSeq: () => itemSndSeq, startBgm: startBgm, stopBgm: stopBgm, applyAudioSettings: applyAudioSettings, openSoundSettings: openSoundSettings, bgmMode: () => bgmMode, bgmFeverGain: () => bgmFeverGain, bgmFeverOn: bgmFeverOn, sndSet: () => Object.assign({}, sndSet), pruneFxForClear: pruneFxForClear, backlog: backlog, applyItem: applyItem, fxEpoch: () => fxEpoch, fxLater: fxLater, maybeFinish: maybeFinish, registerInfScore: registerInfScore, flushInfHold: flushInfHold, memberRegistered: memberRegistered, infUnlocked: infUnlocked, STAGE_MAX: STAGE_MAX, finish: finish }
+    _: { runs: runs, plan: plan, settle: settle, findMove: findMove, newBoard: newBoard, shuffle: shuffle, mk: mk, game: () => G, swap: (a, b) => trySwap(a, b), mount: mount, finish: finish, stageTarget: stageTarget, feverRate: feverRate, DIFFS: DIFFS, ITEMS: ITEMS, SIZE: SIZE, drain: drainItemsAndMatches, clearCells: clearCells, harvestPending: harvestPending, queueTap: queueTap, drainPending: drainPending, resolve: resolve, activateItem: activateItem, settleRemaining: settleRemaining, start: start, startInf: () => start('inf'), enterInfinite: enterInfinite, sndBomb: sndBomb, sndStageClear: sndStageClear, sndStage: sndStage, sndFever: sndFever, sndFeverTime: sndFeverTime, sndItem: sndItem, sndSpecial: sndSpecial, toneLive: () => toneLive, itemSndSeq: () => itemSndSeq, startBgm: startBgm, stopBgm: stopBgm, applyAudioSettings: applyAudioSettings, openSoundSettings: openSoundSettings, bgmMode: () => bgmMode, bgmFeverGain: () => bgmFeverGain, bgmFeverOn: bgmFeverOn, sndSet: () => Object.assign({}, sndSet), sndDebug: () => ({ mute: !!window.__pgMute, featureOff: !!window.__pgFeatureOff, featureVol: window.__pgFeatureVol, masterGain: master ? master.gain.value : null, bgmGain: bgmMaster ? bgmMaster.gain.value : null, acState: AC ? AC.state : null }), /* 0.41.25 */ pruneFxForClear: pruneFxForClear, backlog: backlog, applyItem: applyItem, fxEpoch: () => fxEpoch, fxLater: fxLater, maybeFinish: maybeFinish, registerInfScore: registerInfScore, flushInfHold: flushInfHold, memberRegistered: memberRegistered, infUnlocked: infUnlocked, STAGE_MAX: STAGE_MAX, finish: finish }
   };
 })();

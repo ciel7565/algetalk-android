@@ -15,7 +15,9 @@
   SOUND_FEATS.forEach(([k]) => { const v = st.settings.sound[k] || {}; st.settings.sound[k] = { on: v.on !== false, vol: Math.max(0, Math.min(100, +v.vol == null || isNaN(+v.vol) ? 100 : +v.vol)) }; });
   function applySoundSettings() { window.ATSoundSettings = JSON.parse(JSON.stringify(st.settings.sound));
     if (EN && EN.setFeatureSound) ['loop','listen','bgm'].forEach(k => EN.setFeatureSound(k, st.settings.sound[k]));
-    window.__pgFeatureOff = !st.settings.sound.pang.on; window.__pgFeatureVol = st.settings.sound.pang.vol; }
+    window.__pgFeatureOff = !st.settings.sound.pang.on; window.__pgFeatureVol = st.settings.sound.pang.vol;
+    if (window.__pgApplyAudio) window.__pgApplyAudio(); } /* 0.41.25 알지팡 설정 즉시 반영 */
+  if (!st.settings.sound.pangFix25) { st.settings.sound.pangFix25 = true; st.settings.sound.pang = { on: true, vol: st.settings.sound.pang.vol > 0 ? st.settings.sound.pang.vol : 100 }; } /* 0.41.25 알지팡 무음 굳음 1회 복원 */
   applySoundSettings();
   /* 기능 모듈(부적·작명·알지팡·광장)이 끼워 넣은 화면 동작 — 연결점 설명은 screens.js "기능 모듈 연결점" */
   const X = window.ATX || { acts: {}, after: {}, leave: {}, cart: {}, pay: {}, hold: [], back: [], home: [] };
