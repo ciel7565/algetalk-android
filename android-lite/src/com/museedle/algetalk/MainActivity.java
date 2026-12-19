@@ -120,6 +120,9 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() {
                 @Override public void run() {
                     keepPlaying = on;
+                    PlaybackService.saveIntent(MainActivity.this, on);
+                    if (on) PlaybackService.scheduleRestart(MainActivity.this, 15 * 60 * 1000L);
+                    else PlaybackService.cancelRestart(MainActivity.this);
                     Intent i = new Intent(MainActivity.this, PlaybackService.class);
                     try {
                         if (on) {
@@ -379,6 +382,8 @@ public class MainActivity extends Activity {
         stopReceiver = new BroadcastReceiver() {
             @Override public void onReceive(Context c, Intent i) {
                 keepPlaying = false;
+                PlaybackService.saveIntent(c, false);
+                PlaybackService.cancelRestart(c);
                 if (web != null) web.evaluateJavascript(
                     "(function(){try{if(window.ATApp&&ATApp.stopFromNotification)ATApp.stopFromNotification();}catch(e){}})()", null);
             }
@@ -405,6 +410,12 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) { }
         if (saved != null && web.restoreState(saved) != null) { /* restored */ }
         else web.loadUrl(START);
+        if (getIntent() != null && getIntent().getBooleanExtra("autoResume", false)) {
+            keepPlaying = PlaybackService.intentSaved(this);
+            web.postDelayed(new Runnable() {
+                @Override public void run() { if (keepPlaying) moveTaskToBack(true); }
+            }, 2500);
+        }
     }
 
     @Override

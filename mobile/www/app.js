@@ -652,7 +652,7 @@
     } catch (e) { }
   }
   function releaseWakeLock() { try { if (wakeLock) wakeLock.release(); } catch (e) { } wakeLock = null; }
-  /* 0.41.4 한번 재생을 누르면 멈추지 않게 — 네이티브 포그라운드 서비스를 켜
+  /* 0.41.5 한번 재생을 누르면 멈추지 않게 — 네이티브 포그라운드 서비스를 켜
      화면 꺼짐·다른 앱 전환·뒤로가기에도 8초 전달이 이어진다.
      백그라운드 재생 설정을 끈 경우에만 예전처럼 백그라운드에서 멈춘다. */
   let keepAliveOn = null;
