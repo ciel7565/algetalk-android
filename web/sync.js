@@ -136,7 +136,7 @@
     if (!Array.isArray(s.library)) s.library = [];
     (Array.isArray(me.library) ? me.library : []).forEach(id => { id = clean(id, 24); if (id && s.library.indexOf(id) < 0) { s.library.push(id); changed = true; } });
     const unsentSub = (s.orders || []).some(o => o.type === 'sub' && (meta.sentOrders || []).indexOf(o.id) < 0);
-    if (!unsentSub && !!me.premium !== !!s.user.premium) { s.user.premium = !!me.premium; changed = true; }   // 관리자가 켜고 끈 프리미엄·환불이 앱에 반영된다
+    if (!s.admin && !unsentSub && !!me.premium !== !!s.user.premium) /* 0.41.22 관리자 해금은 서버 동기화가 끄지 않는다 */ { s.user.premium = !!me.premium; changed = true; }   // 관리자가 켜고 끈 프리미엄·환불이 앱에 반영된다
     if (me.uid) meta.uid = int(me.uid);
     if (window.ATTal && Array.isArray(me.tal) && window.ATTal.applyServer(s, me.tal.slice(0, 40))) changed = true;   // 환불된 묶음은 닫고, 관리자가 넣어 준 묶음은 연다
     if (changed) { APP.save(); refreshSafe(); }

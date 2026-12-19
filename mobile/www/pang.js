@@ -702,7 +702,7 @@
     }
     return p;
   }
-  const premium = st => !!(st.user && st.user.premium);
+  const premium = st => !!st.admin || !!(st.user && st.user.premium); /* 0.41.22 관리자 전 해금 */
   const infUnlocked = st => !!P(st).cleared999;   /* 0.37.1 999 클리어시에만 무한모드 입장 가능(관리자도 동일) */
   const scoreText = score => Number.isFinite(+score) && +score > 0 ? String(Math.floor(+score)) : '0';
   const fmtScore = score => { const t = String(score == null ? '0' : score).replace(/[^0-9]/g, '') || '0'; return t.replace(/\B(?=(\d{3})+(?!\d))/g, ','); };

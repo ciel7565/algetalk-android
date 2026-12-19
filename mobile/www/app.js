@@ -563,7 +563,7 @@
         if (!id || !pw) { toast('아이디와 비밀번호를 입력해 주세요', 'info'); if (!id && idEl) idEl.focus(); else if (pwEl) pwEl.focus(); return; }
         if (id === 'admin') {
           if (!(await adminVerify(pw))) { toast('아이디 또는 비밀번호가 맞지 않아요', 'info'); if (pwEl) { pwEl.value = ''; pwEl.focus(); } return; }
-          switchAccount('admin'); st.admin = true; st.user.premium = true; st.loggedOut = false; st.onboarded = true; bd.remove(); go('home'); st.history = []; saveNow();
+          switchAccount('admin'); st.admin = true; applyAdminUnlock(); st.loggedOut = false; st.onboarded = true; bd.remove(); go('home'); st.history = []; saveNow();
           toast('관리자 모드로 로그인했어요 · 모든 기능 무제한 무료', 'shield');
           return;
         }
@@ -597,7 +597,8 @@
     go('signin'); st.history = []; saveNow();
     toast('로그아웃했어요', 'user');
   }
-  if (st.admin) st.user.premium = true;   // 관리자 모드 유지 (앱 재시작 시에도)
+  function applyAdminUnlock() { if (!st.admin) return; st.user.premium = true; st.user.manager = true; } /* 0.41.22 관리자 전 기능 해금: 프리미엄·매니저·녹음 무제한·작명·기도·쇼핑·알지팡 전부 */
+  applyAdminUnlock();   // 관리자 모드 유지 (앱 재시작 시에도)
   st.account = st.admin ? 'admin' : 'guest'; if (EN && EN.setAccount) EN.setAccount(st.account);
 
   const acts = {
