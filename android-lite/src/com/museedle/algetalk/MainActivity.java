@@ -15,6 +15,7 @@ import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.os.Build;
+import android.os.Process;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
 import java.util.Locale;
@@ -75,7 +76,15 @@ public class MainActivity extends Activity {
     private final AudioManager.OnAudioFocusChangeListener focusListener =
         new AudioManager.OnAudioFocusChangeListener() {
             @Override public void onAudioFocusChange(int change) {
-                if (keepPlaying) return;   // 재생을 켠 뒤에는 다른 앱 소리가 나도 멈추지 않는다
+                if (keepPlaying) {   /* 0.41.16 다른 앱과 겹치면 자동 무가청, 포커스 돌아오면 복원 */
+                    final boolean lost = change == AudioManager.AUDIOFOCUS_LOSS
+                        || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
+                        || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK;
+                    if (web != null) web.post(new Runnable() { @Override public void run() {
+                        web.evaluateJavascript("(function(){try{if(window.ATNativeOtherAudio)ATNativeOtherAudio(" + lost + ");}catch(e){}})()", null);
+                    }});
+                    return;
+                }
                 if (change == AudioManager.AUDIOFOCUS_LOSS
                         || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
                         || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
@@ -208,8 +217,22 @@ public class MainActivity extends Activity {
             if (audioManager == null) return false;
             try {
                 if (Build.VERSION.SDK_INT >= 26) {
-                    int n = audioManager.getActivePlaybackConfigurations().size();
-                    return n > (ownPlaying ? 1 : 0);
+                    /* 0.41.16 우리 앱(같은 UID) 소리는 빼고 다른 앱 재생만 정확히 감지 */
+                    int myUid = Process.myUid();
+                    java.util.List<android.media.AudioPlaybackConfiguration> cfgs =
+                        audioManager.getActivePlaybackConfigurations();
+                    try {   /* UID가 공개 API가 아니라 반사로 읽고, 막히면 개수 기준으로 폴백 */
+                        java.lang.reflect.Method m = android.media.AudioPlaybackConfiguration.class
+                            .getDeclaredMethod("getClientUid");
+                        m.setAccessible(true);
+                        for (android.media.AudioPlaybackConfiguration c : cfgs) {
+                            Object uid = m.invoke(c);
+                            if (uid instanceof Integer && ((Integer) uid).intValue() != myUid) return true;
+                        }
+                        return false;
+                    } catch (Exception ignored2) {
+                        return cfgs.size() > (ownPlaying ? 1 : 0);
+                    }
                 }
             } catch (Exception ignored) { }
             return !ownPlaying && audioManager.isMusicActive();

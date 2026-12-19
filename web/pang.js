@@ -154,8 +154,8 @@
     } catch (e) { /* 네이티브 다리 없음(브라우저/iOS) — 앱 내부 볼륨만 분리 적용 */ }
     if (!AC) return;
     const t = AC.currentTime;
-    if (master) master.gain.setTargetAtTime(sndSet.mute ? 0 : volGain(sndSet.sfxVol, 0.95), t, 0.03);
-    if (bgmMaster) bgmMaster.gain.setTargetAtTime(sndSet.mute ? 0 : volGain(sndSet.bgmVol, 0.55) * bgmDuck * bgmFeverGain, t, 0.08);
+    if (master) master.gain.setTargetAtTime((sndSet.mute || bgmOtherActive) ? 0 : volGain(sndSet.sfxVol, 0.95), t, 0.03); /* 0.41.16 다른 앱 소리와 겹치면 자동 음소거 */
+    if (bgmMaster) bgmMaster.gain.setTargetAtTime((sndSet.mute || bgmOtherActive) ? 0 : volGain(sndSet.bgmVol, 0.55) * bgmDuck * bgmFeverGain, t, 0.08);
   }
   function audio() {
     try { if (window.ATEngine && ATEngine.setExternalMute) ATEngine.setExternalMute(true); /* 0.41.14 알지팡 소리와 녹음 재생이 합쳐 들리지 않게 */
@@ -236,7 +236,7 @@
   /* tone(주파수, 길이, 파형, 볼륨, 지연, 끝주파수(슬라이드), 패닝) */
   function tone(freq, dur, type, vol, when, slideTo, pan) {
     if (!routeBgm && !voiceRoom()) return; if (toneLive > TONE_MAX && sfxPrio < 3) return; /* 0.39.0 클리어·피버 최우선 예약 */
-    if (window.__pgMute || (routeBgm ? sndSet.bgmVol <= 0 : sndSet.sfxVol <= 0)) return;
+    bgmUpdateDuck(); if (window.__pgMute || bgmOtherActive || (routeBgm ? sndSet.bgmVol <= 0 : sndSet.sfxVol <= 0)) return;
     const ac = audio(); if (!ac) return;
     try {
       const t = ac.currentTime + (when || 0) + (routeBgm ? 0 : sfxDelay), o = ac.createOscillator(), g = ac.createGain(); toneLive++; o.onended = () => { toneLive = Math.max(0, toneLive - 1); };
@@ -610,16 +610,15 @@
   }
   function bgmUpdateDuck() {
     const now = Date.now();
-    if (sndSet.mixOther && now - bgmOtherCheckAt > 1800) {
+    if (now - bgmOtherCheckAt > 500) {   /* 0.41.16 다른 앱 감지 시 효과음·배경음 자동 음소거, 끝나면 복원 */
       bgmOtherCheckAt = now;
       try { const b = window.ATNativeAudio;
         bgmOtherActive = !!(b && b.isOtherAudioActive && b.isOtherAudioActive(true));
       } catch (e) { bgmOtherActive = false; }
     }
-    if (!sndSet.mixOther) bgmOtherActive = false;
     const duck = ((typeof G !== 'undefined' && G && G.paused) ? 0.12 : 1)
       * ((typeof G !== 'undefined' && G && G.clearWait) ? 0.55 : 1)
-      * (sndSet.mixOther && bgmOtherActive ? 0.22 : 1); /* 유튜브 등 다른 앱 재생 시 배경음만 자동 낮춤 */
+      * (bgmOtherActive ? 0 : 1); /* 0.41.16 다른 앱 재생 시 음소거 */
     if (Math.abs(duck - bgmDuck) > 0.01) { bgmDuck = duck; applyAudioSettings(); }
   }
   function startBgm() {
