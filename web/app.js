@@ -156,6 +156,7 @@
     if (st.rerecordId && ['record3', 'playsetup', 'volume', 'faq', 'unlock'].indexOf(route) < 0) st.rerecordId = null;   // 다시 녹음 흐름을 벗어남
     if (route === 'reader' && st.route !== 'reader' && extra && extra.bookId && extra.bookId !== st.lastBook) { st.chapter = 0; st.lastBook = extra.bookId; }
     stopRecTimer();
+    if (route === 'home') playAllSent();   /* 0.41.19 홈에서는 우주로 보내기 한 목록 전부 재생 */
     render();
     if (changed && contentEl()) contentEl().scrollTop = 0;
     /* 0.41.8: 15초 뒤 시작(arm)이면 카운트다운, 그 밖에는 진입 즉시 녹음 시작 */
@@ -411,6 +412,13 @@
   function playAllSilent() {
     st.settings.muted = true; st.settings.silent = true;
     if (EN && EN.setOutputMode) EN.setOutputMode('silent');
+    st.wishes.forEach(w => { if (w.status !== 'done') w.status = 'playing'; });
+    st.playing = true; if (!nextPlayAt) nextPlayAt = Date.now() + 8000;
+    playAllPlaying(); syncKeepAlive(); syncBgm();
+  }
+  /* 0.41.19 홈에서는 목록 중 우주로 보내기 한 건 전부 재생 (이루어짐 제외, 최대 100개) */
+  function playAllSent() {
+    if (!st.wishes.length) return;
     st.wishes.forEach(w => { if (w.status !== 'done') w.status = 'playing'; });
     st.playing = true; if (!nextPlayAt) nextPlayAt = Date.now() + 8000;
     playAllPlaying(); syncKeepAlive(); syncBgm();
