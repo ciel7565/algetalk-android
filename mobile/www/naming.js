@@ -453,15 +453,21 @@
       '<p class="cap">한글 성씨 194개와 영어 성씨 ' + ENG_SURNAMES.length.toLocaleString() + '개를 한 입력창에서 찾아요. 영어로 쓰면 추천 한글 성도 함께 나와요.</p>' +
       '<div id="nmOneResult" aria-live="polite" style="display:flex;flex-direction:column;gap:8px">' + oneResult(st) + '</div></div>' +
       '<div class="card card--gold"><h3 class="h3">결제 후 이름 2개 생성</h3><p class="body" style="color:var(--ink-2)">입력한 성씨에 맞는 원리로 이름 2개를 만들어 드려요. 한글 아래 영어 발음을 함께 보여 드리고, 발음해 보고 선택하면 상장증서를 다운로드할 수 있어요.</p>' +
-      (st.admin ? '<button class="btn btn--primary" id="nmTwoBtn" data-act="nm-two-all"' + (ok?'':' disabled') + '>관리자 테스트 · 이름 2개 생성</button>'
-                : '<button class="btn btn--primary" data-act="nm-two-all">결제하고 이름 2개 받기 · 결제 준비 중</button><p class="cap">결제 기능은 준비 중이라 지금은 결제할 수 없어요.</p>') +
+      (st.admin ? '' : '<p class="cap">결제 기능은 준비 중이라 지금은 결제할 수 없어요. 아래 버튼은 화면 가장 하단에 고정돼 있어요.</p>') +
       twoCards(st) + '</div>' +
       '<div class="card"><div class="field"><label>이름 느낌</label>' + seg('naming.gender', n.gender, [['all', '두루'], ['f', '여자 이름'], ['m', '남자 이름']]) + '</div>' +
       '<div class="field"><label>글자 수</label>' + seg('naming.len', n.len, [['2', '두 글자'], ['1', '외자'], ['any', '상관없음']]) + '</div>' +
       '<div class="section-head"><div class="row-main"><div class="row-title">순우리말 이름만</div><div class="row-sub">하늘 · 가람 · 다온처럼 뜻이 있는 우리말</div></div><button class="toggle' + (n.pure ? ' is-on' : '') + '" role="switch" aria-checked="' + n.pure + '" aria-label="순우리말 이름만" data-set="naming.pure"></button></div></div>' +
       '<div class="card card--soft"><div class="label">소리오행</div>' + legend + '<p class="cap">상생 水→木→火→土→金→水 · 상극 木剋土 · 土剋水 · 水剋火 · 火剋金 · 金剋木</p></div>' +
+      /* 이름 추천받기·풀이하기는 소리오행 바로 아래 */
+      '<button class="btn btn--primary" id="nmGo" data-act="nm-suggest"' + (ok ? '' : ' disabled') + '>' + ic('brush', 'ic--s') + (st.admin ? ' 이름 추천받기 (관리자 테스트)' : ' 이름 추천받기 · 결제 준비 중') + '</button>' +
+      '<button class="btn btn--outline" data-go="namecheck">이미 있는 이름 풀이하기</button>' +
       saved + '</main>' +
-      '<div class="cta"><button class="btn btn--primary" id="nmGo" data-act="nm-suggest"' + (ok ? '' : ' disabled') + '>' + ic('brush', 'ic--s') + ' 이름 추천받기</button><button class="btn btn--outline" data-go="namecheck">이미 있는 이름 풀이하기</button></div>' + tabbar('naming') + '</div>';
+      /* 0.41.7 작명 버튼은 본문에서 빼고 가장 하단에 고정 */
+      '<div class="cta">' +
+      (st.admin ? '<button class="btn btn--gold" id="nmTwoBtn" data-act="nm-two-all"' + (ok ? '' : ' disabled') + '>관리자 테스트 · 이름 2개 생성</button>'
+                : '<button class="btn btn--gold" data-act="nm-two-all">결제하고 이름 2개 받기 · 결제 준비 중</button>') +
+      '</div>' + tabbar('naming') + '</div>';
   };
 
   S.namelist = function (st) {
@@ -566,8 +572,9 @@
     return true;
   }
   Object.assign(X.acts, {
-    'nm-suggest': () => {
+    'nm-suggest': () => {   /* 이름 추천은 결제 시에만 — 일반 사용자는 결제 준비 중 안내, 관리자 테스트만 생성 */
       const st = A().state(), n = N(st), inp = A().phone.querySelector('#nmOne');
+      if (!st.admin) { A().toast('이름 추천은 결제 후 이용할 수 있어요 · 결제 준비 중입니다', 'lock'); return; }
       if (inp) { const m = matchOne(inp.value); n.oneQ = inp.value; n.engSur = m.en; n.sur = (n.koPick && n.koPickFor===m.en) ? n.koPick : m.ko; }
       if (!effSur(n)) { A().toast('성씨를 한글 또는 영어로 넣어 주세요', 'info'); return; }
       n.count = (n.count | 0) + 1; A().go('namelist');
@@ -606,7 +613,7 @@
     'nm-speak-en': el => { speakText(String(el.dataset.v||'').replace(/[^A-Za-z' -]/g,''), 'en-US'); },
     'nm-eng-cert': el => { const n=N(A().state()); n.engCertGiven=String(el.dataset.given||'').replace(/[^A-Za-z'-]/g,''); n.certGiven=''; A().save(); A().go('namecert'); },
     'nm-cert-download': () => downloadCert(A().state()),
-    'nm-more': () => { const n = N(A().state()); n.seed++; A().render(); const c = A().phone.querySelector('.content'); if (c) c.scrollTop = 0; A().toast('다른 이름을 골랐어요', 'refresh'); },
+    'nm-more': () => { if (!A().state().admin) { A().toast('이름 추천은 결제 후 이용할 수 있어요 · 결제 준비 중입니다', 'lock'); return; } const n = N(A().state()); n.seed++; A().render(); const c = A().phone.querySelector('.content'); if (c) c.scrollTop = 0; A().toast('다른 이름을 골랐어요', 'refresh'); },
     'nm-open': el => { const n = N(A().state()); n.cur = { sur: hangulOnly(el.dataset.sur, 5), given: hangulOnly(el.dataset.given, 3) }; A().go('namedetail'); },
     'nm-save': el => {
       const st = A().state(), n = N(st), sur = hangulOnly(el.dataset.sur || effSur(n), 5), given = hangulOnly(el.dataset.given, 3);
