@@ -578,7 +578,7 @@ window.AT = (function () {
     const step = (i, t, b) => '<div class="card"><div class="card-head"><span class="row-ic">' + ic(i) + '</span><h3 class="h3">' + t + '</h3></div><p class="body" style="color:var(--ink-2)">' + b + '</p></div>';
     return '<div class="screen">' + appbar({ back: true }) +
       '<main class="content" style="gap:12px"><h1 class="h1">이렇게 작동해요</h1>' +
-      step('mic', '1. 내 목소리로 소원을 녹음해요', '알지가 문장을 함께 다듬어요. 15초 뒤 시작하거나 바로 녹음할 수 있고, 길이는 제한이 없어요.') +
+      step('mic', '1. 내 목소리로 소원을 녹음해요', '알지가 문장을 함께 다듬어요. 녹음하기를 누르면 바로 시작되고, 길이는 제한이 없어요.') +
       step('volx', '2. 소리 0 이하, 7.83 Hz로 하루 종일 반복', '볼륨 -12(지구 공명 7.83 Hz)로 8초마다 한 번씩. 하루 86,400초를 꽉 채우면 10,800번이에요. <button class="link" data-go="faq">원리 더 보기</button>') +
       step('flame', '3. 21일이 습관을, 66일이 소원을', '하루 1시간(450번)만 켜두면 스트릭이 이어져요. 66일을 채우면 성취 배지를 드려요.') +
       '<div class="genie-row" style="margin-top:4px">' + genie('coach') + '<div class="bubble bubble--left">소원이 이루어지면 꼭 알려주세요. 소원클럽에 자랑하러 가요!</div></div>' +
@@ -628,7 +628,7 @@ window.AT = (function () {
 
   /* 06a 홈 · 첫 소원 전 — 소원이 하나도 없을 때. 무엇을 하면 되는지 3단계로 보여 주고 녹음으로 바로 보낸다 */
   function homeEmpty(st) {
-    const steps = [['edit', '문장 고르기', '템플릿에서 고르거나 내 말로 써요'], ['mic', '무제한 녹음', '15초 뒤 시작하거나 바로 녹음할 수 있어요'], ['moon', '소리 없이 재생', '앱을 켜 두면 8초마다 한 번씩 전달돼요']];
+    const steps = [['edit', '문장 고르기', '템플릿에서 고르거나 내 말로 써요'], ['mic', '바로 녹음', '녹음하기를 누르면 기다림 없이 바로 시작돼요 · 기본 녹음 10개'], ['moon', '소리 없이 재생', '앱을 켜 두면 8초마다 한 번씩 전달돼요']];
     return '<div class="screen">' +
       '<header class="appbar"><span class="logo-btn" role="img" aria-label="알지톡 · 빅토리악수">' + logo('logo--bar') + '</span><div style="flex:1;min-width:0"><div class="eyebrow">' + todayLabel() + '</div><h1>주인님, 첫 소원을 들려주세요</h1></div></header>' + subnav('home') +
       '<main class="content content--center" style="gap:14px">' +
@@ -709,14 +709,12 @@ window.AT = (function () {
     const bubble = denied ? '마이크가 꺼져 있으면 주인님 목소리를 들을 수 없어요.' :
       p === 'ready' ? (st.rec.hint === 'no-voice' ? '목소리가 작게 들렸어요. 휴대폰을 입 가까이 대고 다시 말해 볼까요?' : '바로 녹음이 시작돼요. 천천히 말해 주세요.') :
       p === 'starting' ? '마이크를 여는 중이에요…' :
-      p === 'arm' ? '바로 듣기 시작해요.' :
       p === 'rec' ? (st.rec.paused ? '잠시 쉬는 중이에요. 준비되면 이어서 말해요.' : '듣고 있어요… 천천히, 또렷하게.') : '완벽해요! 한번 들어볼까요?';
     const tt = t.toFixed(1).split('.');
     const notice = denied ? '<div class="card card--soft" style="width:100%;text-align:left;flex-direction:row;align-items:flex-start;gap:12px" role="alert"><span class="row-ic" style="background:var(--red-soft,#FDECEC);color:var(--red)">' + ic('mic') + '</span><div class="row-main"><div class="row-title">마이크가 꺼져 있어요</div><div class="row-sub">녹음하려면 마이크 권한이 필요해요. 휴대폰 설정에서 알지톡 › 권한 › 마이크를 허용한 뒤 다시 시도해 주세요.</div></div></div>' :
       p === 'ready' && !st.micOk ? '<p class="cap" style="display:flex;gap:6px;align-items:center;justify-content:center;margin:0">' + ic('lock', 'ic--xs') + ' 처음 누르면 마이크 권한을 물어요 · 녹음은 이 기기에만 저장돼요</p>' : '';
     const ctrl = denied ? '<button class="btn btn--primary" style="width:100%" data-act="rec-start">' + ic('refresh', 'ic--s') + ' 다시 시도</button>' :
       (p === 'ready' || p === 'starting' || p === 'saving') ? '<button class="btn" style="width:84px;height:84px;border-radius:50%;background:var(--red);color:#fff" data-act="rec-start" aria-label="녹음 시작"' + (p === 'ready' ? '' : ' disabled') + '>' + ic('mic') + '</button>' :
-      p === 'arm' ? '<div style="display:flex;flex-direction:column;align-items:center;gap:10px"><div style="width:84px;height:84px;border-radius:50%;background:var(--red-soft);color:var(--red-ink);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700" id="recArm">' + Math.ceil(t) + '</div><div class="btn-row" style="width:100%"><button class="btn btn--outline" data-act="rec-arm-cancel">취소</button><button class="btn btn--primary" data-act="rec-arm-skip">지금 바로</button></div></div>' :
       p === 'rec' ? '<div style="display:flex;flex-direction:column;align-items:center;gap:10px">' +
         (st.rec.paused ? '<button class="btn" style="width:84px;height:84px;border-radius:50%;background:var(--red);color:#fff" data-act="rec-resume" aria-label="녹음 재개">' + ic('play') + '</button>' :
           '<button class="btn rec-pulse" style="width:84px;height:84px;border-radius:50%;background:var(--red);color:#fff" data-act="rec-stop" aria-label="녹음 중지">' + ic('stop') + '</button>') +
@@ -732,10 +730,9 @@ window.AT = (function () {
       (denied ? '' :                                     // 권한이 꺼져 있으면 타이머·파형은 의미가 없다 — 안내와 다시 시도만
         (p === 'ready' ? wave(22, 1, 'wave--idle') : wave(22, t, '')) +
         '<div class="stat" style="align-items:center"><span class="num num--md" id="recTime">' + String(Math.floor(t / 60)).padStart(2, '0') + ':' + (t % 60).toFixed(1).padStart(4, '0') + '</span><span class="cap" id="recLeft">' +
-        (p === 'arm' ? '준비 ' + Math.ceil(t) + '초 · 숨 고르고 시작해요' :
-          p === 'done' ? '녹음 완료' + (st.rec.trim != null ? ' · 앞뒤 무음 ' + (+st.rec.trim).toFixed(1) + '초 제거' : '') :
+        (p === 'done' ? '녹음 완료' + (st.rec.trim != null ? ' · 앞뒤 무음 ' + (+st.rec.trim).toFixed(1) + '초 제거' : '') :
             st.rec.paused ? '일시정지 · 여기까지 담았어요' : '녹음 중 · 길이 제한 없어요') + '</span></div>' +
-        '<div class="bar" style="width:100%"><i id="recBar" style="width:' + (p === 'arm' ? (15 - t) / 15 * 100 : Math.min(100, (t % 60) / 60 * 100)) + '%"></i></div>') + notice + ctrl +
+        '<div class="bar" style="width:100%"><i id="recBar" style="width:' + Math.min(100, (t % 60) / 60 * 100) + '%"></i></div>') + notice + ctrl +
       (denied ? '' : '<div class="row" style="width:100%;border:0;padding:6px 0 0"><div class="row-main" style="text-align:left"><div class="row-title">앞뒤 무음 자동 제거</div><div class="row-sub">쉬었다 이어도 이어 담겨요 · 길이 제한 없음</div></div>' + toggle(true, '', '무음 자동 제거') + '</div>') + '</main>' +
       '<div class="cta"><button class="btn btn--primary" data-act="rec-next">다음 · 재생 설정</button></div></div>';
   };
@@ -925,10 +922,23 @@ window.AT = (function () {
   };
 
   S.paywall = function (st) {
-    return '<div class="screen">' + appbar({ back: true, title: '알지톡 프리미엄', right: closeBtn }) +
-      '<main class="content content--center" style="gap:12px"><div class="genie-wrap genie-wrap--sm">' + genie('idle') + '</div>' +
-      '<h1 class="h1">준비 중입니다</h1><p class="lead">구독·결제 기능은 준비 중입니다. 지금은 모든 기능을 무료로 쓸 수 있어요.</p></main>' +
-      '<div class="cta"><button class="btn btn--primary" data-act="back">돌아가기</button></div></div>';
+    const acct = st.account || 'guest';
+    const lim = window.ATRecLimit ? window.ATRecLimit.for(acct) : 10;
+    const cnt = (st.wishes || []).length;
+    const sb = window.ATRecLimit ? window.ATRecLimit.sub(acct) : null;
+    const plan = (name, desc, cur) => '<div class="card' + (cur ? ' card--accent' : '') + '" style="width:100%;text-align:left"><div class="section-head"><h3 class="h3">' + name + '</h3>' + (cur ? '<span class="pill pill--accent">이용 중</span>' : '') + '</div><p class="body" style="color:var(--ink-2)">' + desc + '</p></div>';
+    return '<div class="screen">' + appbar({ back: true, title: '알지톡 구독', right: closeBtn }) +
+      '<main class="content" style="gap:12px">' +
+      '<div class="genie-wrap genie-wrap--sm">' + genie('idle') + '</div>' +
+      '<h1 class="h1" style="text-align:center">구독 서비스</h1>' +
+      '<p class="lead" style="text-align:center">기본 녹음 10개를 드려요. 더 녹음하고 싶으면 구독으로 늘릴 수 있어요.</p>' +
+      '<div class="card" style="width:100%;text-align:left"><div class="section-head"><h3 class="h3">내 녹음</h3><span class="pill pill--outline">' + cnt + ' / ' + (lim ? lim + '개' : '무제한') + '</span></div>' +
+      '<p class="body" style="color:var(--ink-2)">' + (st.admin ? '관리자 계정은 항상 무제한이에요.' : sb ? ('지금 ' + (sb.plan === 'unlimited' ? '무제한 구독' : '프리미엄 구독') + ' 이용 중이에요.') : '지금은 기본 요금제예요. 기본 녹음 10개를 다 채우면 구독이나 관리자 추가로 늘릴 수 있어요.') + '</p></div>' +
+      plan('기본', '무료 · 녹음 10개 · 무한 재생 · 백그라운드 재생', !sb && !st.admin) +
+      plan('프리미엄 구독', '녹음 100개까지 확장 · 무한 재생 · 백그라운드 재생 · 볼륨 분리', !!sb && sb.plan === 'premium') +
+      plan('무제한 구독', '녹음 갯수 제한 없음 · 모든 혜택 포함', !!sb && sb.plan === 'unlimited') +
+      '<p class="cap" style="text-align:center">결제 준비 중입니다. 실제 결제 연동 전에는 카드 입력이나 결제를 받지 않으며, 결제하신 분은 관리자가 구독을 부여해 드립니다.</p></main>' +
+      '<div class="cta"><button class="btn btn--primary" data-act="subscribe">구독하기 · 결제 준비 중</button><button class="btn btn--ghost" data-act="back">돌아가기</button></div></div>';
   };
 
   S.settings = function (st) {
@@ -940,7 +950,7 @@ window.AT = (function () {
       sec('재생', row('volx', '기본 무가청 모드', '새 소원에 기본 적용', toggle(s.silent, 'data-set="settings.silent"', '기본 무가청')) + row('waves', '볼륨 · 주파수', (volInfo(s.volume).res ? '지구 공명 구간' : '공명 구간 밖'), '<span class="row-val">' + s.volume + ' · ' + volInfo(s.volume).hzText + ' Hz ' + ic('chevR', 'ic--s') + '</span>', ' data-go="volume"') + row('clock', '재생 시간대', '새 소원 기본값', '<span class="row-val">' + (s.window === 'day' ? '07–23시' : '하루 종일') + ' ' + ic('chevR', 'ic--s') + '</span>', ' data-act="set-window"') + row('music', '배경음', '소원마다 따로 고르지 않으면 이 소리', '<span class="row-val">' + (BGM_LABEL[s.bgm] || '없음') + ' ' + ic('chevR', 'ic--s') + '</span>', ' data-act="set-bgm"') + row('sun', '재생 시작 알림', '', '<span class="row-val">' + s.reminder + ' ' + ic('chevR', 'ic--s') + '</span>', ' data-go="reminder"')) +
       sec('알림', row('bell', '스트릭 위험 알림', '21:00까지 450번 미만이면 알려요', toggle(s.streakAlert, 'data-set="settings.streakAlert"', '스트릭 위험 알림')) + row('trophy', '챌린지 리마인더', '', toggle(s.challengeAlert, 'data-set="settings.challengeAlert"', '챌린지 리마인더'))) +
       sec('언어', row('globe', '앱 언어', st.user.autoLang ? '기기 언어 자동 적용' : '직접 선택', '<span class="row-val">' + lang[1] + ' ' + ic('chevR', 'ic--s') + '</span>', ' data-go="language"')) +
-      sec('결제', row('card', '구독 관리', '구독·결제 기능 준비 중 · 지금은 모든 기능 무료', chev, ' data-go="paywall"')) +
+      sec('결제', row('card', '구독 관리', '기본 녹음 10개 · 구독으로 확장 · 결제 준비 중', chev, ' data-go="paywall"')) +
       sec('소원 도구', row('edit', '꿈 로드맵', '씨앗 → 자아 → 의지 → 행동, 녹음 전에 정리', chev, ' data-go="roadmap"') + row('phone', '행운의 전화번호', '생년월일 수리로 번호 추천 · 내 번호 검사', chev, ' data-go="numbers"') + row('waves', '볼륨 · 주파수', '7.83 Hz 공명 구간 맞추기', chev, ' data-go="volume"')) +
       sec('스토어', row('book', '전자책', (st.library || []).length ? '구매한 책 ' + st.library.length + '권 · 내 서재' : '알지톡 출판사 전자책', '<span class="row-val">' + ((st.library || []).length ? '서재' : '책방') + ' ' + ic('chevR', 'ic--s') + '</span>', ' data-go="' + ((st.library || []).length ? 'library' : 'store') + '"')) +
       sec('지원', row('info', '알지톡의 원리 · FAQ', '왜 7.83 Hz인지, 10,800번은 어떻게 나오는지', chev, ' data-go="faq"') + linkRow('headset', '문의하기', COMPANY.supportEmail, COMPANY.supportEmail && 'mailto:' + COMPANY.supportEmail + '?subject=' + encodeURIComponent('알지톡 문의')) + linkRow('video', '유튜브 채널', COMPANY.youtubeUrl && '알지톡 채널', COMPANY.youtubeUrl)) +

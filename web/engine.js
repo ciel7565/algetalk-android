@@ -190,8 +190,8 @@
     }).then(function (ab) { if (!ab) return null; return decode(ab).then(function (b) { cacheSet(key, b); return b; }); });
   }
   function gainFor(vol, silent) {
-    let v = Math.max(-20, Math.min(0, +vol || 0));
-    if (silent) v = Math.min(v, CFG.SILENT_CAP);
+    if (silent) return 0;   /* 0.41.7 무가청: 볼륨을 낮추는 게 아니라 실제 출력 게인 0 */
+    const v = Math.max(-20, Math.min(0, +vol || 0));
     return Math.pow(10, (v * CFG.DB_PER_STEP) / 20);
   }
 
@@ -258,13 +258,13 @@
       /* 소리 없이 재생: 녹음 버퍼를 실제로 재생하되 출력 게인을 0으로 둔다.
          스피커로는 아무 소리도 나가지 않고, 오디오 포커스도 요청하지 않아
          다른 앱(유튜브·음악)의 소리를 덕킹/중단시키지 않는다. */
-      g.gain.value = silentOut ? 0 : gainFor(vol, silent);
+      g.gain.value = (silentOut || silent) ? 0 : gainFor(vol, false);
       const s = c.createBufferSource(); s.buffer = b;
-      s.connect(g); g.connect(silentOut ? c.destination : masterGain());
+      s.connect(g); g.connect((silentOut || silent) ? c.destination : masterGain());
       if (c.state === 'suspended') c.resume().catch(function () { });
       s.start();
       /* 오디오 포커스를 요청하지 않는다 — 다른 앱 소리를 끊거나 덕킹하지 않는다 */
-      const cur = { s: s, g: g, key: key };
+      const cur = { s: s, g: g, key: key, vol: vol, silent: !!silent };
       live.set(key, cur); current = cur;
       s.onended = function () {
         if (live.get(key) === cur) live.delete(key);
@@ -304,7 +304,15 @@
      잠깐 멈추는 것으로 끝내지 않고 '재생 정지' 상태로 두어야, 다음 8초 틱이 다시
      포커스를 뺏어 유튜브를 덕킹시키는 일이 없다. 사용자가 재생 버튼을 누르면 다시 시작한다. */
   window.ATNativeAudioLost = function () { /* 다른 앱과 연동하지 않는다 — 재생 유지 */ };
-  function setOutputMode(mode) { OUTPUT_MODE = (mode === 'silent') ? 'silent' : 'audible'; return OUTPUT_MODE; }
+  function applyLiveGain() {   /* 무가청 켜고 끄기를 재생 중인 소리에도 즉시 적용, 끄면 원래 볼륨 복원 */
+    const silentOut = OUTPUT_MODE === 'silent';
+    live.forEach(function (cur) {
+      try { cur.g.gain.value = (silentOut || cur.silent) ? 0 : gainFor(cur.vol, false); } catch (e) { }
+    });
+    if (bgm) { try { bgm.g.gain.setTargetAtTime(silentOut ? 0 : BGM.GAIN, audioCtx().currentTime, 0.05); } catch (e) { } }
+  }
+  function setOutputMode(mode) { OUTPUT_MODE = (mode === 'silent') ? 'silent' : 'audible'; applyLiveGain(); return OUTPUT_MODE; }
+  function setLiveSilent(id, silent) { const cur = live.get(wk(id)); if (cur) { cur.silent = !!silent; applyLiveGain(); } }
   function getOutputMode() { return OUTPUT_MODE; }
 
   /* ---------- 배경음 (빗소리·파도·우주) ----------
@@ -326,7 +334,7 @@
     return bgmBuffer(name).then(function (b) {
       if (pendingBgm !== name) return false;                 // 받는 사이 다른 배경음이나 끄기를 골랐다
       const c = audioCtx(); stopBgm(true);
-      const g = c.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(BGM.GAIN, c.currentTime, 0.35);
+      const g = c.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(OUTPUT_MODE === 'silent' ? 0 : BGM.GAIN, c.currentTime, 0.35);
       const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = BGM.PAD; s.loopEnd = BGM.PAD + BGM.LOOP;
       s.connect(g); g.connect(masterGain()); s.start(0, BGM.PAD);   // 배경음도 기기 볼륨과 분리
       bgm = { name: name, s: s, g: g };
@@ -378,7 +386,7 @@
     preview: function () { return play(dk(), 0, false); },
     playWish: function (id, vol, silent) { return play(wk(id), vol, silent); },
     setAccount: function (a) { acct = String(a || 'guest').replace(/[^a-zA-Z0-9_-]/g, '') || 'guest'; cache.clear(); },
-    stop: stop, stopAll: stopAll, gainFor: gainFor, setOutputMode: setOutputMode, getOutputMode: getOutputMode,
+    stop: stop, stopAll: stopAll, gainFor: gainFor, setOutputMode: setOutputMode, getOutputMode: getOutputMode, setLiveSilent: setLiveSilent,
     isPlaying: function () { return !!current; }, ctxState: function () { return ctx ? ctx.state : 'none'; },
     deviceVolume: function () { return readDeviceVolume(); }, deviceComp: deviceComp, COMP_MAX: COMP_MAX,
     BGM: BGM, startBgm: startBgm, stopBgm: function () { stopBgm(); },

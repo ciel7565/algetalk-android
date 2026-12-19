@@ -187,7 +187,7 @@ Object.assign(X.acts,{
   else A().toast('이 기기에서는 복사를 지원하지 않아요','info'); },
  'ex-go-sur':el=>{ if(window.ATName){ const n=window.ATName.state(A().state()); n.sur=el.dataset.v; n.two=[]; n.certGiven=''; } A().go('naming'); },
  'ex-cert-open':el=>{ if(window.ATName){ const n=window.ATName.state(A().state()); n.sur=el.dataset.sur; n.certGiven=el.dataset.given; } A().go('namecert'); },
- 'ex-backup':()=>{ const st=A().state(); const copy=JSON.parse(JSON.stringify(st)); delete copy.admin; delete copy.recLimits; if(copy.user&&st.admin)copy.user.premium=false; if(copy.tal&&Array.isArray(copy.tal.packs))copy.tal.packs=copy.tal.packs.filter(x=>!(x&&String(x.id||'').indexOf('ADM-')===0)); /* 0.39.2 관리자 해금은 백업에 넣지 않는다 */
+ 'ex-backup':()=>{ const st=A().state(); const copy=JSON.parse(JSON.stringify(st)); delete copy.admin; delete copy.recLimits; delete copy.subs; if(copy.user&&st.admin)copy.user.premium=false; if(copy.tal&&Array.isArray(copy.tal.packs))copy.tal.packs=copy.tal.packs.filter(x=>!(x&&String(x.id||'').indexOf('ADM-')===0)); /* 0.39.2 관리자 해금은 백업에 넣지 않는다 */
   const blob=new Blob([JSON.stringify(copy,null,2)],{type:'application/json'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
   a.download='알지톡-백업-'+today()+'.json'; document.body.appendChild(a); a.click(); a.remove();

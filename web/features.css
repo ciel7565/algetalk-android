@@ -1152,3 +1152,10 @@
 .pg-cover .pg-grade{font-size:clamp(34px,11cqh,54px)}
 .pg-cover .num--xl{font-size:clamp(28px,9cqh,44px)}
 .pg-cover .pg-collect{font-size:clamp(10.5px,3.1cqh,13px);line-height:1.5;max-width:92cqw}
+
+/* 0.41.7 기도부적 아래 버튼 영역 접기/펼치기 */
+.cta--fold{padding-top:4px}
+.cta-handle{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;min-height:44px;padding:6px 12px;border:0;border-radius:14px;background:var(--card,#fff);color:var(--ink-2);font-size:13px;font-weight:600;cursor:pointer;box-shadow:var(--shadow)}
+.cta-grab{width:44px;height:5px;border-radius:99px;background:var(--line,#ddd)}
+.cta-body{display:flex;flex-direction:column;gap:8px}
+.cta--fold.is-folded .cta-body{display:none}

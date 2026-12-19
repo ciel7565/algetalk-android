@@ -109,6 +109,14 @@
     return String(Math.floor(s / 3600)).padStart(2, '0') + ':' + mmss(s % 3600);
   }
 
+  /* 0.41.7 아래 버튼 영역 접기/펼치기 — 접으면 위 내용이 가려지지 않고 넓게 보인다 */
+  const ctaFold = (st, inner, label) => {
+    const folded = !!st.talCtaFold;
+    return '<div class="cta cta--fold' + (folded ? ' is-folded' : '') + '">' +
+      '<button class="cta-handle" data-act="tal-cta-toggle" aria-expanded="' + !folded + '" aria-label="' + (folded ? '버튼 영역 펼치기' : '버튼 영역 접기') + '">' +
+      '<span class="cta-grab" aria-hidden="true"></span><span>' + (folded ? label + ' 펼치기 ▲' : '버튼 접기 ▼ · 위 내용 넓게 보기') + '</span></button>' +
+      '<div class="cta-body">' + inner + '</div></div>';
+  };
   /* ---------- 부적 탭 ---------- */
   function intro(st, t) {
     const doneN = t.packs.filter(p => !p.void && p.used >= p.total && p.code !== 'trial').length;
@@ -126,8 +134,8 @@
         .map((s, i) => '<li><span class="n">' + (i + 1) + '</span><div class="row-main"><div class="row-title">' + s[0] + '</div><div class="row-sub">' + s[1] + '</div></div></li>').join('') + '</ol></div>' +
       (doneN ? '<div class="card card--gold"><div class="section-head"><h3 class="h3">회향한 묶음 ' + doneN + '개</h3>' + ic('sparkle') + '</div><p class="cap" style="color:var(--gold-ink)">부적을 모두 태워 올렸어요. 새 묶음으로 다시 시작할 수 있어요.</p></div>' : '') +
       '<button class="link" data-go="tallist" style="align-self:center">100일 차례 미리 보기 ' + ic('chevR', 'ic--xs') + '</button>' +
-      '</main><div class="cta"><button class="btn btn--primary" data-go="talshop">' + ic('talis', 'ic--s') + ' 부적 묶음 고르기</button>' +
-      (isAdmin(st) ? '<button class="btn btn--gold" data-act="tal-admin-start">' + ic('shield', 'ic--s') + ' 관리자 테스트 · 100일 전체 해금으로 시작</button>' : '<button class="btn btn--gold" data-go="talshop">기도 구입 안내 보기</button>') + '<button class="btn btn--ghost" data-act="tal-burn-preview">' + ic('flame', 'ic--s') + ' 부적 타는 효과 미리보기</button><button class="btn btn--gold" data-go="gold">' + ic('sparkle', 'ic--s') + ' 황금부적 컬렉션 15종 보기</button></div>' + tabbar('tal') + '</div>';
+      '</main>' + ctaFold(st, '<button class="btn btn--primary" data-go="talshop">' + ic('talis', 'ic--s') + ' 부적 묶음 고르기</button>' +
+      (isAdmin(st) ? '<button class="btn btn--gold" data-act="tal-admin-start">' + ic('shield', 'ic--s') + ' 관리자 테스트 · 100일 전체 해금으로 시작</button>' : '<button class="btn btn--gold" data-go="talshop">기도 구입 안내 보기</button>') + '<button class="btn btn--ghost" data-act="tal-burn-preview">' + ic('flame', 'ic--s') + ' 부적 타는 효과 미리보기</button><button class="btn btn--gold" data-go="gold">' + ic('sparkle', 'ic--s') + ' 황금부적 컬렉션 15종 보기</button>', '버튼') + tabbar('tal') + '</div>';
   }
 
   S.tal = function (st) {
@@ -223,13 +231,13 @@
         '<div class="card card--soft"><div class="label">실천 안내</div><p class="body">' + esc(D.carry) + '</p></div>';
     }
     return '<div class="screen">' + appbar({ back: true, eyebrow: '제' + d + '일 · ' + part(d), title: esc(r.n) }) +
-      '<main class="content" style="gap:12px">' + (window.AT_HERITAGE?window.AT_HERITAGE.jangdok(d,r,detail,rest):detail+rest) + body + autoBurnCard(st) + (window.AT_HERITAGE?window.AT_HERITAGE.orderCard('지극정성 100일 기도부적 (정사각 카드형)'):'') + '</main>' +
-      '<div class="cta">' + (pray
+      '<main class="content" style="gap:12px;padding-bottom:28px">' + (window.AT_HERITAGE?window.AT_HERITAGE.jangdok(d,r,detail,rest):detail+rest) + body + autoBurnCard(st) + (window.AT_HERITAGE?window.AT_HERITAGE.orderCard('지극정성 100일 기도부적 (정사각 카드형)'):'') + '</main>' +
+      ctaFold(st, (pray
         ? '<button class="btn btn--dark" data-act="tal-end">' + ic('flame', 'ic--s') + (T(st).autoBurn ? ' 기도 끝 · 자동 소각하기' : ' 기도 끝 · 소각 방식 고르기') + '</button>' +
         '<div style="display:flex;gap:8px"><button class="btn btn--secondary" style="flex:1" data-act="tal-manual-burn">' + ic('flame', 'ic--s') + ' 수동 소각</button>' +
         '<button class="btn btn--secondary" style="flex:1" data-act="tal-manual-delete">부적 삭제</button></div>' +
         '<button class="btn btn--ghost" data-act="tal-unpray">기도 멈추고 다시 살펴보기</button>'
-        : '<button class="btn btn--primary" data-act="tal-pray">' + ic('sparkle', 'ic--s') + ' 기도 시작</button>') + '</div></div>';
+        : '<button class="btn btn--primary" data-act="tal-pray">' + ic('sparkle', 'ic--s') + ' 기도 시작</button>'), pray ? '기도 끝 버튼' : '기도 시작 버튼') + '</div>';
   };
 
   /* ---------- 태워 올린 뒤 ---------- */
@@ -375,6 +383,9 @@
   X.leave.tal = stopTick; X.leave.talday = stopTick;
 
   Object.assign(X.acts, {
+    'tal-cta-toggle': () => { const st = A().state(); const c = A().phone.querySelector('.content'); const top = c ? c.scrollTop : 0;
+      st.talCtaFold = !st.talCtaFold; A().save(); A().render();
+      const c2 = A().phone.querySelector('.content'); if (c2) c2.scrollTop = top; },
     'tal-sel': el => { T(A().state()).sel = el.dataset.id; A().render(); },
     'tal-cell': el => {
       const st = A().state(), p = current(st); if (!p) return;
@@ -420,7 +431,7 @@
       A().save(); A().go('talday'); A().toast('관리자 테스트 · 제' + d + '일 부적이 열렸어요', 'sparkle');
     },
     'tal-my-save': () => { const ta = A().phone.querySelector('#talMyPrayer'); if (ta) T(A().state()).myPrayer = ta.value; A().save(); A().render(); A().toast('내 기도 문구를 저장했어요 · 기도할 때 함께 읽어 보세요', 'check'); },
-    'tal-pray': () => { const st = A().state(), p = current(st); if (!prayerAccess(st)) { A().toast(PRAY_LOCK_MSG, 'lock'); return; } if (!p || status(p, isAdmin(st)) !== 'ready') return; p.pray = { seq: p.used + 1, at: Date.now() }; A().render(); const c = A().phone.querySelector('.content'); if (c) c.scrollTop = 0; },
+    'tal-pray': () => { const st = A().state(), p = current(st); if (!prayerAccess(st)) { A().toast(PRAY_LOCK_MSG, 'lock'); return; } if (!p || status(p, isAdmin(st)) !== 'ready') return; p.pray = { seq: p.used + 1, at: Date.now() }; st.talCtaFold = true; A().render(); const c = A().phone.querySelector('.content'); if (c) c.scrollTop = 0; },
     'tal-unpray': () => { const p = current(A().state()); if (p) p.pray = null; A().render(); },
     'tal-autoburn': el => {
       const st = A().state(); T(st).autoBurn = el.dataset.v === 'on'; A().save(); A().render();
