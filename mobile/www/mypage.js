@@ -57,7 +57,7 @@
         row('user', '광장 표시 이름', loggedOut ? '로그아웃 상태예요' : esc(window.ATMaskName ? window.ATMaskName(nick || st.user.name || '주인님') : (nick || '주인님')) + ' 로 표시돼요', '')) +
       /* 내 활동 요약 */
       '<div class="mp-stats">' + stat(fmt(st.todayPlays | 0), '오늘 전달') + stat((st.streak | 0) + '일', '연속 기록') +
-      stat(wishes.length + '개', '내 소원') + stat(seen.length + '/15', '황금부적') + '</div>' +
+      stat(wishes.length + '개', '내 소원') + stat(seen.length + '/37', '황금부적') + '</div>' +
 
       sec('내 소원 · 녹음',
         row('mic', '내 소원 목록', '재생 중 ' + playing + '개 · 이루어짐 ' + doneW + '개 · 누적 ' + fmt(st.totalPlays | 0) + '번 전달', chev, ' data-go="wishes"') +
@@ -123,7 +123,7 @@
         row('gift', '주문 내역 관리', '전자책·실물부적 주문 문의 ' + (Array.isArray(st.cardInquiries) ? st.cardInquiries.length : 0) + '건 · 접수 ' + (Array.isArray(st.cardInquiries) ? st.cardInquiries.filter(x => (x.status || '접수') === '접수').length : 0) + '건', chev, ' data-go="adminorders"')) +
       sec('기능 잠금 해제 상태',
         row('sparkle', '프리미엄 기능', st.user.premium ? '해제됨 (관리자)' : '잠김', '<span class="pill ' + (st.user.premium ? 'pill--accent' : 'pill--muted') + '">' + (st.user.premium ? '해제' : '잠김') + '</span>') +
-        row('flame', '부적 · 기도', '100일 전체 날짜 해금 · 하루 제한 없음 · 황금부적 15종', '<span class="pill pill--accent">해제</span>') +
+        row('flame', '부적 · 기도', '100일 전체 날짜 해금 · 하루 제한 없음 · 황금부적 37종', '<span class="pill pill--accent">해제</span>') +
         row('trophy', '알지팡', '스테이지 999단계 전부 해금 · 목숨 무제한 · 랭킹 삭제·닉네임 수정 관리자 전용', '<span class="pill pill--accent">해제</span>') +
         row('mic', '녹음 · 재생', '길이 제한 없음 · 소리 없이 재생', '<span class="pill pill--accent">해제</span>')) +
       sec('회원별 녹음 갯수 · 구독 설정 (관리자 전용)', recLimitRows(st)) +

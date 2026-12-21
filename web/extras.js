@@ -90,7 +90,7 @@ S.exsearch=function(st){ const e=E(st),q=e.searchQ.trim().toLowerCase(); let out
   out+=DREAMS.filter(x=>x[0].indexOf(q)>=0).map(x=>'<button class="row ex-row" data-go="exdream"><span class="row-main"><span class="row-title">'+esc(x[0])+' 꿈</span><span class="row-sub">'+esc(x[1])+'</span></span></button>').join('');
   const books=(st.catalog||[]).filter(b=>(b.title+b.sub).toLowerCase().indexOf(q)>=0);
   out+=books.map(b=>'<button class="row ex-row" data-go="store"><span class="row-main"><span class="row-title">'+esc(b.title)+'</span><span class="row-sub">전자책 · '+esc(b.sub)+'</span></span></button>').join('');
-  if('황금부적 부적 기도 100일'.indexOf(q)>=0||q.length>=2)out+='<button class="row ex-row" data-go="gold"><span class="row-main"><span class="row-title">황금부적 컬렉션 15종</span><span class="row-sub">부적 탭에서 보기</span></span></button>';
+  if('황금부적 부적 기도 100일'.indexOf(q)>=0||q.length>=2)out+='<button class="row ex-row" data-go="gold"><span class="row-main"><span class="row-title">황금부적 컬렉션 37종</span><span class="row-sub">부적 탭에서 보기</span></span></button>';
  }
  return '<div class="screen">'+head('통합 검색')+'<main class="content" style="gap:12px">'+
  '<div class="field"><input class="input" id="exSearchQ" value="'+esc(e.searchQ)+'" placeholder="성씨 · 꿈 · 책 · 부적 검색"></div>'+
@@ -111,7 +111,7 @@ S.exstats=function(st){ const e=E(st),saved=window.ATName?window.ATName.saved(st
  cell('소원', (st.wishes||[]).length+'개')+cell('오늘 재생',(st.todayPlays||0).toLocaleString()+'번')+
  cell('연속 기록',(st.streak||0)+'일')+cell('출석',e.checkins.length+'일')+
  cell('감사일기',e.diary.length+'개')+cell('저장한 이름',saved+'개')+
- cell('황금부적 본 것',((gold.seen||[]).length)+' / 15종')+cell('태워 올린 부적',used+'장')+
+ cell('황금부적 본 것',((gold.seen||[]).length)+' / 37종')+cell('태워 올린 부적',used+'장')+
  '</div><button class="btn btn--primary" data-go="growth">성장 기록 자세히 보기</button></main></div>'; };
 S.exbackup=function(){ return '<div class="screen">'+head('백업 · 복원')+'<main class="content" style="gap:12px">'+
  '<div class="card"><h3 class="h3">백업 파일 만들기</h3><p class="body" style="color:var(--ink-2)">소원·기도·작명·일기 등 이 기기 기록을 JSON 파일로 저장해요. 비밀번호·결제 정보는 들어 있지 않아요.</p>'+

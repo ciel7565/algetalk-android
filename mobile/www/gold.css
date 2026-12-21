@@ -141,3 +141,9 @@
 .altar-back{align-items:center;justify-content:center;text-align:center}
 .gold-stage.altar-stage>p.cap{text-align:center;margin-left:auto;margin-right:auto;padding-left:8px;padding-right:8px}
 @media (min-width:700px){.gold-stage.altar-stage{margin:0 auto;padding:18px}.altar-flip{max-width:720px;margin:0 auto}}
+
+/* 0.41.27 부적 이미지 전체·잘림 없이·정중앙 */
+.gold-card .ph img,.gold-recent img,.gold-face img,.altar-face img{object-fit:contain!important;object-position:center center!important;transform:none}
+.gold-card:hover .ph img{transform:none}
+.gold-card .ph{background:#F7D774}
+.altar-face img{aspect-ratio:16/9}

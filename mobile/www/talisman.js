@@ -135,7 +135,7 @@
       (doneN ? '<div class="card card--gold"><div class="section-head"><h3 class="h3">회향한 묶음 ' + doneN + '개</h3>' + ic('sparkle') + '</div><p class="cap" style="color:var(--gold-ink)">부적을 모두 태워 올렸어요. 새 묶음으로 다시 시작할 수 있어요.</p></div>' : '') +
       '<button class="link" data-go="tallist" style="align-self:center">100일 차례 미리 보기 ' + ic('chevR', 'ic--xs') + '</button>' +
       '</main>' + ctaFold(st, '<button class="btn btn--primary" data-go="talshop">' + ic('talis', 'ic--s') + ' 부적 묶음 고르기</button>' +
-      (isAdmin(st) ? '<button class="btn btn--gold" data-act="tal-admin-start">' + ic('shield', 'ic--s') + ' 관리자 테스트 · 100일 전체 해금으로 시작</button>' : '<button class="btn btn--gold" data-go="talshop">기도 구입 안내 보기</button>') + '<button class="btn btn--ghost" data-act="tal-burn-preview">' + ic('flame', 'ic--s') + ' 부적 타는 효과 미리보기</button><button class="btn btn--gold" data-go="gold">' + ic('sparkle', 'ic--s') + ' 황금부적 컬렉션 15종 보기</button>', '버튼') + tabbar('tal') + '</div>';
+      (isAdmin(st) ? '<button class="btn btn--gold" data-act="tal-admin-start">' + ic('shield', 'ic--s') + ' 관리자 테스트 · 100일 전체 해금으로 시작</button>' : '<button class="btn btn--gold" data-go="talshop">기도 구입 안내 보기</button>') + '<button class="btn btn--ghost" data-act="tal-burn-preview">' + ic('flame', 'ic--s') + ' 부적 타는 효과 미리보기</button><button class="btn btn--gold" data-go="gold">' + ic('sparkle', 'ic--s') + ' 황금부적 컬렉션 37종 보기</button>', '버튼') + tabbar('tal') + '</div>';
   }
 
   S.tal = function (st) {
@@ -169,7 +169,7 @@
       (p.code === 'tal100' && (isAdmin(st) || guardPack(st)) ? '<div class="card card--tap" data-go="talguard" role="button" tabindex="0"><div class="card-head"><span class="row-ic">' + ic('shield') + '</span><div class="row-main"><div class="row-title">100일간 지니는 수호 부적 2종</div><div class="row-sub">28숙 성부 · 태을부 · 100일 기도 결제자 전용 · 100일 후 자동 삭제</div></div>' + ic('chevR', 'ic--s') + '</div></div>' : '') +
       dosa(esc(D.carry)) +
       '<div class="list list--card"><div class="row row--tap" data-go="tallist" role="button" tabindex="0"><span class="row-ic">' + ic('book') + '</span><div class="row-main"><div class="row-title">100일 차례 보기</div><div class="row-sub">날마다 어떤 기도를 올리는지</div></div>' + ic('chevR', 'ic--s') + '</div>' +
-      '<div class="row row--tap" data-go="gold" role="button" tabindex="0"><span class="row-ic">' + ic('sparkle') + '</span><div class="row-main"><div class="row-title">황금부적 컬렉션</div><div class="row-sub">재물·건강·합격·액운소멸 부적 15종 · 전부 무료</div></div>' + ic('chevR', 'ic--s') + '</div>' +
+      '<div class="row row--tap" data-go="gold" role="button" tabindex="0"><span class="row-ic">' + ic('sparkle') + '</span><div class="row-main"><div class="row-title">황금부적 컬렉션</div><div class="row-sub">재물·건강·합격·액운소멸 부적 37종 · 전부 무료</div></div>' + ic('chevR', 'ic--s') + '</div>' +
       '<div class="row row--tap" data-go="talshop" role="button" tabindex="0" style="border-bottom:0"><span class="row-ic">' + ic('gift') + '</span><div class="row-main"><div class="row-title">묶음 · 낱개 구매</div><div class="row-sub">지금까지 ' + t.log.length + '장을 태워 올렸어요</div></div>' + ic('chevR', 'ic--s') + '</div></div>' +
       '</main>' + tabbar('tal') + '</div>';
   };
