@@ -29,6 +29,7 @@
     const d = AT.defaultState(), st = Object.assign(d, o);
     ['user','settings','draft','week','family','manager','rec','ads','challenge','slots'].forEach(k => { st[k] = Object.assign({}, d[k], (o[k] && typeof o[k] === 'object') ? o[k] : {}); });
     st.wishes = o.wishes.filter(w => w && typeof w === 'object');
+    st.wishes.forEach(w => { if (!Array.isArray(w.week) || w.week.length !== 7) w.week = [0,0,0,0,0,0,0]; w.today = +w.today || 0; w.total = +w.total || 0; }); /* 0.41.30 옛/서버 데이터에 week가 없으면 전달 틱·상세 화면이 죽었다 */
     if (!Array.isArray(st.history)) st.history = [];
     if (!Array.isArray(st.week.values) || st.week.values.length !== 7) st.week.values = d.week.values;
     st.route = 'splash'; return st; } catch (e) { return null; } }
@@ -164,7 +165,7 @@
     if (route === 'language') st.langQuery = '';
     if (route === 'volume' && EN && EN.deviceVolume) { st._devVol = EN.deviceVolume(); st._devComp = EN.deviceComp ? EN.deviceComp() : 1; }
     if (st.rerecordId && ['record3', 'playsetup', 'volume', 'faq', 'unlock'].indexOf(route) < 0) st.rerecordId = null;   // 다시 녹음 흐름을 벗어남
-    if (route === 'reader' && st.route !== 'reader' && extra && extra.bookId && extra.bookId !== st.lastBook) { st.chapter = 0; st.lastBook = extra.bookId; }
+    if (route === 'reader' && extra && extra.bookId && extra.bookId !== st.lastBook) { st.chapter = 0; st.lastBook = extra.bookId; } /* 0.41.30 st.route 대입 뒤 비교라 항상 거짓이던 조건 수정 — 다른 책을 열면 첫 장부터 */
     stopRecTimer();
     render();
     if (changed && contentEl()) contentEl().scrollTop = 0;
@@ -782,25 +783,25 @@
     'num-calc': () => { const y = +(phone.querySelector('#birthY') || {}).value, m = +(phone.querySelector('#birthM') || {}).value, d = +(phone.querySelector('#birthD') || {}).value;
       if (y && m && d) st.num.birth = y + '-' + String(m).padStart(2, '0') + '-' + String(Math.min(d, new Date(y, m, 0).getDate())).padStart(2, '0');
       render(); const bs = AT.birthSuri(st.num.birth); if (bs) toast('생년월일 수리 ' + bs.key + ' · ' + bs.name.split('(')[0], 'sparkle'); else toast('생년월일 8자리를 넣어주세요', 'info'); },
-    'num-purpose': (el) => { st.num.purpose = el.dataset.val; st.num.target = AT.PURPOSES[el.dataset.val][2][0]; render(); },
+    'num-purpose': (el) => { const p = AT.PURPOSES[el.dataset.val]; if (!p) return; st.num.purpose = el.dataset.val; st.num.target = p[2][0]; render(); },
     'num-reroll': () => { st.num.seed = (st.num.seed || 1) + 1; render(); toast('다른 번호 5개를 뽑았어요', 'refresh'); },
     'num-check': () => { const ph = phone.querySelector('#phoneIn'); const v = ph ? ph.value : ''; const r = AT.phoneSuri(v); if (!r) { toast('010-0000-0000 형식으로 넣어주세요', 'info'); return; } st.num.myPhone = clean(v); render(); toast(AT.fmtPhone(v) + ' → ' + r.key + ' ' + r.name.split('(')[0] + ' · ' + r.read[1], 'phone'); },
     /* 로드맵 → 녹음 */
     'roadmap-apply': () => { phone.querySelectorAll('.rm-ta').forEach(ta => { st.roadmap[ta.id.replace('rm-', '')] = clean(ta.value); }); const a = (st.roadmap.action || '').trim(); if (!a) { toast('4번 행동 에너지에 녹음할 문장을 적어주세요', 'edit'); const ta = phone.querySelector('#rm-action'); if (ta) ta.focus(); return; } st.draft.cat = 'free'; st.draft.text = a; st.history = st.history.filter(r => r !== 'roadmap'); go('record1'); toast('로드맵 4번 문장을 가져왔어요', 'check'); },
     pause: (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return; w.status = 'paused'; w.last = '방금'; if (EN && EN.stopWish) EN.stopWish(w.id); ensureCurrent(); save(); render(); toast('"' + w.title + '" 일시정지', 'pause'); },
-    resume: (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return; st.currentWish = w.id; w.status='playing'; st.playing=true; playAllPlaying(); saveNow(); render(); toast('다시 켰어요 · 다른 설정은 그대로예요', 'play'); }, /* 0.41.24 자동 해제 없음 */
+    resume: (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return; st.currentWish = w.id; w.status='playing'; st.playing=true; playAllPlaying(); syncKeepAlive(); saveNow(); render(); toast('다시 켰어요 · 다른 설정은 그대로예요', 'play'); }, /* 0.41.24 자동 해제 없음 · 0.41.30 백그라운드 유지 서비스도 함께 켠다 */
     'play-all-audible': () => { playAllAudible(); save(); render(); toast('무가청 해제 · 모든 녹음이 각각 재생돼요', 'play'); },
     'toggle-wish': (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return; w.status = w.status === 'playing' ? 'paused' : 'playing'; if (w.status === 'paused') { w.last = '방금'; if (EN && EN.stopWish) EN.stopWish(w.id); } else { st.playing = true; st.currentWish = w.id; nextPlayAt = Date.now() + 8000; playAllPlaying(); } ensureCurrent(); syncKeepAlive(); save(); render(); },
     'delete-ask': (el) => { const w = st.wishes.find(x => x.id === +el.dataset.id); if (w) askDelete(w); },
     achieve: (el) => {
-      const w = st.wishes.find(x => x.id === +el.dataset.id); w.status = 'done'; w.doneAt = '2026.10'; st.achievedCount++; ensureCurrent();
+      const w = st.wishes.find(x => x.id === +el.dataset.id); if (!w) return; w.status = 'done'; w.doneAt = dotDate(0); st.achievedCount++; ensureCurrent(); /* 0.41.30 달성 날짜 하드코딩(2026.10) 수정 */
       if (st.shareClub !== false) st.club.unshift({ nick: '나', cat: w.cat, days: w.days, plays: w.total, text: (st.reviewDraft || '').trim() || w.days + '일 동안 매일 보냈더니 정말 이루어졌어요.', cheers: 0 });
       st.reviewDraft = ''; st.history = st.history.filter(r => r !== 'achieved' && r !== 'wishdetail'); go('club'); toast('축하해요! 소원클럽에 공유했어요', 'sparkle');
     },
-    cheer: (el) => { st.club[+el.dataset.i].cheers++; render(); },
+    cheer: (el) => { const c = st.club[+el.dataset.i]; if (!c) return; c.cheers++; render(); },
     'club-copy': (el) => { const c = el.dataset.cat; st.draft.cat = AT.TEMPLATES[c] !== undefined ? c : 'free'; st.draft.text = AT.TEMPLATES[c] || ''; go('record1'); toast('템플릿을 가져왔어요 · 내 말로 고쳐보세요', 'edit'); },
     'apply-fix': (el) => { st.draft.text = el.dataset.fixed; render(); toast('문장을 바꿨어요', 'check'); },
-    'pick-lang': (el) => { const l = AT.LANGS.find(x => x[0] === el.dataset.val); st.user.lang = l[0]; st.user.autoLang = false; st.langQuery = ''; toast(l[1] + '로 설정했어요 · 프로토타입 UI는 한국어로 표시돼요', 'globe'); back(); },
+    'pick-lang': (el) => { const l = AT.LANGS.find(x => x[0] === el.dataset.val); if (!l) return; st.user.lang = l[0]; st.user.autoLang = false; st.langQuery = ''; toast(l[1] + '로 설정했어요 · 프로토타입 UI는 한국어로 표시돼요', 'globe'); back(); },
     prev: () => rotate(-1), next: () => rotate(1),
     share: () => toast(st.route === 'manager' ? '추천 링크를 카카오톡·메시지로 공유해요 (실제 앱)' : '이번 주 리포트를 이미지로 공유해요 (실제 앱)', 'share'),
     reset: () => APP ? sheet('모든 데이터 지우기', '녹음한 목소리, 소원, 전달 기록과 설정이 이 기기에서 모두 지워지고, 서버에 올린 소원·기록도 함께 지워져요. 산 부적 묶음·저장한 이름·게임 기록도 사라져요. 되돌릴 수 없어요.', '모두 지우기', () => {

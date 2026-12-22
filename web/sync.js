@@ -383,8 +383,7 @@
   else setTimeout(() => syncNow('start'), 3000);
   setInterval(() => { if (!document.hidden && navigator.onLine !== false) syncNow('tick'); }, SYNC_MS);
   window.addEventListener('online', () => syncNow('online'));
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') syncNow('hide'); });
-  window.addEventListener('online', () => syncNow('online'));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') syncNow('hide'); }); /* 0.41.30 online 리스너 중복 제거 — 복귀 때 전체 동기화가 두 번 돌았다 */
   document.addEventListener('click', e => {                   // 결제·인증·응원·초기화 직후에는 바로 올린다
     if (!e.target.closest || !e.target.closest('[data-act="pay"],[data-act="billing-auth"],[data-act="achieve"],[data-act="cheer"],[data-sheet="ok"],[data-act="tal-trial"],[data-burn-ok],[data-act="sn-post"],[data-act="nm-save"],[data-act="nm-unsave"]')) return;
     clearTimeout(soon); soon = setTimeout(() => syncNow('act'), 900);

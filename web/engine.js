@@ -390,7 +390,7 @@
     });
   }
   function stop() {
-    if (current) { try { current.s.stop(); } catch (e) { } if (current.key) live.delete(current.key); current = null; }
+    if (current) { const cur = current; current = null; if (cur.key) live.delete(cur.key + '|' + (cur.channel || 'loop')); try { cur.s.stop(); } catch (e) { } } /* 0.41.30 live 키는 key|채널 — 옛 키로 지우면 멈춘 소스가 남아 재재생이 무음이 됐다 */
   }
   function loopCount() { let n = 0; live.forEach(function (c) { if (c.channel === 'loop') n++; }); return n; }
   function stopWish(id) { const k = wk(id) + '|loop', cur = live.get(k); if (cur) { try { cur.s.stop(); } catch (e) { } live.delete(k); if (current === cur) current = null; applyLiveGain(); } }
@@ -451,7 +451,7 @@
   function startBgm(name, key, vol) {
     key = key || 'main';
     if (BGM.names.indexOf(name) < 0) { stopBgm(key); return Promise.resolve(false); }
-    const cur = bgms.get(key); if (cur && cur.name === name) return Promise.resolve(true);
+    const cur = bgms.get(key); if (cur && cur.name === name) { if (typeof vol === 'number' && cur.vol !== vol) { cur.vol = vol; applyLiveGain(); } return Promise.resolve(true); } /* 0.41.30 같은 배경음이면 볼륨 변경도 반영 */
     pendingBgm[key] = name;
     return bgmBuffer(name).then(function (b) {
       if (pendingBgm[key] !== name) return false;
