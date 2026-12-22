@@ -85,50 +85,9 @@ window.AT = (function () {
   const STAR = 'M0 -6 L1.6 -1.6 L6 0 L1.6 1.6 L0 6 L-1.6 1.6 L-6 0 L-1.6 -1.6 Z';
   function genie(state, cls) {
     state = state || 'idle';
-    return '<svg class="genie genie--' + state + ' ' + (cls || '') + '" viewBox="0 0 200 240" role="img" aria-label="알지 — 알지톡의 램프 지니 (' + state + ')">' +
-      '<defs>' +
-      '<radialGradient id="gBody" cx="36%" cy="28%" r="78%"><stop offset="0" stop-color="#D6CBFF"/><stop offset=".42" stop-color="#8F72F7"/><stop offset="1" stop-color="#4A2FD0"/></radialGradient>' +
-      '<linearGradient id="gTail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8B6CF6"/><stop offset=".7" stop-color="#8B6CF6" stop-opacity=".5"/><stop offset="1" stop-color="#8B6CF6" stop-opacity="0"/></linearGradient>' +
-      '<linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE38F"/><stop offset=".55" stop-color="#E3AD45"/><stop offset="1" stop-color="#9E6708"/></linearGradient>' +
-      '<radialGradient id="gHalo" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#9F86FF" stop-opacity=".9"/><stop offset="1" stop-color="#9F86FF" stop-opacity="0"/></radialGradient>' +
-      '</defs>' +
-      '<ellipse class="g-shadow" cx="100" cy="233" rx="42" ry="5" fill="#5B3FE0" opacity=".18"/>' +
-      '<circle class="g-glow" cx="100" cy="112" r="80" fill="url(#gHalo)" opacity=".25"/>' +
-      '<g class="g-lamp">' +
-      '<path d="M58 214C62 204 80 199 100 199s38 5 42 15c-4 10-22 15-42 15s-38-5-42-15z" fill="url(#gGold)"/>' +
-      '<path d="M60 211c-10 0-18-5-21-11l8-2c4 6 8 9 14 9z" fill="url(#gGold)"/>' +
-      '<path d="M141 211c10-2 14 6 6 12" fill="none" stroke="url(#gGold)" stroke-width="4" stroke-linecap="round"/>' +
-      '<ellipse cx="100" cy="200" rx="20" ry="4.5" fill="#F6CF6F"/><circle cx="100" cy="196" r="3.2" fill="#FFE38F"/>' +
-      '<path d="M70 214q30-8 60 0" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2"/>' +
-      '</g>' +
-      '<g class="g-float">' +
-      '<g class="g-tail"><path d="M44 201c-8-17 14-35 38-41 12-3 26-3 36 1-6 17-24 23-34 29-12 6-26 12-40 11z" fill="url(#gTail)" opacity=".92"/><path d="M52 198c-2-12 14-24 32-28" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/></g>' +
-      '<ellipse cx="100" cy="134" rx="35" ry="31" fill="url(#gBody)"/>' +
-      '<ellipse cx="87" cy="118" rx="12" ry="7" fill="#fff" opacity=".28"/>' +
-      '<path d="M68 141q32 11 64 0" fill="none" stroke="url(#gGold)" stroke-width="6" stroke-linecap="round"/>' +
-      '<g class="g-armL"><path d="M70 125c-16 6-22 18-14 30" fill="none" stroke="#7B5CF0" stroke-width="12" stroke-linecap="round"/><path d="M52 147l13 4" stroke="url(#gGold)" stroke-width="5" stroke-linecap="round"/><circle cx="56" cy="158" r="9" fill="#8F72F7"/><circle cx="53" cy="155" r="3" fill="#fff" opacity=".3"/></g>' +
-      '<g class="g-armR"><path d="M130 125c16 6 22 18 14 30" fill="none" stroke="#7B5CF0" stroke-width="12" stroke-linecap="round"/><path d="M148 147l-13 4" stroke="url(#gGold)" stroke-width="5" stroke-linecap="round"/><circle cx="144" cy="158" r="9" fill="#8F72F7"/><circle cx="141" cy="155" r="3" fill="#fff" opacity=".3"/><path class="finger" d="M146 151l4-12" stroke="#8F72F7" stroke-width="6" stroke-linecap="round"/></g>' +
-      '<g class="g-head">' +
-      '<path d="M62 78l-12-5 7 13z" fill="#6A4BE8"/><path d="M138 78l12-5-7 13z" fill="#6A4BE8"/>' +
-      '<circle cx="100" cy="82" r="37" fill="url(#gBody)"/><ellipse cx="86" cy="62" rx="11" ry="6" fill="#fff" opacity=".3"/>' +
-      '<path d="M101 46c-3-13 12-20 17-10 2 5-4 9-8 6" fill="none" stroke="#6A4BE8" stroke-width="4" stroke-linecap="round"/>' +
-      '<g transform="translate(122 33)"><path class="spark" d="' + STAR + '" fill="#FFD86B" transform="scale(.8)"/></g>' +
-      '<g class="g-brows"><path d="M78 68q8-5 16 0" fill="none" stroke="#3B2A99" stroke-width="2.6" stroke-linecap="round"/><path d="M106 68q8-5 16 0" fill="none" stroke="#3B2A99" stroke-width="2.6" stroke-linecap="round"/></g>' +
-      '<g class="eye eye--l"><g class="eye-open"><ellipse cx="86" cy="82" rx="7" ry="8.5" fill="#fff"/><circle cx="87.5" cy="83.5" r="4.2" fill="#1B1833"/><circle cx="89.3" cy="80.6" r="1.6" fill="#fff"/></g><path class="eye-happy" d="M79 85q7-9 14 0" fill="none" stroke="#1B1833" stroke-width="2.8" stroke-linecap="round"/><path class="eye-closed" d="M79 83q7 6 14 0" fill="none" stroke="#3B2A99" stroke-width="2.6" stroke-linecap="round"/></g>' +
-      '<g class="eye eye--r"><g class="eye-open"><ellipse cx="114" cy="82" rx="7" ry="8.5" fill="#fff"/><circle cx="115.5" cy="83.5" r="4.2" fill="#1B1833"/><circle cx="117.3" cy="80.6" r="1.6" fill="#fff"/></g><path class="eye-happy" d="M107 85q7-9 14 0" fill="none" stroke="#1B1833" stroke-width="2.8" stroke-linecap="round"/><path class="eye-closed" d="M107 83q7 6 14 0" fill="none" stroke="#3B2A99" stroke-width="2.6" stroke-linecap="round"/></g>' +
-      '<ellipse cx="77" cy="95" rx="6.5" ry="3.8" fill="#FF9BB3" opacity=".55"/><ellipse cx="123" cy="95" rx="6.5" ry="3.8" fill="#FF9BB3" opacity=".55"/>' +
-      '<path class="mouth-smile" d="M91 99q9 8 18 0" fill="none" stroke="#3B2A99" stroke-width="2.8" stroke-linecap="round"/>' +
-      '<path class="mouth-open" d="M89 98q11 16 22 0z" fill="#3B2A99"/><path class="mouth-open" d="M95 104q5 5 10 0z" fill="#FF8AA8"/>' +
-      '<circle class="mouth-o" cx="100" cy="100" r="3.2" fill="#3B2A99"/>' +
-      '<path class="mouth-flat" d="M94 100h12" stroke="#3B2A99" stroke-width="2.6" stroke-linecap="round"/>' +
-      '</g>' +
-      '<g transform="translate(44 70)"><path class="spark" d="' + STAR + '" fill="#FFD86B"/></g>' +
-      '<g transform="translate(160 62)"><path class="spark spark--2" d="' + STAR + '" fill="#FFD86B" transform="scale(.8)"/></g>' +
-      '<g transform="translate(152 172)"><path class="spark spark--3" d="' + STAR + '" fill="#FFD86B" transform="scale(.7)"/></g>' +
-      '<g class="rings"><circle cx="160" cy="84" r="12"/><circle cx="160" cy="84" r="12"/><circle cx="160" cy="84" r="12"/></g>' +
-      '<text class="zzz" x="136" y="50" font-size="16" font-weight="700" fill="#8B6CF6">z z z</text>' +
-      '</g></svg>';
+    return '<img class="genie genie--' + state + ' ' + (cls || '') + '" src="img/cho1seonsaeng.webp" alt="1초선생 — 알지톡 캐릭터" draggable="false">';
   }
+
 
   /* ---------------- 빅토리악수 로고 — (주)알라딘톡 공식 로고 (assets.js의 벡터 패스) ----------------
      "전세계인 모두가 자신이 하는 일에서 승리하라"는 메시지. currentColor를 쓰므로 어느 배경에서든 글자색을 따라간다. */
@@ -654,7 +613,7 @@ window.AT = (function () {
       '<header class="appbar"><span class="logo-btn" role="img" aria-label="알지톡 · 빅토리악수">' + logo('logo--bar') + '</span><div style="flex:1;min-width:0"><div class="eyebrow">' + todayLabel() + '</div><h1>' + (idle ? '주인님, 램프가 ' + st.idleDays + '일째 꺼져 있어요' : '주인님, 소원이 전달되고 있어요') + '</h1></div><button class="iconbtn" data-go="mypage" aria-label="마이페이지">' + ic('user') + '</button><button class="iconbtn" data-go="settings" aria-label="설정">' + ic('sliders') + '</button>' + exitBtn + '</header>' + subnav('home') +
       '<main class="content content--center" style="gap:12px">' +
       (idle ? '<div class="pill pill--muted pill--lg">' + ic('flame', 'ic--s') + ' 스트릭 0일 · 복구권 ' + st.challenge.restoreLeft + '개</div>' : '<div class="pill pill--gold pill--lg">' + ic('flame', 'ic--s') + ' ' + st.streak + '일 연속 재생 중</div>') +
-      '<div class="genie-wrap genie-wrap--sm" role="button" tabindex="0" data-act="genie-tap" aria-label="알지에게 말 걸기"><div class="bubble" id="genieBubble">' + msg + '</div>' + genie(idle ? 'sleep' : st.genieState) + '</div>' +
+      '<div class="genie-wrap genie-wrap--sm" role="button" tabindex="0" data-act="genie-tap" aria-label="1초선생에게 말 걸기"><div class="bubble" id="genieBubble">' + msg + '</div>' + genie(idle ? 'sleep' : st.genieState) + '</div>' +
       '<div class="ring' + (playing && !rest ? ' ring--playing' : '') + (idle ? ' ring--off' : '') + '"><svg viewBox="0 0 160 160" aria-hidden="true"><circle class="track" cx="80" cy="80" r="70"/><circle class="prog" cx="80" cy="80" r="70" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - (idle ? 0 : pct))).toFixed(1) + '"/><circle class="loop" id="loopRing" cx="80" cy="80" r="60" stroke-dasharray="' + C2.toFixed(1) + '" stroke-dashoffset="' + (C2 * (1 - (idle ? 0 : st.loopPct))).toFixed(1) + '"/></svg>' +
       '<button class="core" data-act="' + (idle ? 'relight' : 'toggle-play') + '" aria-label="' + (idle ? '램프 켜기' : playing ? '일시정지' : '재생') + '">' + ic(idle ? 'lamp' : playing ? 'pause' : 'play') + '</button></div>' +
       (idle ?

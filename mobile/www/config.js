@@ -5,7 +5,7 @@
    안드로이드 앱은 https 서버에만 연결된다 (http 는 혼합 콘텐츠로 막힘). */
 (function () {
   'use strict';
-  window.AT_VERSION = '0.41.28';
+  window.AT_VERSION = '0.41.29';
   /* 0.41.25 전역 오류 가드: 한 기능 오류가 앱 전체를 멈추지 않게 기록만 하고 계속 진행 */
   window.AT_LAST_ERROR = '';
   window.addEventListener('error', function (e) { try { window.AT_LAST_ERROR = String((e && e.message) || 'error').slice(0, 200); } catch (_) {} });

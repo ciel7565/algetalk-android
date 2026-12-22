@@ -586,3 +586,9 @@ img{content-visibility:auto}
 
 /* 0.41.14 토스트가 들어보기 등 버튼을 덮지 않게 상단 표시 */
 .toast{top:calc(12px + env(safe-area-inset-top,0px));bottom:auto}
+
+/* 1초선생 캐릭터 (0.41.29) — 전체 표시, 정중앙, 잘림 없음 */
+img.genie{object-fit:contain;object-position:center;display:block;margin:0 auto;animation:gFloat 3.4s ease-in-out infinite;filter:drop-shadow(0 10px 18px rgba(30,20,80,.18))}
+.genie-wrap .genie{width:170px}.genie-wrap--sm .genie{width:132px}.genie-wrap--xs .genie{width:76px}.genie-row .genie{width:88px}
+.screen--splash .genie{width:200px}
+@media (prefers-reduced-motion:reduce){img.genie{animation:none}}
